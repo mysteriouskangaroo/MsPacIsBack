@@ -424,3 +424,37 @@ outline on layout4. The before/after source-build investigation report at
 changed pixels on layout4, zero on the other layouts, and only one changed
 physical U6 byte. Maze-cycle, rotation, board-start colors and inverted-speed
 regressions also pass; these seeded emulator checks do not prove hardware timing.
+
+
+## Five-scheme maze palette cycle
+
+Canonical task01 enters24D7, saves its parameter in E, and follows the U5
+overlay to9580. Parameter2 retains the white end-board flash;4E02 selects
+original logo/attract handling before ordinary colors reach9590. The native
+9590 selector reads overall zero-based4E13;95AE stores21 palette entries.
+Boards1-2 use1D,3-5 use16 (light-blue walls/yellow dots),6-9 use14,10-13 use07,
+14-17 use18,18-21 use1D. Its later16-board loop uses14,07,18,1D and omits16;
+the signed JP P wrap also misclassifies some high byte-valued levels.
+
+The variation replaces only9590-95C2 with a bounded unsigned selector and an
+18-byte table. Entries0..12 preserve the first13 boards; later table entries
+18,1D,16,14,07 each last four boards, selected by((4E13-13)%20)/4.
+Consequently the first21 boards keep their existing colors,22-25 restore16,
+26-29 use14,30-33 use07,34-37 use18,38-41 use1D,42-45 restore16, and repeat.
+Five schemes across four layouts prevent a layout from being tied to one
+color. The selector never changes4E13, uses no extra RAM, preserves E, and
+returns to24E1 for original color fills, score HUD, house-door pink and tunnel
+markers. Rotation changes addresses independently; the same overall board
+keeps its palette in either orientation. All code/data remain in decoded U6,
+outside daughterboard bank-disable traps; maximum13 subtract iterations add
+less than400 Z80 T-states to board setup. No interrupt or per-frame path changes.
+Only physical U6 changes; 5E/5F and all PROMs remain identical to the prior build.
+Physical chip selection/pinout and hardware timing still require board review.
+
+`tools/test_maze_palette.py` and `--installed` exercise all256 board values,
+all40 layout/palette/orientation combinations across160 later boards, both
+player selections, the complete color grid including fixed HUD and rotated
+pink door, and12 white-flash/logo/demo cases. Completed PNGs compare native
+light-blue/yellow RGB sets with board3. Board-start-color tests independently
+check palette selection over93 actual main-loop transitions; only completion
+counts are seeded. These are emulator checks, not physical timing validation.

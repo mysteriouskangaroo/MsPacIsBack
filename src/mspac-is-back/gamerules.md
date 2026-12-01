@@ -15,6 +15,10 @@ Based on the original `mspacmnf` speedup-chip version.
 - The first thirteen boards retain the stock layouts: 2 on layout 1, 3 on
   layout 2, 4 on layout 3, and 4 on layout 4.
 - From board 14, repeat four boards each on layouts 1, 2, 3 and 4.
+- Preserve the opening maze colors. Later colors repeat five four-board bands,
+  adding the original light-blue/yellow-dot scheme after the first-board color.
+  Its first return is boards22-25, then42-45,62-65, and so on. Palette progression
+  uses the overall board independently of maze layout or upside-down orientation.
 - Boards 30-45 rotate the playfield 180 degrees; 46-61 are normal; alternate
   each sixteen-board cycle thereafter. Scores stay at the top; fruit history
   and remaining-life icons stay at the bottom, all upright. Moving fruit and

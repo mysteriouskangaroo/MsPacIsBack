@@ -259,3 +259,14 @@ at native size and RGB colors. Only the six white pixels of a3x5? may be added,
 in empty upper-left space. Compare against the actual normal icons rendered
 from the packaged5E/4A, not only a hand-authored fixture. Never approximate the
 fruit silhouettes or force all four into a shared palette.
+
+## Later maze palettes
+
+Keep the first21 board palettes native. The original light-blue/yellow-dot16
+returns on boards22-25,42-45,etc, after the first-board/orange1D band. Selector
+9590-95C2 uses native entries for the first13 boards, then five four-board
+bands18,1D,16,14,07 from board14. Use unsigned bounded modulo20 and overall
+4E13; never tie the palette to layout or orientation. Preserve E for the
+original24E1 color fill/HUD/tunnel/door path and retain9580 flash/logo/demo
+gates. No graphics or PROM edits are needed. Run tools/test_maze_palette.py
+and --installed, plus real board-start-color tests after palette changes.

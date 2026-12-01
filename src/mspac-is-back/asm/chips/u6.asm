@@ -312,10 +312,40 @@ OPENING_MAZE_ORDER:
     DB $18,$03,$3A,$2F,$4D,$F5,$C5,$E5,$21,$78,$95,$CD,$BD,$94,$69,$60 ; $955C
     DB $ED,$5F,$E6,$06,$D7,$5F,$23,$56,$E1,$C1,$F1,$C9,$2D,$8B,$18,$8E ; $956C
     DB $0A,$91,$02,$94,$CA,$E1,$24,$3A,$02,$4E,$A7,$28,$07,$FE,$10,$3E ; $957C
-    DB $01,$C2,$E1,$24,$3A,$13,$4E,$FE,$15,$F2,$A3,$95,$4F,$06,$00,$21 ; $958C
-    DB $AE,$95,$09,$7E,$C3,$E1,$24,$D6,$15,$D6,$10,$F2,$A5,$95,$C6,$15 ; $959C
-    DB $18,$EA,$1D,$1D,$16,$16,$16,$14,$14,$14,$14,$07,$07,$07,$07,$18 ; $95AC
-    DB $18,$18,$18,$1D,$1D,$1D,$1D,$3A,$13,$4E,$FE,$03,$F2,$34,$25,$21 ; $95BC
+    DB $01,$C2,$E1,$24 ; $958C: original attract/logo special-color path.
+    ASSERT $ == $9590
+; Task01 reaches here from24D7 -> U5 overlay ->9580 after special-color gates.
+; E still holds the caller's task parameter; leave it intact for24F3/95C3.
+; Native opening stays exact. From board14, five four-board color bands repeat:
+; 18,1D,16,14,07. Thus board22 follows orange/first-board1D with the original
+; light-blue/yellow16, instead of dropping16 from the later four-color loop.
+; Read overall4E13 (never the maze index/rotation), no new RAM or PROM changes.
+MAZE_PALETTE_SELECT:
+    LD A,($4E13)
+    CP $0D
+    JR C,MAZE_PALETTE_LOOKUP
+    SUB $0D
+MAZE_PALETTE_MOD20:
+    SUB $14
+    JR NC,MAZE_PALETTE_MOD20    ; unsigned, bounded for every byte-valued board.
+    ADD A,$14                  ; undo the last subtract: now0..19.
+    SRL A
+    SRL A                      ; one palette for four boards.
+    ADD A,$0D                  ; five band entries follow13 opening entries.
+MAZE_PALETTE_LOOKUP:
+    LD C,A
+    LD B,$00
+    LD HL,MAZE_PALETTE_TABLE
+    ADD HL,BC
+    LD A,(HL)
+    JP $24E1                   ; existing color fill/HUD/door/tunnel handling.
+MAZE_PALETTE_TABLE:
+    DB $1D,$1D,$16,$16,$16,$14,$14,$14,$14,$07,$07,$07,$07
+    DB $18,$1D,$16,$14,$07
+    ASSERT $ == $95C2
+    DB $FF                     ; one unused byte, not an executable path.
+    ASSERT $ == $95C3
+    DB $3A,$13,$4E,$FE,$03,$F2,$34,$25,$21 ; original tunnel-marker gate.
     DB $DF,$95,$CD,$BD,$94,$21,$00,$44,$0A,$03,$A7,$CA,$34,$25,$D7,$CB ; $95CC
     DB $F6,$18,$F5,$3D,$8B,$28,$8E,$78,$FE,$0A,$CC,$0B,$96,$FE,$0B,$CC ; $95DC
     DB $F6,$95,$FE,$06,$CC,$3C,$96,$C3,$5E,$2C,$C5,$E5,$CD,$42,$96,$E1 ; $95EC

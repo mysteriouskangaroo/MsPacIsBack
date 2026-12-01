@@ -126,3 +126,18 @@ sprite shadows4C02..4C0D through9797. All six animation channels have assigned s
 The original graphics have blank character glyphs 16-1F, which can host static
 variation-only art without replacing gameplay sprites. Detailed instruction
 comments are reproduced by AnnotateMsPacManIntermissions.java in Ghidra.
+
+
+## Native maze palette selection
+
+Task01 at24D7 saves its parameter in E, then the enabled U5 overlay enters9580.
+Parameter2 keeps the white end-board flash, while4E02 gates logo/attract colors.
+Ordinary selection at9590 reads current-player overall4E13. Table95AE contains
+1D twice,16 three times,14/07/18/1D four times each: boards1-21. Native board22
+onward repeats14,07,18,1D in four-board bands and never revisits16 (the original
+light-blue walls/yellow dots on boards3-5). Signed JP P at9595/95A7 can produce
+out-of-range indices for high byte-valued boards. Selection rejoins24E1's
+color fill and white score HUD; original E then controls tunnel markers at95C3
+and the house-door color. Palette progression uses overall level independently
+of the geometric maze selector. The five-scheme alteration belongs only in the
+named variation; this canonical program remains unchanged.

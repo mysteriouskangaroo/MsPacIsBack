@@ -51,13 +51,16 @@ emu.register_frame_done(function()
                     failures[#failures+1]=string.format("board%d HUD glyph%02X outside history at%04X",n+1,code,a)
                 end
             end
+            local expected_palette=n<2 and 0x1d or n<5 and 0x16 or n<9 and 0x14 or n<13 and 7 or ({0x18,0x1d,0x16,0x14,7})[math.floor(((n-13)%20)/4)+1]
+            local actual_palette=mem:read_u8(0x4441)&0x3f
+            if actual_palette~=expected_palette then failures[#failures+1]=string.format("board%d maze palette%02X expected%02X",n+1,actual_palette,expected_palette) end
             local shadow,buffer,hardware=colors(0x4c03),colors(0x4c23),colors(0x4ff3)
             records[#records+1]=string.format('{"board":%d,"frame":%d,"shadow":"%s","buffer":"%s","hardware":"%s"}',n+1,frame,shadow,buffer,hardware)
             for _,value in ipairs({shadow,buffer,hardware}) do
                 if value~="1,3,5,7,9" then failures[#failures+1]="board "..(n+1).." character colors "..value end
             end
         end
-        if active==3 and (n<14 or (n>=29 and n<=44)) then
+        if active==3 and (n<14 or (n>=13 and (n-13)%4==0) or (n>=29 and n<=44)) then
             manager.machine.screens[":screen"]:snapshot("board-"..(n+1).."-background.png")
         end
         if active>=5 then
