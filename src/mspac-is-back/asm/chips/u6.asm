@@ -310,7 +310,9 @@ OPENING_MAZE_ORDER:
     DB $88,$61,$63,$64,$85,$64,$85,$6A,$69,$6A,$8C,$75,$93,$90,$91,$90 ; $975C
     DB $91,$70,$8A,$68,$71,$FF,$F1,$02,$F2,$03,$F3,$0A,$F4,$02,$65,$90 ; $976C
     DB $68,$70,$68,$67,$66,$65,$90,$61,$70,$61,$65,$68,$66,$90,$63,$90 ; $977C
-    DB $86,$90,$85,$90,$85,$70,$86,$68,$65,$FF,$FF,$3A,$00,$4F,$FE,$00 ; $978C
+    DB $86,$90,$85,$90,$85,$70,$86,$68,$65,$FF,$FF ; $978C
+    CALL $2200                 ; $9797: static Junior and bow only in Missy's scene.
+    DB $FE,$00                 ; original CP00; helper returns original A=(4F00).
     DB $28,$0B,$11,$02,$4C,$21,$50,$4F,$01,$0C,$00,$ED,$B0 ; $979C
     CALL $BE7D ; last death sprite retains upright cabinet artwork.
     DS 4,$00

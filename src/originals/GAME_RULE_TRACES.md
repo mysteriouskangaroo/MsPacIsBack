@@ -65,3 +65,23 @@ must be respected before another movement step or an award can be duplicated.
 These instruction-level findings are reproduced in Ghidra by
 `tools/ghidra_scripts/AnnotateMsPacManGhostMovement.java`. Timing and full
 gameplay correctness are not established by this trace.
+
+## Intermission script trace
+
+Completed boards 2 and 5 call Acts I and II; boards 9, 13 and 17 call Act III.
+The overall board at 4E13 is zero-based and advances after the scene. U5
+patches route 2108 to 3435, 21A1 to 344F and 229A to 3469. Thus legacy Pac-Man
+cutscene-II tables/body 21A8-2296 are unreachable in Ms. Pac-Man, while shared
+completion helper 2195 remains live. These are separate from six-channel
+scripts at 81F0+ and the interpreter349C. Live mode/state are4E00=3,4E04=20
+hex,4F00=1; inherited state-16 comments are not the active patched dispatcher.
+
+Act III uses pointer set8208:8451(stork head),846D(wing),84CF(parent),
+84FD(parent),8489(sack/baby),857C(sign). Script84C2 selects869A=[0F,FF]
+for Junior, then stationary color 16 and a32-frame pause. At reveal logical
+position is4D08=BE,4D09=8C; upright sprite origin(91,199) and seven-pixel
+baby occupies x96..102,y207..213. Animation colors/frames 4F50..4F5B copy to
+sprite shadows4C02..4C0D through9797. All six animation channels have assigned scripts.
+The original graphics have blank character glyphs 16-1F, which can host static
+variation-only art without replacing gameplay sprites. Detailed instruction
+comments are reproduced by AnnotateMsPacManIntermissions.java in Ghidra.

@@ -133,3 +133,36 @@ When reversing player-facing animation, reflect coordinate phase bits with
 XOR 06 before stock frame indexing. Preserve half/closed/wide mouth opening;
 do not change logical position RAM. Keep all 64 X/Y subpixel cases in the
 focused rotation tests.
+
+## Act IV Missy
+
+Only the second Act III appearance, after completed board 13 (4E13=0C), becomes
+ACT 4 MISSY. The appearances after boards 9 and 17 remain original Junior.
+Keep every original six-channel animation script, stork/sack/baby frame,
+position, color, music-command cadence and completion handoff unchanged.
+The boy faces the opposite direction from the native baby and waits close
+to his parents (x56..62,y207..213); the revealed baby keeps the original
+sprite body and gains a tiny red bow via a background glyph.
+
+The canonical Ghidra trace establishes the enabled U5 jump at 21A1 to 344F;
+21A8-2296 is inactive Pac-Man-only cutscene-II body. The variation reuses
+that region for Missy helpers, preserving shared finish2195, overlay 21A0-21A7
+and entry 2297. Gate every title/decoration change by 4E00=3,4E04=20,
+4E13=0C and 4F00=1. Preserve BC/DE/HL and displaced A=(4F00) in the 9797
+publisher hook. Keep the original READY fallback and show/clear behavior.
+
+Character slots 16-18 in 5E are reserved for two boy halves and the red bow.
+Assemble their48 bytes from asm/graphics/missy.asm even with -SkipPackaging;
+CI must not read supplied graphics to build this patch. Normal packaging
+merges only into blank supplied glyphs, then emits the complete 4096-byte 5E.
+Keep5F and U7 unchanged. No extra RAM or sprite slot is allocated. The
+physical-ROM invariant applies to the new CPU helpers and character output.
+
+After intermission/title/character changes, run tools/test_missy_intermission.py
+and --installed, rotation/READY checks, and board-start color tests. The Missy
+test exercises the five real intermissions with only board/dots seeding,
+compares all script/sprite/position/music-command frames against the
+source-built fast reference, verifies exact boy/bow pixels and limits all
+other raster differences to the requested title/number. Confirm clean
+next-board colors and removal of all custom scene glyphs. This is emulator
+evidence, not physical-board or audio-playback validation.

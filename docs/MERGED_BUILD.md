@@ -7,7 +7,8 @@ Run `./build.ps1` from `C:/code/MsPacIsBack`.
 2. Rebuild `mspacman.7z` from the immutable project's extracted merged template.
 3. Replace `mspacmnf/pacfast.6f`; add clone-local `u6`, `u5`, `pacman.6e`,
    `pacman.6h`, `pacman.6j` and `5e`. CPU members come from assembly. Graphics
-   come from supplied 5e with six generated rotated wall glyphs in spare slots.
+   come from supplied 5e with six generated rotated wall glyphs and three
+   source-assembled Missy glyphs in previously blank slots 16-18. 5F stays unchanged.
 4. Verify archive integrity, all 83 output file members, and exact preservation
    of all 76 unrelated original members. Stage identical loose copies of the
    six added members in `mspacmnf/` beside the archive.
@@ -30,7 +31,8 @@ First archive backup: `build/deployment-backup/mspacman.pre-build.7z`.
 First companion backup records: `build/deployment-backup/mspacmnf-*.first-deployment.json`.
 Later builds never overwrite the first backups.
 
-`-SkipPackaging` assembles/validates source only. It does not read graphics,
+`-SkipPackaging` assembles/validates CPU source and the 48-byte Missy character
+patch strip without reading graphics inputs. It does not read graphics,
 merged templates, installed archives or other ROM inputs; it does not invoke
 7-Zip/MAME or deploy anything. CI uses that mode. Reference builds retain
 local flat ZIPs. The template's trailing metadata prevents an ordinary 7-Zip
@@ -44,6 +46,10 @@ Reports under the variation build directory record exact digests, including
 `verification.json`, `merged-package.json`, `deployment.json`, `mame-smoke.json`,
 `maze-cycle[-installed]-report.json`, `playfield-rotation[-installed]-report.json`,
 and `ghost-speed[-inverted]-report.json`, and `board-start-colors[-installed]-report.json`.
+
+December 1, 2026: 25 ROM-free regression checks, the isolated source-only
+Missy build, all five intermissions and the installed game checks passed.
+See [Missy validation](MISSY_INTERMISSION.md) and `missy[-installed]-report.json`.
 
 See [rotation validation](PLAYFIELD_ROTATION.md) for scope and limits. Automated
 startup and seeded execution tests do not establish full interactive gameplay,

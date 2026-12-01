@@ -107,6 +107,33 @@ class SourceValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'exactly'):
             project.rotated_wall_graphics(bytes(4095))
 
+    def test_character_patch_stays_inside_exact_blank_glyph_slots(self):
+        graphics=bytearray(4096)
+        graphics[0x150]=0xa5
+        graphics[0x190]=0x5a
+        data=bytes(range(48))
+        patched=project.apply_character_patch(graphics,data,0x160)
+        self.assertEqual(patched[:0x160],graphics[:0x160])
+        self.assertEqual(patched[0x160:0x190],data)
+        self.assertEqual(patched[0x190:],graphics[0x190:])
+        self.assertEqual(graphics[0x160:0x190],bytes(48))
+        for bad_offset,bad_data in ((0x161,data),(4096,data),(-16,data),(0x160,bytes(15))):
+            with self.assertRaisesRegex(ValueError,'whole glyphs'):
+                project.apply_character_patch(graphics,bad_data,bad_offset)
+
+    def test_character_patch_refuses_nonblank_supplied_artwork(self):
+        graphics=bytearray(4096)
+        graphics[0x160]=0x80
+        with self.assertRaisesRegex(ValueError,'nonblank'):
+            project.apply_character_patch(graphics,bytes(48),0x160)
+
+    def test_character_source_cannot_escape_into_rom_inputs(self):
+        for source in ('../../roms/5e','graphics/missy.bin'):
+            manifest=self.manifest()
+            manifest['character_patch']={'source':source,'offset':0x160,'size':48}
+            with self.assertRaisesRegex(ValueError,'Character source'):
+                project.check_layout(manifest)
+
     def test_source_encoding_is_restricted_to_reviewed_u6(self):
         manifest=self.manifest()
         manifest['chips'][0]['source_encoding']='u6-decoded'

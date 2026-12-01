@@ -14,7 +14,7 @@ try {
         if (-not (Test-Path $image)) { throw "Build $Tree before importing into Ghidra." }
         $listing = Join-Path $build "ghidra-$bank.txt"
         if (Test-Path -LiteralPath $listing) { Remove-Item -LiteralPath $listing }
-        & $headless $project 'MsPacMan' -import $image -overwrite -processor $ProjectConfig.language -scriptPath (Join-Path $ProjectRoot 'tools/ghidra_scripts') -preScript SeedMsPacMan.java -postScript AnnotateMsPacManGhostMovement.java $Tree -postScript AnnotateMsPacManMazeCycle.java $Tree -postScript ExportMsPacMan.java (Join-Path $build "ghidra-$bank.txt") -analysisTimeoutPerFile 120 -log (Join-Path $build "ghidra-$bank.log") -scriptlog (Join-Path $build "ghidra-$bank-scripts.log")
+        & $headless $project 'MsPacMan' -import $image -overwrite -processor $ProjectConfig.language -scriptPath (Join-Path $ProjectRoot 'tools/ghidra_scripts') -preScript SeedMsPacMan.java -postScript AnnotateMsPacManGhostMovement.java $Tree -postScript AnnotateMsPacManMazeCycle.java $Tree -postScript AnnotateMsPacManIntermissions.java $Tree -postScript ExportMsPacMan.java (Join-Path $build "ghidra-$bank.txt") -analysisTimeoutPerFile 120 -log (Join-Path $build "ghidra-$bank.log") -scriptlog (Join-Path $build "ghidra-$bank-scripts.log")
         if ($LASTEXITCODE -ne 0) { throw "Ghidra import failed: $bank" }
         if (-not (Test-Path -LiteralPath $listing)) { throw "Ghidra produced no listing for $bank; inspect its logs." }
         if (-not (Select-String -LiteralPath $listing -Pattern '^Instructions: [1-9][0-9]+$' -Quiet)) { throw "Ghidra did not export a populated instruction listing for $bank." }

@@ -9,7 +9,7 @@ other late-game behaviors have not been redesigned.
 Scores stay upright at the top. Fruit history and remaining-life icons stay
 upright at the bottom. Moving fruit and character positions rotate
 with the maze; their artwork stays upright and faces travel. Joystick directions
-remain screen-relative. Attract and intermission presentation remain normal.
+remain screen-relative. Attract and intermissions remain unrotated; the second Act III has the separate Missy content change.
 The first thirteen boards form loop one; 14-29 form loop two; rotation begins
 on loop three (30-45).
 

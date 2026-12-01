@@ -22,7 +22,9 @@ CHIP_U5_DECODED_START:
     JP $BE62
     DB $4E,$FD,$21,$36,$0D,$1E,$C9,$C3,$9C,$86,$C9 ; $8085
     DB $4D,$CD,$61,$95,$CD,$66,$29,$22,$32,$D1,$4D,$21,$AC,$4E,$CB,$F6 ; $8090
-    DB $08,$4E,$C3,$69,$34,$BE,$22,$0C,$08,$4D,$11,$94,$80,$C3,$18,$88 ; $80A0
+    DB $08,$4E ; $80A0: finish original LD A,(4E08) at $2297.
+    JP $21D0                   ; overlay $229A: ACT 4 wrapper for the second Act III.
+    DB $BE,$22,$0C,$08,$4D,$11,$94,$80,$C3,$18,$88 ; $80A5
     DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $80B0
     DB $78,$FE,$02,$3E,$1F,$C3,$80,$95,$4D,$C3,$C5,$86,$C9,$38,$08,$1E ; $80C0
     DB $D2,$C3,$97,$97,$DD,$21,$CC,$4E,$09,$07,$FD,$35,$00,$C9,$06,$19 ; $80D0

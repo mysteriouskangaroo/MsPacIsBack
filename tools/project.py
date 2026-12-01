@@ -153,6 +153,15 @@ def rotated_wall_graphics(original):
     return bytes(result)
 
 
+def apply_character_patch(original, data, offset):
+    """Merge source-assembled glyphs into blank physical 5E character slots."""
+    if len(original)!=4096 or offset%16 or not data or len(data)%16 or offset<0 or offset+len(data)>4096:
+        raise ValueError('Character patch must fit whole glyphs inside a 4096-byte 5E chip')
+    if any(original[offset:offset+len(data)]):
+        raise ValueError('Character patch would overwrite nonblank supplied artwork')
+    return original[:offset]+data+original[offset+len(data):]
+
+
 def reference_hints():
     text=(ROOT/'docs/references/ScottLawrence/disassemble/mspac.asm').read_bytes().decode('latin1')
     hints={}
@@ -237,6 +246,10 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
+    if manifest.get('character_patch'):
+        path=Path(manifest['character_patch']['source'])
+        if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
+            raise ValueError('Character source must be assembly inside the assembly directory')
     regions=sorted((origin,origin+size,name) for name,(origin,size) in found.items())
     for a,b in zip(regions,regions[1:]):
         if a[1]>b[0]:
@@ -566,8 +579,36 @@ def build(args):
             if decoded_u6 or decoded_u5:
                 decoded_sources[name]=data
                 (output/'chips'/name).write_bytes(chips[name])
+        character_patch=None
+        character_settings=manifest.get('character_patch')
+        if character_settings:
+            offset=character_settings['offset']
+            expected_size=character_settings['size']
+            if (offset,expected_size)!=(0x160,48):
+                raise ValueError('Only reviewed blank glyphs 16-18 are assigned to Missy')
+            source=asm/character_settings['source']
+            check_source_layout(source,offset)
+            target=output/'assets/missy-glyphs.bin'
+            target.parent.mkdir(exist_ok=True)
+            target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',
+                     f'--lst={output/"missy-glyphs.lst"}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/'missy-glyphs.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:
+                raise ValueError('Missy character assembly failed: '+assembled.stdout+assembled.stderr)
+            character_patch=target.read_bytes()
+            if len(character_patch)!=expected_size:
+                raise ValueError('Character source must assemble to exactly three 16-byte glyphs')
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if character_patch is not None:
+            for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:
+                if enabled[address:address+3]!=bytes([0xc3,target&255,target>>8]):
+                    raise ValueError(f'Missing Missy intermission/title hook at {address:04X}')
+            if enabled[0x9797:0x979a]!=bytes([0xcd,0x00,0x22]):
+                raise ValueError('Missing Missy decoration publisher hook')
+            checks.append('Missy: source-assembled 48-byte character patch; physical slots 16-18 only; enabled-bank hooks retained')
         if manifest.get('playfield_rotation'):
             if tuple(enabled[0x2fba:0x2ffa])!=WALL_ROTATION:
                 raise ValueError('Assembled rotated-wall glyph table differs from reviewed graphics mapping')
@@ -609,6 +650,8 @@ def build(args):
                 assets[name]=data
             if manifest.get('playfield_rotation'):
                 assets['5e']=rotated_wall_graphics(assets['5e'])
+            if character_patch is not None:
+                assets['5e']=apply_character_patch(assets['5e'],character_patch,character_settings['offset'])
             (output/'assets').mkdir(exist_ok=True)
             (output/'assets/5e').write_bytes(assets['5e'])
             archive.parent.mkdir(parents=True,exist_ok=True)

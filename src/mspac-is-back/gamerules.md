@@ -20,7 +20,10 @@ Based on the original `mspacmnf` speedup-chip version.
   and remaining-life icons stay at the bottom, all upright. Moving fruit and
   actor positions rotate; artwork stays upright and faces travel. Controls stay
   screen-relative. The maze keeps its original center and READY sits above the
-  rotated ghost house. Attract/intermissions stay normal.
+  rotated ghost house. Attract/intermissions stay unrotated.
+- After board 13, the second Act III becomes ACT 4 MISSY. Junior waits beside
+  his parents; the stork reveals a baby girl with a tiny red bow. Original
+  animation/timing remain, and the Junior scenes after boards 9/17 are unchanged.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression
@@ -49,3 +52,7 @@ Local maze tests: `python tools/test_maze_cycle.py` after a normal build.
 
 Rotation checks: `python tools/test_playfield_rotation.py` and
 `python tools/test_ghost_speed.py --inverted`. See `../../docs/PLAYFIELD_ROTATION.md`.
+
+Intermission checks: `python tools/test_missy_intermission.py --installed`.
+See `../../docs/MISSY_INTERMISSION.md` for the implementation, screenshots,
+physical-chip outputs and test limits.

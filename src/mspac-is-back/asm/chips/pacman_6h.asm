@@ -185,92 +185,114 @@ CHIP_PACMAN_6H_START:
     DB $3A,$07,$4E ; $219E | reference: ld      a,(#4e07)	; load A with 2nd cutscene subroutine number
     DB $FD,$21,$D2 ; $21A1
     DB $41 ; $21A4 | reference: ; junk
-    DB $E7,$C2,$21,$0C,$00,$E1,$21,$F5,$21,$0C,$22,$1E,$22,$44,$22,$5D ; $21A5
-    DB $22,$0C,$00,$6A,$22,$0C,$00,$86,$22,$0C,$00,$8D,$22,$3E,$01,$32 ; $21B5
-    DB $D2,$45 ; $21C5
-    DB $32,$D3,$45 ; $21C7 | reference: ld      (#45d3),a
-    DB $32,$F2,$45 ; $21CA | reference: ld      (#45f2),a
-    DB $32,$F3,$45 ; $21CD | reference: ld      (#45f3),a
-    DB $CD,$06,$05 ; $21D0 | reference: call    #0506
-    DB $FD,$36,$00,$60 ; $21D3 | reference: ld      (iy+#00),#60
-    DB $FD,$36,$01,$61 ; $21D7 | reference: ld      (iy+#01),#61
-    DB $F7 ; $21DB | reference: rst     #30		; set timed task to increase state in 2nd cutscene (#4E07)
-    DB $43 ; $21DC | reference: 08 00				; task timer = #43, task = 8, parameter = 0
-    DB $08,$00 ; $21DD
-    DB $18,$0F ; $21DF | reference: jr      #21f0           ; skip ahead
-    DB $3A,$3A,$4D ; $21E1 | reference: ld      a,(#4d3a)
-    DB $D6,$2C ; $21E4 | reference: sub     #2c
-    DB $C2,$30,$21 ; $21E6 | reference: jp      nz,#2130
-    DB $3C ; $21E9 | reference: inc     a
-    DB $32,$A0,$4D ; $21EA | reference: ld      (#4da0),a
-    DB $32,$B7,$4D ; $21ED | reference: ld      (#4db7),a
-    DB $21,$07,$4E ; $21F0 | reference: ld      hl,#4e07	; load HL with state in second cutscene
-    DB $34 ; $21F3 | reference: inc     (hl)		; increase
-    DB $C9 ; $21F4 | reference: ret     		; return
-    DB $3A,$01,$4D ; $21F5 | reference: ld      a,(#4d01)
-    DB $FE,$77 ; $21F8 | reference: cp      #77
-    DB $28,$05 ; $21FA | reference: jr      z,#2201         ; (5)
-    DB $FE,$78 ; $21FC | reference: cp      #78
-    DB $C2,$30,$21 ; $21FE | reference: jp      nz,#2130
-    DB $21,$84,$20 ; $2201 | reference: ld      hl,#2084
-    DB $22,$4E,$4D ; $2204 | reference: ld      (#4d4e),hl
-    DB $22,$50,$4D ; $2207 | reference: ld      (#4d50),hl
-    DB $18,$E4 ; $220A | reference: jr      #21f0           ; (-28)
-    DB $3A,$01,$4D ; $220C | reference: ld      a,(#4d01)
-    DB $D6,$78 ; $220F | reference: sub     #78
-    DB $C2,$37,$22 ; $2211 | reference: jp      nz,#2237
-    DB $FD,$36,$00,$62 ; $2214 | reference: ld      (iy+#00),#62
-    DB $FD,$36,$01,$63 ; $2218 | reference: ld      (iy+#01),#63
-    DB $18,$D2 ; $221C | reference: jr      #21f0           ; (-46)
-    DB $3A,$01,$4D ; $221E | reference: ld      a,(#4d01)
-    DB $D6,$7B ; $2221 | reference: sub     #7b
-    DB $20,$12 ; $2223 | reference: jr      nz,#2237        ; (18)
-    DB $FD,$36,$00,$64 ; $2225 | reference: ld      (iy+#00),#64
-    DB $FD,$36,$01,$65 ; $2229 | reference: ld      (iy+#01),#65
-    DB $FD,$36,$20,$66 ; $222D | reference: ld      (iy+#20),#66
-    DB $FD,$36,$21,$67 ; $2231 | reference: ld      (iy+#21),#67
-    DB $18,$B9 ; $2235 | reference: jr      #21f0           ; (-71)
-    DB $CD,$06,$18 ; $2237 | reference: call    #1806
-    DB $CD,$06,$18 ; $223A | reference: call    #1806
-    DB $CD,$36,$1B ; $223D | reference: call    #1b36
-    DB $CD,$23,$0E ; $2240 | reference: call    #0e23		; change animation of ghosts every 8th frame
-    DB $C9 ; $2243 | reference: ret
-    DB $3A,$01,$4D ; $2244 | reference: ld      a,(#4d01)
-    DB $D6,$7E ; $2247 | reference: sub     #7e
-    DB $20,$EC ; $2249 | reference: jr      nz,#2237        ; (-20)
-    DB $FD,$36,$00,$68 ; $224B | reference: ld      (iy+#00),#68
-    DB $FD,$36,$01,$69 ; $224F | reference: ld      (iy+#01),#69
-    DB $FD,$36,$20,$6A ; $2253 | reference: ld      (iy+#20),#6a
-    DB $FD,$36,$21,$6B ; $2257 | reference: ld      (iy+#21),#6b
-    DB $18,$93 ; $225B | reference: jr      #21f0           ; (-109)
-    DB $3A,$01,$4D ; $225D | reference: ld      a,(#4d01)
-    DB $D6,$80 ; $2260 | reference: sub     #80
-    DB $20,$D3 ; $2262 | reference: jr      nz,#2237        ; (-45)
-    DB $F7 ; $2264 | reference: rst     #30		; set timed task to increase state in 2nd cutscene (#4E07)
-    DB $4F ; $2265 | reference: 08 00				; task timer = #4F, task = 8, parameter = 0
-    DB $08,$00 ; $2266
-    DB $18,$86 ; $2268 | reference: jr      #21f0           ; jump back
-    DB $21,$01,$4D ; $226A | reference: ld      hl,#4d01
-    DB $34 ; $226D | reference: inc     (hl)
-    DB $34 ; $226E | reference: inc     (hl)
-    DB $FD,$36,$00,$6C ; $226F | reference: ld      (iy+#00),#6c
-    DB $FD,$36,$01,$6D ; $2273 | reference: ld      (iy+#01),#6d
-    DB $FD,$36,$20,$40 ; $2277 | reference: ld      (iy+#20),#40
-    DB $FD,$36,$21,$40 ; $227B | reference: ld      (iy+#21),#40
-    DB $F7 ; $227F | reference: rst     #30		; set timed task to increase state in 2nd cutscene (#4E07)
-    DB $4A ; $2280 | reference: 08 00				; task timer = #4A, task = 8, parameter = 0
-    DB $08,$00 ; $2281
-    DB $C3,$F0,$21 ; $2283 | reference: jp      #21f0		; jump back
-    DB $F7 ; $2286 | reference: rst     #30		; set timed task to increase state in 2nd cutscene (#4E07)
-    DB $54 ; $2287 | reference: 08 00				; task timer = #54, task = 8, parameter = 0
-    DB $08,$00 ; $2288
-    DB $C3,$F0,$21 ; $228A | reference: jp      #21f0		; jump back
-    DB $AF ; $228D | reference: xor     a		; A := #00
-    DB $32,$07,$4E ; $228E | reference: ld      (#4e07),a	; store into cutscene subroutine number
-    DB $21,$04,$4E ; $2291 | reference: ld      hl,#4e04	; load HL with main subroutine number
-    DB $34 ; $2294 | reference: inc     (hl)
-    DB $34 ; $2295 | reference: inc     (hl)		; add 2 to main subroutine number
-    DB $C9 ; $2296 | reference: ret     		; return
+    DB $E7,$C2,$21 ; $21A5: inactive tail of the replaced Pac-Man dispatcher.
+    ASSERT $ == $21A8
+; The canonical U5 overlay jumps from $21A1 to $344F, leaving $21A8-$2296
+; unreachable legacy Pac-Man cutscene-II code/data. Reuse only this body;
+; retain shared finish $2195, overlay $21A0-$21A7 and entry $2297.
+; All new behavior is limited to completed board 13 (second Act III).
+MISSY_TEXT_GATE:
+    LD A,B
+    AND $7F
+    CP $15                     ; original JUNIOR title, including clear form.
+    JR NZ,MISSY_TEXT_FALLBACK
+    CALL MISSY_ACTIVE
+    JR NZ,MISSY_TEXT_FALLBACK
+    LD HL,MISSY_TITLE
+    JP $2C62                   ; original text renderer, with B/clear bit intact.
+MISSY_TEXT_FALLBACK:
+    LD A,B
+    AND $7F
+    JP $BFB4                   ; original READY handler after its first 3 bytes.
+    ASSERT $ <= $21D0
+    DS $21D0-$,$00
+MISSY_ACT_ENTRY:
+    CALL $3469                 ; retain all original title/script setup and timing.
+    CALL MISSY_ACTIVE
+    RET NZ
+    LD A,($42AC)
+    CP $03
+    RET NZ                     ; respect original F8 clear; never redraw after it.
+    LD A,$04
+    LD ($42AC),A               ; only this Act III appearance says ACT 4.
+    RET
+MISSY_TITLE:
+    DW $026B                   ; original JUNIOR title location and ten-cell width.
+    DB "MISSY@@@@@",$2F,$8F,$2F,$80
+    ASSERT $ <= $2200
+    DS $2200-$,$00
+MISSY_DECORATIONS:
+    PUSH BC
+    PUSH DE
+    PUSH HL                    ; replacement for LD A,(4F00) at $9797.
+    CALL MISSY_ACTIVE
+    JR NZ,MISSY_DECORATIONS_DONE
+    LD A,($4F54)
+    AND $3F
+    CP $37                     ; parent artwork, after the ACT placard animation.
+    JR NZ,MISSY_DECORATIONS_DONE
+    LD A,($4D04)
+    CP $C0
+    JR NZ,MISSY_DECORATIONS_DONE
+    LD A,($4D05)
+    CP $C0
+    JR NZ,MISSY_DECORATIONS_DONE ; wait until the parents reach their original pose.
+    LD HL,MISSY_BOY_TILES
+    LD BC,$0216                ; two characters, original baby's color16.
+    CALL DRAW_MISSY_TILES
+    LD A,($4F58)
+    AND $3F
+    CP $0F                     ; sack script has actually revealed the baby.
+    JR NZ,MISSY_DECORATIONS_DONE
+    LD HL,MISSY_BOW_TILE
+    LD BC,$0109                ; red bow palette; body remains the original sprite.
+    CALL DRAW_MISSY_TILES
+MISSY_DECORATIONS_DONE:
+    POP HL
+    POP DE
+    POP BC
+    LD A,($4F00)               ; displaced instruction, before original CP 00.
+    RET
+DRAW_MISSY_TILES:
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    LD A,(HL)
+    INC HL
+    LD (DE),A
+    PUSH HL
+    LD HL,$0400
+    ADD HL,DE
+    LD (HL),C                  ; corresponding color cell; no extra sprite slot/RAM.
+    POP HL
+    DJNZ DRAW_MISSY_TILES
+    RET
+MISSY_BOY_TILES:
+    DW $42D7                   ; upright x56,y200; mirrored boy at56..62,207.
+    DB $16
+    DW $42D8                   ; x56,y208; pixels finish at y213, close to parents.
+    DB $17
+MISSY_BOW_TILE:
+    DW $4237                   ; x96,y200; tiny bow at98..100,204..206 above baby.
+    DB $18
+    ASSERT $ <= $2270
+    DS $2270-$,$00
+MISSY_ACTIVE:
+    LD A,($4E00)
+    CP $03
+    RET NZ
+    LD A,($4E04)
+    CP $20                     ; live Ms. Pac-Man intermission state, not legacy16.
+    RET NZ
+    LD A,($4E13)
+    CP $0C                     ; completed board13, before normal board increment.
+    RET NZ
+    LD A,($4F00)
+    CP $01
+    RET
+    ASSERT $ <= $2297
+    DS $2297-$,$00
     DB $3A,$08,$4E ; $2297 | reference: ld      a,(#4e08)	; load A with 3rd cutscene subroutine number (pac-man only)
     DB $E7,$A7,$22 ; $229A
     DB $BE ; $229D | reference: 22		; #22BE

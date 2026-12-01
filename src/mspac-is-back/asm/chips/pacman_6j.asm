@@ -1269,8 +1269,9 @@ GHOST_SCREEN_FRAME EQU $+$8000
 ; stock row that intersects it. Both B=06 show and B=86 clear select the same
 ; string/address. No snapshot RAM and no maze/collision writes are needed.
 READY_PLACEMENT EQU $+$8000
-    LD A,B
-    AND $7F
+    JP $21A8                   ; second Act III title gate, then original READY logic.
+READY_PLACEMENT_KIND EQU $+$8000
+    ASSERT READY_PLACEMENT_KIND == $BFB4
     CP $06
     JR NZ,TEXT_NORMAL
     CALL $0F3C

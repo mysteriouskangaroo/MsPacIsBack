@@ -87,5 +87,10 @@
       "fa": 198,
       "fb": 199
     }
+  },
+  "character_patch": {
+    "source": "graphics/missy.asm",
+    "offset": 352,
+    "size": 48
   }
 }

@@ -182,6 +182,10 @@ CHIP_PACMAN_6H_START:
     DB $21,$04,$4E ; $2199 | reference: ld      hl,#4e04
     DB $34 ; $219C | reference: inc     (hl)		; increase main subroutine number
     DB $C9 ; $219D | reference: ret     		; return
+; Canonical Ms. Pac-Man trace: enabled U5 overlay supplies JP $344F at $21A1,
+; replacing this Pac-Man-only dispatcher. The old table/body $21A8-$2296 is
+; unreachable through the Ms. Pac-Man entry; preserve this canonical reference.
+; The shared completion helper $2195 remains live (interpreter $35E9).
     DB $3A,$07,$4E ; $219E | reference: ld      a,(#4e07)	; load A with 2nd cutscene subroutine number
     DB $FD,$21,$D2 ; $21A1
     DB $41 ; $21A4 | reference: ; junk

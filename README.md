@@ -28,6 +28,11 @@ on loop three: boards 1-13 form the first loop, 14-29 the second, and 30-45
 the third. The maze keeps its original center; READY appears just above the
 rotated ghost house and clears without erasing walls.
 
+After board **13**, the second Act III becomes **ACT 4 ? MISSY**. Junior waits
+beside his parents, and the stork reveals a baby girl with a tiny red bow.
+The stork, drop/bounce animation and timing stay original. The Junior scenes
+after boards 9 and 17 remain unchanged. See [Missy implementation and checks](docs/MISSY_INTERMISSION.md).
+
 ## Build and deploy
 
 `./build.ps1` assembles and validates the variation, rebuilds the merged
@@ -41,7 +46,8 @@ The merged template and extracted files come from the project's immutable
 members are preserved (83 output members). MAME prefers matching shared CRCs
 inside a merged archive, so the build also tests/deploys identical loose copies
 of those six files. Keep the `mspacmnf/` folder beside the archive when copying
-this game. Only six unused wall glyphs change in 5e; HUD graphics stay intact.
+this game. 5E changes six unused wall glyphs and three formerly blank Missy
+glyphs; HUD graphics stay intact. 5F is unchanged.
 The original installed archive is
 kept at `build/deployment-backup/mspacman.pre-build.7z`, and subsequent builds
 never overwrite that first backup. Source-only `-SkipPackaging` builds do
@@ -72,6 +78,7 @@ python tools/test_maze_cycle.py                # maze draw/restore/progression
 python tools/test_playfield_rotation.py         # orientation, HUD, controls and mouth phases
 python tools/test_board_start_colors.py         # 93 real board transitions and sprite colors
 python tools/test_ghost_speed.py --inverted      # movement on inverted board 30
+python tools/test_missy_intermission.py --installed # Act IV and unchanged original scenes
 ./src/mspac-is-back/asm/test-mame.ps1           # narrow startup/coin/start smoke
 ```
 

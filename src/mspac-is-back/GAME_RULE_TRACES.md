@@ -269,3 +269,46 @@ index while leaving position RAM untouched. Equal-opening direction pairs are
 37/35 (horizontal half), 2D/AD (closed), 2F/AF (wide), 34/36 (vertical half),
 31/F1 (closed) and 33/F3 (wide). Tests exhaust every direction and all 64 X/Y
 subpixel combinations; the starting half-open mouth stays half-open.
+
+## Second Act III becomes ACT 4 MISSY
+
+Canonical analysis is recorded in `src/originals/ghidra/` by
+`AnnotateMsPacManIntermissions.java`. The board dispatch at 0A2C/0A44 calls
+Acts I/II after boards 2/5 and Act III after 9/13/17. Overall4E13 is zero-based
+and advances after the scene. Live gameplay state is4E00=3,4E04=20 hex,
+4F00=1. The old Pac-Man cutscene-II entry is replaced by U5's JP344F at 21A1,
+so21A8-2296 can host variation helpers. Shared completion 2195 and the live
+entry/overlays on both ends are preserved. New code avoids all decode traps.
+
+`229A ->21D0` wraps the original3469 entry/interpreter. After it executes,
+only the second appearance (4E13=0C) changes numeral03 at 42AC to 04. It does
+not redraw after F8 clears that cell. Title task15 still uses the original
+queue; text hook `BFB1 ->21A8` substitutes MISSY@@@@@ at 026B, with the same
+ten cells and white palette as JUNIOR@@@@. Other strings and READY resume
+at BFB4 after reproducing the displaced `LD A,B / AND7F`.
+
+The publisher hook `9797 ->2200` preserves BC/DE/HL and returns the original
+A=(4F00) before the original CP00. Only mode 3/state 20/board 0C/flag1 is eligible.
+After parent frame 37 reaches logical(C0,C0), write character16/17 at 42D7/42D8
+with color 16. These two background glyphs reproduce all 36 pixels of the
+original baby mirrored horizontally and placed 40 screen pixels left:
+x56..62,y207..213, close to his parents.
+When the original sack script publishes baby frame 0F in 4F58, write bow glyph 18
+at 4237, color 09. Its seven red pixels occupy x98..100,y204..206, immediately
+above the native baby at x96..102,y207..213. The original sprite body and all
+six scripts remain byte-for-byte; no sprite, RAM flag or5F graphic is added.
+
+The three character glyphs are source-assembled in `asm/graphics/missy.asm`,
+48 bytes covering physical 5E offsets 0160-018F. CI assembles this strip without
+reading graphics. Packaging verifies the supplied slots are blank before
+merging and emits a full4096-byte 5E. Existing rotated-wall sparesC2-C7 remain
+separate. U5/U6 retain physical scrambling and all CPU capacities/checksums.
+
+MAME checks compare 3,140 animation frames across all five original scenes,
+including script pointers/counters, all sprite frames/colors/positions and
+music commands. Durations are590,1275,425,425,425 measured frames, identical
+to the fast reference. All25 sampled central rasters are unchanged except
+second-Act-III title/number/boy/bow regions. The reveal adds exactly36 boy
+pixels plus7 bow pixels; five subsequent board starts have stock colors and
+no leftover custom glyphs. These seeded scenario checks do not validate full
+gameplay, audio playback or physical-board timing.
