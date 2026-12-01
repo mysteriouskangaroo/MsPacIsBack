@@ -66,44 +66,68 @@ These instruction-level findings are reproduced in Ghidra by
 `tools/ghidra_scripts/AnnotateMsPacManGhostMovement.java`. Timing and full
 gameplay correctness are not established by this trace.
 
-## Three-for-two speed with stock blue movement
+## Board-based speed tiers with stock blue movement
 
-Baseline: `../speedup-originals/`, recorded in `BASELINE.json`. The player fast
-chip is preserved. The current request adds another 25 percentage points to
-the previous 125% rule: non-blue roaming ghosts now run at 150% of original.
+Baseline: `../speedup-originals/`, recorded in `BASELINE.json`. The fast-chip
+player behavior is preserved. Normal roaming ghosts target +33% on board 1,
++50% on boards 2-13, and +70% from board 14, relative to STOCK BOARD-1 normal
+ghosts. This replaces the former 3/2 multiplier; original difficulty speed
+increases must not compound these targets.
 
-The hook remains `1047 -> 1F9A` with nine NOPs preserving continuation 1053.
-Every original four-ghost pass still executes. During active play (`4E00=3`,
-`4E04=3`), the low phase bit at `4FC0` adds a bonus pass every second slice.
-Because the original main loop calls the slice twice per frame, non-blue
-ghosts consume three pattern bits per frame instead of two.
+The stock difficulty loader `070E -> 0733/0814` copies movement masks from
+`330F + 42*group`. Normal ghost populations are 15/32 (`339D`, board 1),
+17/32 (`33C7`, boards 2-4), 19/32 (`33F1`, boards 5-20), and 19/32
+(`341B`, board 21 onward). These are two opportunities per frame, making
+the fixed board-1 reference 15/16 pixels/frame. The ordinary difficulty
+setting uses sequential indices at `0068`; the source-built view and local
+MAME tests verify this schedule. Other difficulty settings are not measured.
 
-The bonus pass checks the individual blue flags `4DA7/4DA8/4DA9/4DAA` before
-calling `1B36/1C4B/1D22/1DF9`. A nonzero flag skips that ghost's bonus.
-This uses authoritative per-ghost state, not a sprite color/animation byte
-or the global energizer flag `4DA6`. Mixed groups therefore work correctly.
-Blue ghosts keep their normal pattern rotations, including when the tunnel
-gate takes priority; flashing also retains the blue-state exemption.
+| Boards | Extra passes / original passes | Total multiplier of that board's stock masks | Normal pixels/frame | Relative to stock board 1 |
+| --- | --- | --- | --- | --- |
+| 1 | 33/100 | 133/100 | 399/320 | 1.33 |
+| 2-4 | 11/34 | 45/34 | 45/32 | 1.50 |
+| 5-13 | 7/38 | 45/38 | 45/32 | 1.50 |
+| 14+ | 13/38 | 51/38 | 51/32 | 1.70 |
 
-Original tile-center, reversal, AI and one-pixel handlers remain in use.
-Contact handlers `171D/1789` still bracket a bonus pass and stop on pending
-contact `4DA4`. Returning-eye and house handlers are not repeated. Ms. Pac-Man,
-timers, fruit, animations, attract and intermissions retain their cadence.
-The helper fits below the generated checksum slots at `1FFE/1FFF`; the
-two-pass build retains zero even/odd sums and the startup failure branch.
+The hook remains `1047 -> 1F9A`, with nine NOPs preserving continuation
+`1053`. Every original four-ghost pass still executes. During active play
+(`4E00=3`, `4E04=3`), selector `97D0` reads overall zero-based board `4E13`.
+`4FC0` is a fractional accumulator: add the numerator once per original
+slice, consume the denominator when reached, and schedule one extra pass.
+`4FC1` records the prior board; changing boards resets fractional phase
+before using the new denominator. Both bytes are above the initial downward
+growing stack at `4FC0`; startup clears this RAM and stock code leaves it unused.
+The scheduler keeps its public entry at `1F9A` and sprite helper at `1FEE`.
 
-Local controlled MAME results over 64 frames per scenario:
+The original four-ghost pass now lives at `97C4`; `97D0` selects the tier.
+`97C4-97EF` was unreachable FF padding and unused credit text, after the
+terminal jump at `97C1`. The canonical tree retains that trailer. The selector
+jumps from `97ED` to fixed-ROM tail `1FE6`, which distinguishes boards 5-13
+from 14+. Its last fetched U6 byte is `97EF`: `97F0-97F7` are decoder-disable
+traps, including instruction/operand reads, and must not be crossed. The
+original unused greeting at `97F0` is retained but never executed. No live
+intermission code or script data is reused. Only the active game
+calls the new selector; the original ghost pass is used during attract too.
 
-| Movement bits in 32-bit pattern | Original | Non-blue modified | Blue modified |
-| ---: | ---: | ---: | ---: |
-| 32 | 128 | 192 | 128 |
-| 16 | 64 | 96 | 64 |
-| 24 | 96 | 144 | 96 |
+The extra pass still checks individual authoritative blue flags
+`4DA7/4DA8/4DA9/4DAA`. Blue, flashing and blue-in-tunnel ghosts consume only
+stock movement opportunities. Mixed groups and independently expiring blue
+flags remain supported. Blinky still selects original `4DB6/4DB7` Elroy masks,
+so each board's low-dot boost relative to its other ghosts is preserved.
+Tunnel masks receive the same fractional multiplier as normal masks.
 
-The 26 cases include normal/tunnel/Elroy, blue and blue-in-tunnel modes,
-mixed flags, blue-state transitions, unchanged returning eyes/house movement,
-and two contact/award handoffs. They seed RAM to isolate movement; interactive
-gameplay and physical timing remain separate checks.
+Original one-pixel, tile-center, reversal and AI handlers remain in use.
+Contact handlers `171D/1789` bracket the extra pass and stop on pending
+contact `4DA4`. Returning eyes and house movement are not repeated. Player,
+frame timers, score/sound awards, fruit, attract and intermissions retain
+their original cadence. Two-pass checksum compensation keeps the startup
+failure branch enabled and both byte-lane sums zero.
+
+Focused local tests measure normal/tunnel/Elroy, blue/mixed transitions,
+unchanged eyes/house, and lethal/edible contacts using real Z80 write taps.
+Actual stock masks are measured over complete fractional and mask periods
+at all tier/stock-speed boundaries and later maze-orientation changes.
+See `../../docs/GHOST_SPEED_VALIDATION.md` for current evidence and limits.
 
 
 ## Shared maze selection and the repeating variation cycle

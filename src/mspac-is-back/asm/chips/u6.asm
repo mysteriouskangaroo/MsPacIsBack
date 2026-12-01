@@ -315,9 +315,34 @@ OPENING_MAZE_ORDER:
     CALL $BE7D ; last death sprite retains upright cabinet artwork.
     DS 4,$00
     DB $28,$0C,$3A,$0A,$4C,$FE,$3F,$20,$05,$3E,$FF,$32 ; $97B0
-    DB $0A,$4C,$21,$85,$96,$C3,$C4,$2C,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $97BC
-    DB $FF,$FF,$FF,$FF,$47,$45,$4E,$45,$52,$41,$4C,$20,$43,$4F,$4D,$50 ; $97CC
-    DB $55,$54,$45,$52,$20,$20,$43,$4F,$52,$50,$4F,$52,$41,$54,$49,$4F ; $97DC
-    DB $4E,$20,$20,$20,$48,$65,$6C,$6C,$6F,$2C,$20,$4E,$61,$6B,$61,$6D ; $97EC
-    DB $75,$72,$61,$21 ; $97FC
+    DB $0A,$4C,$21,$85,$96,$C3,$C4,$2C ; $97BC: ends with JP $2CC4 at $97C1.
+    ASSERT $ == $97C4
+; Unreachable trailer: twelve FF padding bytes, then unused credits/greeting.
+; No code/address-table reference enters this trailer. Canonical source keeps
+; the original text; reuse it here for board-aware ghost scheduling only.
+GHOST_PASS:
+    CALL $1B36                 ; original living/outside-house speed gates.
+    CALL $1C4B
+    CALL $1D22
+    JP $1DF9
+    ASSERT $ == $97D0
+GHOST_SPEED_TIER:
+    LD A,($4E13)               ; zero-based overall board; maze cycling never resets it.
+    LD HL,$4FC1
+    CP (HL)
+    JR Z,SPEED_BOARD_UNCHANGED
+    LD (HL),A
+    LD HL,$4FC0
+    LD (HL),$00                ; new denominator begins with a bounded phase.
+SPEED_BOARD_UNCHANGED:
+    LD BC,$6421                ; board 1: 33/100 extra passes, exactly +33%.
+    OR A
+    RET Z
+    LD BC,$220B                ; boards 2-4: 45/34 total, cancels stock 17/15 rise.
+    CP $04
+    RET C
+    LD BC,$2607                ; boards 5-13: 45/38 total, cancels stock 19/15 rise.
+    JP $1FE6                   ; finish tier selection in fixed ROM BEFORE $97F0.
+    ASSERT $ == $97F0          ; $97F0-$97F7 are decoder-disable read traps!
+    DB "Hello, Nakamura!"      ; original unused greeting; never execute/read as code.
     ASSERT $ == $9800

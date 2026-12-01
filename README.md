@@ -4,10 +4,13 @@ Ms. Pac-Man arcade reconstruction and rule changes, with canonical references,
 reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 
 The current variation uses **mspacmnf**, the original speedup-chip version.
-Ms. Pac-Man keeps her fast-chip behavior. All four roaming ghosts move **50%
-faster than original while not blue**, including tunnel and Blinky's Elroy
-speeds. Blue ghosts retain their original frightened speed, including in
-tunnels and while flashing.
+Ms. Pac-Man keeps her fast-chip behavior. Normal roaming ghosts move **33%
+faster on board 1, 50% faster on boards 2-13, and 70% faster from board 14**,
+all relative to unmodified board-1 ghosts. These targets replace the stock
+speed increases rather than compounding them. Blinky retains his low-dot
+boosts on every board, and tunnels retain their proportional slowdown.
+Blue ghosts retain their original frightened speed, including in tunnels
+and while flashing.
 Returning eyes and movement inside the ghost house retain their original speed.
 
 Maze layouts keep the stock opening: **2 on layout 1, 3 on layout 2, 4 on
@@ -78,7 +81,7 @@ python tools/test_ghost_speed.py --inverted      # movement on inverted board 30
 | --- | --- |
 | `src/originals/` | Unchanged stock `mspacman` source and Ghidra analysis. |
 | `src/speedup-originals/` | Unchanged fast-chip `mspacmnf` reference. |
-| `src/mspac-is-back/` | Fast-chip variation with the maze cycle and 150% non-blue ghost speed. |
+| `src/mspac-is-back/` | Fast-chip variation with cycling/rotating mazes and board-based ghost speed tiers. |
 | `src/mspac-is-back/BASELINE.json` | Recorded source-built fast reference and smoke evidence. |
 | `src/<tree>/asm/` | Source, manifest, build and smoke scripts. |
 | `src/<tree>/ghidra/MsPacMan.gpr` | Local analysis project with both ROM banks. |

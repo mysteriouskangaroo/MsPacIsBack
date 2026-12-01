@@ -1,50 +1,85 @@
-# Ghost-speed validation: 150% non-blue, stock blue
+# Ghost-speed validation: board tiers, stock blue
 
-Recorded November 30, 2026 (America/New_York).
+Recorded December 1, 2026 (America/New_York).
 
-The named fast-chip variation now runs roaming ghosts at 150% of original
-speed while not blue. This adds 25 percentage points to the previous 125%
-rule. Blue ghosts use their original, unmodified frightened speed. The
-per-ghost blue flags control the exception independently, including tunnels.
+The fast-chip variation uses normal roaming ghost speeds relative to
+**unmodified board-1 normal ghosts**, whose average is 15/16 pixels/frame:
+
+| Boards | Requested increase | Measured pixels / frames | Average pixels/frame |
+| --- | ---: | ---: | ---: |
+| 1 | 33% | 1995 / 1600 | 1.246875 |
+| 2-4 | 50% | 765 / 544 | 1.40625 |
+| 5-13 | 50% | 855 / 608 | 1.40625 |
+| 14 onward | 70% | 969 / 608 | 1.59375 |
+
+The different sampling windows cover complete fractional-scheduler and
+movement-mask periods. Board 5's original speed increase is cancelled,
+so it stays at exactly the board-2 speed. Later boards remain at the
+board-14 target rather than compounding another stock difficulty increase.
+These measurements use the standard difficulty schedule; alternate DIP
+settings are not measured.
+
+Blinky still selects the original low-dot masks on every board. His Elroy
+boost relative to the other ghosts is preserved: on late boards the first
+boost is 20/19 and the second is 21/19. Over the same 608-frame window,
+late-board Blinky moves 1020 or 1071 pixels versus 969 for ordinary ghosts.
+Tunnel masks retain their proportional slowdown. Blue, flashing and blue
+in tunnels retain original speed; each ghost's own blue flag controls the
+exception. Eyes and house movement remain unchanged.
 
 ## Checks passed
 
-- Source assembly, chip sizes/layout, retained player speedup and startup checks.
-- Two-pass checksum finalization: even/odd sums remain zero.
+- Source assembly: exact physical chip sizes, complete address coverage,
+  original player speedup, startup entry points and bank mappings.
+- Two-pass checksum compensation: original startup failure branch retained,
+  even/odd byte-lane sums zero in all three checked base ROMs.
 - 22 ROM-free source/deployment regression tests.
-- Exact merged archive startup/attract/coin/start/RAM/video smoke in WolfMAME 0.256.
-- 26 local seeded ghost movement/collision scenarios.
-- Preservation of all 76 unrelated merged-set files. The clone 6F is replaced;
-  six clone companions support the maze-cycle and rotation modifications.
+- Exact complete merged archive and all six matching clone overrides pass
+  MAME startup/attract/coin/start/RAM/video checks and are deployed normally.
+- 180 RAM-seeded movement/collision scenarios across boards 1, 2, 4, 5, 13,
+  14, 30, 46, 62 and 256, including actual stock movement masks.
+- 41 additional scenarios exercising movement exceptions and collisions
+  on inverted board 30, with actual masks also checked on boards 46 and 62.
+- Normal/frightened/tunnel/Elroy mask-selection write taps, mixed blue flags,
+  blue transitions, unchanged eyes/house and lethal/edible contact handoffs.
+- Read taps confirm no accesses to decoder-disable traps `97F0-97F7` during
+  the movement scenarios. The new selector ends at `97EF`, jumping to a
+  fixed-ROM tail at `1FE6` for the late-tier comparison.
+- Installed-ROM rotation checks and maze progression across all 256 board
+  values, plus 93 real board starts and their sprite color attributes.
+- Refreshed variation Ghidra programs and reproducible source annotations.
+- All 76 unrelated merged-set entries preserved; only clone-local chips
+  and the already established character-graphics changes are supplied.
 
-| Pattern movement bits | Original pixels / 64 frames | Non-blue modified | Blue modified |
-| ---: | ---: | ---: | ---: |
-| 32 | 128 | 192 | 128 |
-| 16 | 64 | 96 | 64 |
-| 24 | 96 | 144 | 96 |
+Tests use actual Z80 pixel/mask write taps. Expected speeds derive from the
+requested target and source-built stock mask populations, rather than a
+hardcoded assumption of 3/2 acceleration. No original CPU ROM binary is
+read or compared by these tests.
 
-Actual Z80 write taps also verify the selected normal/frightened/tunnel/
-Elroy masks. Mixed groups keep blue ghosts at stock speed and boost only
-their non-blue peers. A transition case toggles blue every 16 frames and
-measures 160 total pixels versus 128 original, reflecting half a scenario
-at 3/2 and half at stock speed. Returning eyes remain 128 -> 128; house
-movement remains 32 -> 32. Contact tests preserve death and a single ghost
-award. Source-built chip comparison confirms the player fast gate remains intact;
-only the documented scheduler, maze and playfield-rotation regions differ.
-All 26 scenarios also pass with the variation on inverted board 30 using
-`python tools/test_ghost_speed.py --inverted`.
+Rerun `python tools/test_ghost_speed.py` and `--inverted`. Reports are
+`src/mspac-is-back/build/ghost-speed[-inverted]-report.json`. These controlled
+RAM-seeded scenarios do not establish full gameplay, audio or physical-board
+timing. The 93-start test advances using the dots counter; it does not play
+complete mazes.
 
-## Delivered artifact
+## Artifacts and physical installation
 
-Installed: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
-Local: `src/mspac-is-back/build/merged-roms/mspacman.7z`.
-Current source/archive/companion digests and checksum compensation are recorded
-in generated verification and checksum reports. The current package includes
-the later maze-cycle and fixed-HUD rotation changes; see PLAYFIELD_ROTATION.md
-and MERGED_BUILD.md. All six clone companions must accompany mspacman.7z.
+Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
+Local archive: `src/mspac-is-back/build/merged-roms/mspacman.7z`.
+Keep its six clone-local loose overrides beside it under `mspacmnf/`.
+Current source/archive/companion digests are recorded in the generated
+verification and deployment reports. The first installed archive remains
+recoverable in `build/deployment-backup/mspacman.pre-build.7z`.
 
-The first installed original remains in
-`build/deployment-backup/mspacman.pre-build.7z`.
-Rerun with `./tools/Test-GhostSpeed.ps1`; generated evidence is in the
-variation build directory. These are controlled RAM-seeded scenarios;
-complete interactive gameplay, audio and physical timing are not established.
+Physical CPU outputs are in `src/mspac-is-back/build/chips/`; U5/U6/U7
+files use physical address/data encoding, not decoded CPU address order.
+This speed-tier change updates 6F and U6. For the complete current variation,
+the changed CPU chips relative to the fast reference are 6E, 6F, 6H, 6J,
+U5 and U6; U7 is unchanged. The modified graphics chip 5E is emitted at
+`src/mspac-is-back/build/assets/5e`. Do not program `cpu-enabled.bin` or
+`cpu-disabled.bin` into a chip: they are analysis views.
+
+`AGENTS.md` requires physical-ROM compatibility for every variation. Before
+calling this ready to burn/install, confirm the intended board revision,
+chip types/pinouts/programmer settings and hardware/interrupt timing. The
+board has not been inspected; an emulator pass does not close those items.

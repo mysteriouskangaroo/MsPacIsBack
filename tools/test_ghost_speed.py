@@ -39,11 +39,12 @@ def main():
         evidence.unlink(missing_ok=True)
         command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig',
                  '-rompath',str(archive.parent),'-window','-video','none','-sound','none',
-                 '-nothrottle','-skip_gameinfo','-seconds_to_run','55','-autoboot_delay','0',
+                 '-nothrottle','-skip_gameinfo','-seconds_to_run','1200','-autoboot_delay','0',
                  '-autoboot_script',str(ROOT/'tests/ghost-speed.lua'),'-cfg_directory','cfg',
                  '-nvram_directory','nvram','-state_directory','sta','-snapshot_directory','snap']
-        env=dict(os.environ,MSPAC_TEST_LEVEL='29' if args.inverted and tree=='mspac-is-back' else '0')
-        run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=90,env=env)
+        env=dict(os.environ,MSPAC_TEST_LEVELS='29' if args.inverted else '0,1,4,12,13',
+                 MSPAC_TABLE_LEVELS='29,45,61' if args.inverted else '0,1,3,4,12,13,29,45,61,255')
+        run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=120,env=env)
         (runtime/'mame.log').write_text(run.stdout+run.stderr,encoding='utf-8')
         if run.returncode or not evidence.exists():
             raise ValueError(f'MAME measurement failed for {tree}: {run.stdout}{run.stderr}')
@@ -55,56 +56,78 @@ def main():
     baseline=reports['speedup-originals']['results']['scenarios']
     modified=reports['mspac-is-back']['results']['scenarios']
     checks=[]
-    assert len(baseline)==len(modified)==26
+    assert len(baseline)==len(modified)==(41 if args.inverted else 180)
+    reference=(ROOT/'src/speedup-originals/build/cpu-enabled.bin').read_bytes()
+    selected={'normal':[0,3,6,9],'frightened':[1,4,7,10],
+              'tunnel':[2,5,8,11],'frightened_tunnel':[2,5,8,11],
+              'elroy1':[13,3,6,9],'elroy2':[12,3,6,9],'mixed':[1,3,7,9]}
+
+    def expected(case,modified):
+        level=case['level']
+        # Requested speeds, expressed relative to stock board-1 ghosts.
+        # Divide these targets by the stock normal-mask population, so stock
+        # difficulty acceleration cannot compound the requested percentage.
+        from fractions import Fraction
+        target=Fraction(133,100) if level==0 else Fraction(3,2) if level<13 else Fraction(17,10)
+        difficulty=reference[0x68+min(level,20)]
+        group=reference[0x796+6*difficulty]
+        table=0x330f+42*group
+        normal_population=sum(x.bit_count() for x in reference[table+16:table+20])
+        multiplier=target*15/normal_population
+        extra=multiplier-1 if modified else Fraction(0)
+        slots=[0]*14
+        for frame in range(case['frames']):
+            mode=case['mode']
+            if mode=='blue_transition':
+                mode='frightened' if (frame//16)%2 else 'normal'
+            chosen=selected[mode]
+            blues=([True]*4 if mode in ('frightened','frightened_tunnel')
+                   else [True,False,True,False] if mode=='mixed' else [False]*4)
+            bonus=((2*(frame+1)*extra.numerator)//extra.denominator
+                   -(2*frame*extra.numerator)//extra.denominator)
+            for ghost,slot in enumerate(chosen):
+                slots[slot]+=2+(bonus if not blues[ghost] else 0)
+        pixels=[0]*4
+        ticks=[0]*4
+        for slot,count in enumerate(slots):
+            ghost=0 if slot>=12 else slot//3
+            ticks[ghost]+=count
+            pattern=case['pattern']
+            if case['stock_patterns']:
+                offset=8 if slot==12 else 12 if slot==13 else 16+4*(slot%3)
+                data=reference[table+offset:table+offset+4]
+                # Game shifts the second word first, then the first word;
+                # carry comes from the first word's most significant bit.
+                pattern=int.from_bytes(data[:2],'little')<<16 | int.from_bytes(data[2:],'little')
+            pixels[ghost]+=(count//32)*pattern.bit_count()+sum((pattern>>(31-i))&1 for i in range(count%32))
+        return pixels,ticks,slots
+
     for before,after in zip(baseline,modified):
-        assert (before['mode'],before['pattern'])==(after['mode'],after['pattern'])
+        assert before['bank_switch_reads']==after['bank_switch_reads']==0, 'Unexpected daughterboard decode trap access'
+        identity=('mode','pattern','frames','level','stock_patterns')
+        assert all(before[key]==after[key] for key in identity)
         if before['mode'].startswith('collision_'):
             if before['mode']=='collision_normal':
                 passed=before['dead']>0 and after['dead']>0
             else:
                 passed=before['dead']==after['dead']==0 and before['ghost_chain']==after['ghost_chain']==1 and before['score']==after['score']
             passed=passed and before['pixels']==after['pixels']==[1]*4
-            checks.append({'mode':before['mode'],'passed':passed,'reference':before,'modified':after})
+            checks.append({'mode':before['mode'],'board':before['level']+1,'passed':passed,'reference':before,'modified':after})
             continue
         if before['mode'] in ('returning_eyes','house'):
             passed=before['pixels']==after['pixels'] and before['gate_updates']==after['gate_updates']==[0]*4
-            checks.append({'mode':before['mode'],'reference_pixels':before['pixels'],
+            checks.append({'mode':before['mode'],'board':before['level']+1,'reference_pixels':before['pixels'],
                            'modified_pixels':after['pixels'],'expected_ratio':'unchanged','passed':passed})
             continue
-        population=before['pattern'].bit_count()
-        if before['mode']=='blue_transition':
-            expected_before=[128]*4
-            expected_after=[160]*4 # 32 non-blue frames at 3 ticks + 32 blue at 2.
-            before_slots=[0]*14
-            after_slots=[0]*14
-            for normal,blue in zip([0,3,6,9],[1,4,7,10]):
-                before_slots[normal]=64; before_slots[blue]=64
-                after_slots[normal]=96; after_slots[blue]=64
-            after_ticks=[160]*4
-            ratio='blue transitions: stock while blue, 3/2 otherwise'
-        else:
-            selected={'normal':[0,3,6,9],'frightened':[1,4,7,10],
-                      'tunnel':[2,5,8,11],'frightened_tunnel':[2,5,8,11],
-                      'elroy1':[13,3,6,9],'elroy2':[12,3,6,9],
-                      'mixed':[1,3,7,9]}[before['mode']]
-            blue_flags=([True]*4 if before['mode'] in ('frightened','frightened_tunnel')
-                        else [True,False,True,False] if before['mode']=='mixed' else [False]*4)
-            factors=[4 if blue else 6 for blue in blue_flags]
-            expected_before=[population*4]*4
-            expected_after=[population*factor for factor in factors]
-            after_ticks=[32*factor for factor in factors]
-            before_slots=[0]*14
-            after_slots=[0]*14
-            for ghost,slot in enumerate(selected):
-                before_slots[slot]=128
-                after_slots[slot]=after_ticks[ghost]
-            ratio='stock blue / 3:2 non-blue'
-        passed=(before['pixels']==expected_before and after['pixels']==expected_after
-                and before['gate_updates']==[128]*4 and after['gate_updates']==after_ticks
-                and before['slots']==before_slots and after['slots']==after_slots)
-        checks.append({'mode':before['mode'],'pattern':hex(before['pattern']),
+        expected_before=expected(before,False)
+        expected_after=expected(after,True)
+        actual=lambda case:(case['pixels'],case['gate_updates'],case['slots'])
+        passed=actual(before)==expected_before and actual(after)==expected_after
+        checks.append({'mode':before['mode'],'board':before['level']+1,'pattern':hex(before['pattern']),
+                       'stock_patterns':before['stock_patterns'],'frames':before['frames'],
                        'reference_pixels':before['pixels'],'modified_pixels':after['pixels'],
-                       'expected_ratio':ratio,'passed':passed})
+                       'expected_reference':expected_before,'expected_modified':expected_after,
+                       'actual_reference':actual(before),'actual_modified':actual(after),'passed':passed})
     # This compares two source-built trees, never original CPU binaries. It
     # catches unintended changes to player movement, other rules, and daughterboard.
     source_only_differences=[]
@@ -124,7 +147,7 @@ def main():
                 return project.decode(fake)[1]
             before_view,after_view=view(before),view(after)
             changed=[i for i,(x,y) in enumerate(zip(before_view,after_view)) if x!=y]
-            assert all(any(a<=i<b for a,b in [(0x93dc,0x93f9),(0x94bd,0x94df),(0x94fb,0x94fe),(0x9513,0x9516),(0x9531,0x9537),(0x9542,0x9545),(0x9549,0x954c),(0x9550,0x9553),(0x97a9,0x97b0)]) for i in changed),'Unexpected U6 change'
+            assert all(any(a<=i<b for a,b in [(0x93dc,0x93f9),(0x94bd,0x94df),(0x94fb,0x94fe),(0x9513,0x9516),(0x9531,0x9537),(0x9542,0x9545),(0x9549,0x954c),(0x9550,0x9553),(0x97a9,0x97b0),(0x97c4,0x9800)]) for i in changed),'Unexpected U6 change'
         elif name=='u5':
             def view5(raw):
                 fake={chip:bytes(size) for chip,_,size in project.CHIPS}
@@ -146,8 +169,13 @@ def main():
             'limits':'Controlled straight-segment RAM-seeded cases; not full gameplay, audio or hardware timing validation.'}
     (ROOT/'src/mspac-is-back/build'/('ghost-speed-inverted-report.json' if args.inverted else 'ghost-speed-report.json')).write_text(json.dumps(report,indent=2)+'\n')
     for check in checks:
-        print(('PASS' if check['passed'] else 'FAIL')+' '+check['mode']+' '+check.get('pattern','')+
-              ': '+str(check.get('reference_pixels',check.get('reference')))+' -> '+str(check.get('modified_pixels',check.get('modified'))))
+        if not check['passed']:
+            print('FAIL '+json.dumps(check))
+    print(('PASS' if report['passed'] else 'FAIL')+f" {len(checks)} ghost-speed scenarios across boards "+
+          ', '.join(str(level) for level in sorted({c['board'] for c in checks})))
+    for check in checks:
+        if check.get('stock_patterns') and check['mode']=='normal':
+            print(f"  Board {check['board']}: {check['modified_pixels'][0]} pixels / {check['frames']} frames (stock {check['reference_pixels'][0]})")
     return 0 if report['passed'] else 1
 
 

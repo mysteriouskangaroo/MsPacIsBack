@@ -3,8 +3,11 @@
 Based on the original `mspacmnf` speedup-chip version.
 
 - Ms. Pac-Man retains the original fast-chip movement behavior.
-- All four living ghosts roaming the maze move 50% faster than the original on average
-  while not blue, including tunnel and Blinky's Elroy speeds.
+- Normal roaming ghosts move +33% on board 1, +50% on boards 2-13, and +70%
+  from board 14, relative to unmodified board-1 normal ghosts. These targets
+  cancel the stock board-2/5 speed increases instead of compounding them.
+- Blinky retains the original per-board low-dot speed boosts. Tunnels retain
+  their proportional slowdown, with the same board-specific multiplier.
 - Frightened blue ghosts retain their original, unmodified frightened speed,
   including in tunnels and while flashing. Each ghost's own blue flag controls
   the bonus, so non-blue ghosts can stay fast while others are blue.
@@ -39,7 +42,8 @@ The normal build now deploys the merged `mspacman.7z` to
 that parent archive. The build additionally supplies clone-local 6E/6H/6J,
 U5 and 5e, and deploys all six added chips as identical loose overrides under
 `mspacmnf/` beside the archive. Keep that folder when copying the game.
-The current speed rule remains 150% while not blue and stock while blue.
+The speed tiers use the overall board number; maze loops never reset them.
+Blue ghosts keep their stock speed.
 
 Local maze tests: `python tools/test_maze_cycle.py` after a normal build.
 

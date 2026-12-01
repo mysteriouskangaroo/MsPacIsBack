@@ -63,6 +63,7 @@ Do not transfer the bootleg's IM1/checksum patches into stock code.
 
 The stock stack starts at `4FC0` and grows downward. The reference RAM map
 marks `4FC0-4FEF` unused; reconstructed direct references to `4FC0` are stack
-initialization. The ghost-speed variation allocates `4FC0` as its roaming
-cadence byte. It leaves `4FF0+` sprite RAM untouched. Detailed cadence and
+initialization. The ghost-speed variation allocates `4FC0` as its fractional
+roaming cadence byte and `4FC1` as the preceding overall board. It leaves
+`4FF0+` sprite RAM untouched. Detailed cadence and
 movement evidence belongs in `GAME_RULE_TRACES.md` and assembly comments.

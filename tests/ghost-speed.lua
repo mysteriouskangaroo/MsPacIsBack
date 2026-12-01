@@ -7,23 +7,38 @@ local frame=0
 local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
 local start=manager.machine.ioport.ports[":IN1"].fields["1 Player Start"]
 local measured=false
+local bank_switch_reads=0
 local results={}
 local counts={0,0,0,0}
 local updates={0,0,0,0}
 local slots={0,0,0,0,0,0,0,0,0,0,0,0,0,0}
 local modes={}
-for _,mode in ipairs({"normal","frightened","tunnel","elroy1","elroy2","frightened_tunnel","mixed"}) do
-    for _,pattern in ipairs({0xffffffff,0xaaaaaaaa,0xeeeeeeee}) do
-        modes[#modes+1]={mode=mode,pattern=pattern,frames=64}
+local levels={}
+for value in (os.getenv("MSPAC_TEST_LEVELS") or "0,1,4,12,13"):gmatch("%d+") do levels[#levels+1]=tonumber(value) end
+for _,level in ipairs(levels) do
+    for _,mode in ipairs({"normal","frightened","tunnel","elroy1","elroy2","frightened_tunnel","mixed"}) do
+        for _,pattern in ipairs({0xffffffff,0xaaaaaaaa,0xeeeeeeee}) do
+            modes[#modes+1]={mode=mode,pattern=pattern,frames=64,level=level,stock_patterns=false}
+        end
+    end
+    for _,mode in ipairs({"returning_eyes","house"}) do
+        modes[#modes+1]={mode=mode,pattern=0xffffffff,frames=64,level=level,stock_patterns=false}
+    end
+    for _,mode in ipairs({"collision_normal","collision_frightened"}) do
+        modes[#modes+1]={mode=mode,pattern=0xffffffff,frames=1,level=level,stock_patterns=false}
+    end
+    modes[#modes+1]={mode="blue_transition",pattern=0xffffffff,frames=64,level=level,stock_patterns=false}
+end
+-- Actual ROM speed masks over complete scheduler AND mask periods. Boundaries
+-- include the stock board-5 increase, board 14, rotation changes and last byte level.
+local table_levels=os.getenv("MSPAC_TABLE_LEVELS") or "0,1,3,4,12,13,29,45,61,255"
+for value in table_levels:gmatch("%d+") do
+    local level=tonumber(value)
+    local denominator=level==0 and 100 or level<4 and 34 or 38
+    for _,mode in ipairs({"normal","elroy1","elroy2","frightened","tunnel"}) do
+        modes[#modes+1]={mode=mode,pattern=0,frames=16*denominator,level=level,stock_patterns=true}
     end
 end
-for _,mode in ipairs({"returning_eyes","house"}) do
-    modes[#modes+1]={mode=mode,pattern=0xffffffff,frames=64}
-end
-for _,mode in ipairs({"collision_normal","collision_frightened"}) do
-    modes[#modes+1]={mode=mode,pattern=0xffffffff,frames=1}
-end
-modes[#modes+1]={mode="blue_transition",pattern=0xffffffff,frames=64}
 local taps={}
 for ghost=0,3 do
     local index=ghost+1
@@ -41,15 +56,17 @@ for index,slot in ipairs(gate_slots) do
         if measured then updates[ghost]=updates[ghost]+1; slots[index]=slots[index]+1 end
     end)
 end
+taps[#taps+1]=mem:install_read_tap(0x97f0,0x97f7,"ghost_speed_decode_trap",function(offset,data,mask)
+    if measured then bank_switch_reads=bank_switch_reads+1 end
+end)
 local current=0
 local elapsed=0
 local function write16(address,value)
     mem:write_u8(address,value%256)
     mem:write_u8(address+1,math.floor(value/256)%256)
 end
-local seeded_level=tonumber(os.getenv("MSPAC_TEST_LEVEL") or "0")
 local function seed(test,first)
-    mem:write_u8(0x4e13,seeded_level)
+    mem:write_u8(0x4e13,test.level)
     mem:write_u8(0x4f00,0)
     measured=false
     mem:write_u8(0x4e00,3)
@@ -81,13 +98,21 @@ local function seed(test,first)
     write16(0x4d39,0x2020) -- collision tile safely away from the seeded ghosts.
     write16(0x4d08,0x2020) -- pixel collision safely away as well.
     if first then
-        mem:write_u8(0x4fc0,test.mode:find("collision") and 3 or 0)
+        mem:write_u8(0x4fc0,0)
+        mem:write_u8(0x4fc1,test.level)
         mem:write_u8(0x4dd0,0)
-        for _,slot in ipairs(gate_slots) do
+        for index,slot in ipairs(gate_slots) do
             local p=test.pattern
             -- Rotation code shifts low word first, then high word. All test
             -- patterns use repeating bytes so byte order is unambiguous.
             for i=0,3 do mem:write_u8(slot+i,(p>>(i*8))&255) end
+            if test.stock_patterns then
+                local difficulty=mem:read_u8(0x68+math.min(test.level,20))
+                local group=mem:read_u8(0x796+6*difficulty)
+                local offset= index==13 and 8 or index==14 and 12 or 16+4*((index-1)%3)
+                local source=0x330f+group*42+offset
+                for i=0,3 do mem:write_u8(slot+i,mem:read_u8(source+i)) end
+            end
         end
     end
     if test.mode:find("collision") then
@@ -102,8 +127,8 @@ local function finish()
     f:write('{"seeded":true,"scenarios":[')
     for index,test in ipairs(results) do
         if index>1 then f:write(',') end
-        f:write(string.format('{"mode":"%s","pattern":%d,"frames":%d,"pixels":[%s],"gate_updates":[%s],"slots":[%s],"dead":%d,"collision":%d,"ghost_chain":%d,"score":%d}',
-            test.mode,test.pattern,test.frames,table.concat(test.pixels,','),table.concat(test.gate_updates,','),table.concat(test.slots,','),test.dead,test.collision,test.ghost_chain,test.score))
+        f:write(string.format('{"mode":"%s","pattern":%d,"frames":%d,"level":%d,"stock_patterns":%s,"bank_switch_reads":%d,"pixels":[%s],"gate_updates":[%s],"slots":[%s],"dead":%d,"collision":%d,"ghost_chain":%d,"score":%d}',
+            test.mode,test.pattern,test.frames,test.level,tostring(test.stock_patterns),test.bank_switch_reads,table.concat(test.pixels,','),table.concat(test.gate_updates,','),table.concat(test.slots,','),test.dead,test.collision,test.ghost_chain,test.score))
     end
     f:write(']}\n'); f:close()
     manager.machine:exit()
@@ -122,6 +147,8 @@ emu.register_frame_done(function()
         if elapsed==modes[current].frames then
             local test=modes[current]
             test.pixels=counts; test.gate_updates=updates; test.slots=slots
+            test.bank_switch_reads=bank_switch_reads
+            bank_switch_reads=0
             test.dead=mem:read_u8(0x4da5)
             test.collision=mem:read_u8(0x4da4)
             test.ghost_chain=mem:read_u8(0x4dd0)

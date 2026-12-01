@@ -25,11 +25,23 @@ public class AnnotateMsPacManGhostMovement extends GhidraScript {
             setPlateComment(toAddr(0x180b),"Original mspacmnf speedup chip: BE becomes 01 at 180B, consuming CA 11 as LD BC,11CA; bytes 18 35 at 180E branch to 1845. Pac-Man bypasses the old wait/pattern gate. Initial fast chip also changes odd checksum compensation at 1FFD to BD. Preserve this player behavior.");
         }
         if(tree.equals("mspac-is-back")) {
-            createLabel(toAddr(0x1f9a),"GHOSTS_THREE_FOR_TWO",true);
+            createLabel(toAddr(0x1f9a),"GHOSTS_BY_BOARD",true);
             createLabel(toAddr(0x4fc0),"ROAMING_GHOST_PHASE",true);
             disassemble(toAddr(0x1f9a));
-            setPlateComment(toAddr(0x1047),"Variation replaces four CALLs with CALL 1F9A and nine NOP bytes, retaining continuation 1053. The helper always performs the original pass, then adds a non-blue-only pass every second eligible active-game slice. Player call 1044 and per-frame timers remain unchanged.");
-            setPlateComment(toAddr(0x1f9a),"3/2 non-blue roaming ghost scheduler, limited to mode 4E00=3 and level substate 4E04=3. Counter at 4FC0 is above the downward-growing stack (initial SP=4FC0); only its low bit matters. Additional pass checks each blue flag 4DA7-4DAA and skips blue ghosts, retaining original blue speed even in tunnels. Other ghosts repeat their original speed gates, not arbitrary two-pixel jumps. Contact handlers bracket the added pass. Returning eyes, house movement, attract and intermissions are unchanged.");
+            setPlateComment(toAddr(0x1047),"Variation replaces four CALLs with CALL 1F9A and nine NOP bytes, retaining continuation 1053. The helper always performs the original pass, then schedules fractional non-blue-only extra passes based on overall board. Player call 1044 and per-frame timers remain unchanged.");
+            createLabel(toAddr(0x4fc1),"ROAMING_GHOST_PREVIOUS_BOARD",true);
+            setPlateComment(toAddr(0x1f9a),"Normal ghost targets relative to stock board 1: +33% board 1, +50% boards 2-13, +70% board 14+. Active mode 4E00=3/substate 4E04=3 only. 97D0 selects fractional bonus numerator/denominator: 33/100, 11/34, 7/38, 13/38, cancelling stock normal-mask acceleration at boards 2 and 5. 4FC0 accumulates the fraction; 4FC1 tracks the board so changing denominator resets phase. Both bytes are above downward-growing SP=4FC0. Original ghost pass is 97C4. Per-ghost blue flags exclude blue ghosts from extra passes, including tunnels. Stock Elroy masks keep Blinky's per-board low-dot ratios. Collision handlers bracket extra steps; eyes/house/player cadence unchanged.");
+            createLabel(toAddr(0x1fe6),"LATE_GHOST_SPEED_TIER",true);
+            disassemble(toAddr(0x1fe6));
+            String bank=currentProgram.getName();
+            if(bank.contains("enabled")) {
+                createLabel(toAddr(0x97c4),"ORIGINAL_GHOST_PASS",true);
+                createLabel(toAddr(0x97d0),"GHOST_SPEED_TIER",true);
+                disassemble(toAddr(0x97c4));
+                disassemble(toAddr(0x97d0));
+                setPlateComment(toAddr(0x97c4),"Variation reuses unreachable trailer 97C4-97EF: FF padding and unused credit text after terminal JP at 97C1. Selector jumps at 97ED to fixed-ROM tail 1FE6, avoiding decoder-disable read traps 97F0-97F7; original greeting at 97F0 is retained but never executed. Canonical source retains the original metadata. No live cutscene instruction or script bytes are reused.");
+                setPlateComment(toAddr(0x97d0),"Read zero-based overall board 4E13, reset phase 4FC0 when prior board 4FC1 differs, return B=denominator and C=bonus numerator. Thresholds 0/4/13 select 33/100, 11/34, 7/38, 13/38 extra original-mask passes. Maze selector and orientation do not reset the overall board.");
+            }
         }
     }
 }

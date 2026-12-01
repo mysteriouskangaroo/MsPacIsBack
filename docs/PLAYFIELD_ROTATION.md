@@ -80,8 +80,10 @@ reports record their source/archive/companion digests under the variation build.
   and 92 next-board handoffs. Sprite shadow, double buffer and hardware colors
   stay at the normal 01/03/05/07/09 when active play starts. It seeds only dots
   eaten after five active frames to advance; it does not play whole boards.
-- The 26 ghost movement/contact scenarios pass in normal and inverted play:
-  non-blue roaming speed is 150%; blue/eyes/house speeds retain original values.
+- Current ghost movement/contact measurements pass in normal and inverted play:
+  normal ghosts use +33/+50/+70% board tiers relative to stock board 1;
+  Blinky keeps his low-dot boosts and blue/eyes/house retain original speeds.
+  See [current speed validation](GHOST_SPEED_VALIDATION.md).
 - Packaging validates all 64 rotated wall glyphs at pixel level, retains all
   76 unrelated archive members, and verifies the CPU/graphics MAME actually loads.
 

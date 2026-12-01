@@ -57,6 +57,30 @@ the merged template/destination.
 The exact built complete archive plus all recorded clone-local overrides must be
 the files tested. -SkipPackaging must not package/deploy the override either.
 
+## Physical-ROM invariant
+
+The user intends to burn this game onto ROMs for a real Ms. Pac-Man machine.
+Every variation must remain implementable by replacing physical ROM chips on
+the intended board. Emit programmer-ready images in physical chip byte order,
+with exact chip capacities and daughterboard address/data scrambling; decoded
+CPU/Ghidra images and MAME archives are not EPROM programming images. Preserve
+the actual board's address decoding, bank-enable/disable traps, mirrored ROM
+access, interrupts, startup integrity checks, RAM limits and watchdog behavior.
+Do not depend on emulator patches, runtime Lua/RAM injection, extra emulated
+memory, or bypassed protection/checks to make the shipped game work. Test-only
+RAM seeding is acceptable evidence for isolated scenarios, never a runtime
+requirement of the delivered ROMs.
+
+For every ROM-producing change, retain chip-size/address-layout/checksum and
+encoding verification, and test the exact packaged physical-chip outputs in
+MAME. Review new code/data locations against decode traps, including operand
+fetches. Identify all changed CPU, daughterboard, graphics or PROM chips needed
+for the physical installation. Confirm board revision, chip type/pinout and
+programmer configuration, and review interrupt/frame timing and hardware I/O
+before declaring an image ready to burn/install. Record unresolved hardware
+questions explicitly. Emulator success alone is not proof of physical-board
+compatibility or timing; never describe a decoded flat image as burnable.
+
 A source build proves structure only. A MAME smoke pass proves only the
 scripted startup/attract/input/video checks reported by that test. It does
 not validate every game rule, sound playback, physical hardware or timing.
@@ -67,8 +91,11 @@ The user selected the original speedup-chip version for current rule changes.
 Keep its unchanged canonical source/analysis in src/speedup-originals/ (driver
 mspacmnf); mspac-is-back now derives from that verified reference. Its package
 is the merged mspacman.7z plus clone-local overrides. Keep the slow stock originals
-as a separate reference. The ghost-speed multiplier applies to roaming ghosts,
-at 150% of original speed while not blue, including tunnel speeds. Blue
+as a separate reference. Normal roaming ghost speeds are +33% on board 1, +50% on boards 2-13,
+and +70% on board 14 onward, all relative to stock board-1 normal ghosts.
+Cancel the stock board-2/5 acceleration rather than compounding it. Preserve
+Blinky's original per-board Elroy/normal ratios and proportional tunnel slowdown.
+Use the overall board, not the cycling maze number, to select the speed tier. Blue
 ghosts retain original frightened speed, using per-ghost 4DA7-4DAA flags.
 Returning eyes and house movement are explicitly excluded by the user.
 

@@ -40,7 +40,7 @@ CHIP_PACMAN_6F_START:
     DB $C0 ; $1043 | reference: ret     nz		; yes, return
     DB $CD,$06,$18 ; $1044 | reference: call    #1806		; handle all pac-man movement
 GHOST_MOVEMENT_CALLSITE:
-    CALL GHOSTS_THREE_FOR_TWO   ; $1047: replaces only the four ghost gates.
+    CALL GHOSTS_BY_BOARD   ; $1047: replaces only the four ghost gates.
     DS 9,$00                   ; retain the caller continuation at $1053.
     ASSERT $ == $1053
     DB $3A,$04,$4E ; $1053 | reference: ld      a,(#4e04)	; load A with level state subroutine #
@@ -1653,17 +1653,25 @@ GHOST_MOVEMENT_CALLSITE:
 ; No daughterboard overlay or decode trap covers this region. Both CPU banks
 ; see the same helper here. Pac-Man's fast gate at $180B stays byte-for-byte.
 ;
-; Caller $1017 runs twice per video frame. Two eligible original ghost passes
-; now perform three rotations for NON-BLUE ghosts: 1.5x original speed.
-; Blue flags $4DA7-$4DAA are authoritative, including tunnel/flashing states.
-; A blue ghost keeps only its original passes, preserving stock blue speed. Do NOT simply increase the one-pixel delta:
-; every step still performs the original tile-center, reversal and AI logic.
+; Caller $1017 runs twice per video frame. Keep both stock ghost passes,
+; then add fractional non-blue passes selected by overall board $4E13.
+; Targets are +33%, +50%, +70% relative to STOCK BOARD-1 normal ghosts,
+; not multipliers on top of the original game's rising difficulty speeds.
+; Original normal populations are 15/32, 17/32, 19/32 (boards 1, 2-4, 5+).
+; Bonus fractions are respectively 33/100, 11/34, 7/38, 13/38; the latter
+; three make total normal movement 45/32, 45/32, 51/32 pixels/frame.
+; Blinky still selects his original Elroy masks: preserve each board's
+; proportional low-dot boost. Blue/tunnel mask selection stays in stock code.
 ;
-; $4FC0 is above the downward-growing stack (initial SP=4FC0). Stock maps and
-; decoded cross references show $4FC0-$4FEF unused. Only the low counter bit
-; matters, so its initial value need not be assumed or special-cased.
+; $4FC0 fractional phase and $4FC1 previous board are above the downward
+; growing stack (initial SP=4FC0). Stock code leaves $4FC0-$4FEF unused;
+; startup clears this RAM. The U6 selector resets phase on board changes.
+; The U6 helpers occupy unused trailer $97C4+, after the terminal JP at
+; $97C1. Original unused credit text is retained in the canonical tree.
 ; Home/returning-eye handlers run earlier at $1022-$102B and are not repeated.
-GHOSTS_THREE_FOR_TWO:
+GHOST_PASS EQU $97C4
+GHOST_SPEED_TIER EQU $97D0
+GHOSTS_BY_BOARD:
     CALL GHOST_PASS
     LD A,($4E00)
     CP $03                     ; active game only; retain attract/intermissions.
@@ -1671,22 +1679,20 @@ GHOSTS_THREE_FOR_TWO:
     LD A,($4E04)
     CP $03                     ; retain ready, death, level-end and service flow.
     RET NZ
+    CALL GHOST_SPEED_TIER      ; B=denominator, C=bonus numerator; resets on board change.
     LD HL,$4FC0
-    INC (HL)
     LD A,(HL)
-    AND $01
-    RET NZ                     ; one bonus pass for every two original passes.
+    ADD A,C
+    LD (HL),A                  ; save phase if below this slice's bonus threshold.
+    SUB B
+    RET C
+    LD (HL),A                  ; threshold crossed: exactly one extra pixel opportunity.
     CALL CHECK_GHOST_CONTACT    ; don't step through a collision before bonus.
     LD A,($4DA4)
     OR A
     RET NZ                     ; preserve death/eaten-ghost handoff and awards.
     CALL NON_BLUE_PASS
     JP CHECK_GHOST_CONTACT     ; catch contact after the additional pixel step.
-GHOST_PASS:
-    CALL $1B36                 ; Blinky: alive/outside + tunnel/blue/Elroy gates.
-    CALL $1C4B                 ; Pinky: alive/outside + tunnel/blue/normal gate.
-    CALL $1D22                 ; Inky.
-    JP $1DF9                   ; Sue; tail call returns to the scheduler.
 NON_BLUE_PASS:
     LD A,($4DA7)               ; each ghost may leave blue state independently.
     OR A
@@ -1704,7 +1710,14 @@ NON_BLUE_PASS:
 CHECK_GHOST_CONTACT:
     CALL $171D                 ; tile collision, death/ghost score and sound bit.
     JP $1789                   ; frightened pixel collision, same stock handler.
-    ASSERT $ == $1FEE
+    ASSERT $ == $1FE6
+LATE_GHOST_SPEED_TIER:
+    CP $0D                     ; zero-based board 13 starts the +70% tier.
+    RET C                      ; boards 5-13 keep C=7, B=38 from $97EA.
+    LD C,$0D                   ; board 14+: 13/38 extra, 51/38 total passes.
+    RET
+    ASSERT $ <= $1FEE
+    DS $1FEE-$,$00             ; retain the sprite helper ABI used elsewhere.
 EFFECTIVE_SPRITE_ORIENTATION:
     PUSH BC
     CALL $0F3C
