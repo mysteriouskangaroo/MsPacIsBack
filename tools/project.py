@@ -201,6 +201,32 @@ def apply_risk_palette_patch(original,data):
     return original[:0x4c]+data+original[0x50:]
 
 
+
+def sprite_pixels(raw, code):
+    """Physical5F to upright16x16 pen indices, per the pinned MAME layout."""
+    offsets=(64,65,66,67,128,129,130,131,192,193,194,195,0,1,2,3)
+    rows=tuple(range(0,64,8))+tuple(range(256,320,8))
+    def bit(n):return (raw[n//8]>>(7-n%8))&1
+    native=[[2*bit(code*512+y+x)+bit(code*512+y+x+4) for x in offsets] for y in rows]
+    return tuple(tuple(native[15-x][y] for x in range(16)) for y in range(16))
+
+
+def apply_ghost_blink_graphics(original,data):
+    """Replace only verified duplicate aliases39/3A; preserve both native feet."""
+    if len(original)!=4096 or len(data)!=128:
+        raise ValueError('Ghost blink requires full4096-byte5F and128 source-built bytes')
+    for target,alias in ((0x39,0x35),(0x3a,0x36)):
+        if original[target*64:target*64+64]!=original[alias*64:alias*64+64]:
+            raise ValueError('Ghost blink would overwrite a nonduplicate sprite alias')
+    result=original[:0xe40]+data+original[0xec0:]
+    for phase in range(2):
+        native=sprite_pixels(original,0x20+phase)
+        expected=tuple(tuple(1 if y==6 and x in (4,5,6,9,10,11) else 3 if pixel in (1,2) else pixel
+                             for x,pixel in enumerate(row)) for y,row in enumerate(native))
+        if sprite_pixels(result,0x39+phase)!=expected:
+            raise ValueError('Blink sprite must preserve the native body/feet and use six white eyelid pixels')
+    return result
+
 def reference_hints():
     text=(ROOT/'docs/references/ScottLawrence/disassemble/mspac.asm').read_bytes().decode('latin1')
     hints={}
@@ -285,11 +311,15 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
                 raise ValueError('Character source must be assembly inside the assembly directory')
+    if manifest.get('ghost_blink_graphics'):
+        settings=manifest['ghost_blink_graphics']
+        if (settings['offset'],settings['size'])!=(0xe40,128):
+            raise ValueError('Ghost blink must use only reviewed5F aliases39/3A')
     bonus_settings=manifest.get('bonus_graphics',[])
     if bonus_settings:
         bonus_found={(entry['chip'],entry['offset']) for entry in bonus_settings}
@@ -682,6 +712,17 @@ def build(args):
             if assembled.returncode:raise ValueError('Risk palette assembly failed: '+assembled.stdout+assembled.stderr)
             risk_palette_patch=target.read_bytes()
             if risk_palette_patch!=bytes((0,1,9,15)):raise ValueError('Risk palette must preserve native red/yellow and add stock white')
+        blink_patch=None
+        blink_settings=manifest.get('ghost_blink_graphics')
+        if blink_settings:
+            source=asm/blink_settings['source'];check_source_layout(source,0xe40)
+            target=output/'assets/ghost-blink.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"ghost-blink.lst"}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/'ghost-blink.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Ghost blink assembly failed: '+assembled.stdout+assembled.stderr)
+            blink_patch=target.read_bytes()
+            if len(blink_patch)!=128:raise ValueError('Ghost blink sprite strip must be128 bytes')
         bonus_patches=[]
         for settings in manifest.get('bonus_graphics',[]):
             source=asm/settings['source'];check_source_layout(source,settings['offset'])
@@ -696,6 +737,14 @@ def build(args):
             bonus_patches.append((settings,data))
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if blink_patch is not None:
+            if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
+                raise ValueError('Ghost blink publication hook missing')
+            if enabled[0x1600:0x1608]!=bytes.fromhex('0afe043804161018'):
+                raise ValueError('Ghost blink must preserve and skip decoder trap bytes1600-1607')
+            for address,frame in ((0x1317,0x34),(0x131f,0x35),(0x1327,0x36),(0x134c,0x36)):
+                if enabled[address]!=frame:raise ValueError('Death animation must use native original frames, never bonus/blink aliases')
+            checks.append('Ghost blink: source-built two-phase5F eyes; renderer-only helper skips1600-1607 traps; original reversal scheduler unchanged')
         if bonus_patches:
             if enabled[0x8762:0x8764]!=bytes((0xfe,8)) or enabled[0x8766:0x8769]!=bytes((0xc3,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
                 raise ValueError('Energizer bonus selector/table differs from reviewed mapping')
@@ -765,6 +814,8 @@ def build(args):
             for settings,data in bonus_patches:
                 assets[settings['chip']]=apply_bonus_graphic(assets[settings['chip']],data,settings)
             (output/'assets').mkdir(exist_ok=True)
+            if blink_patch is not None:
+                assets['5f']=apply_ghost_blink_graphics(assets['5f'],blink_patch)
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)

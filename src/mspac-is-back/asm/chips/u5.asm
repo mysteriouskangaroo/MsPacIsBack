@@ -26,7 +26,7 @@ HISTORY_POINTER:
     LD E,A
     JP $2BFD                   ; stock bounded draw/clear loop.
     DS $8048-$,$FF
-    DB $4E,$36,$00,$3E,$3E,$11,$59,$01 ; original overlay8048-804F.
+    DB $4E,$36,$00,$3E,$36,$11,$59,$01 ; death overlay1348: use original36, free3E for7650.
     DB $3A,$2C,$4D,$CD,$61,$95,$CD,$66 ; $8050
 ; Overlay at 2448: draw the current player's dot map.
     JP $BE5F

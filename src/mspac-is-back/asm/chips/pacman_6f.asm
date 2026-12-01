@@ -300,13 +300,13 @@ GHOST_MOVEMENT_CALLSITE:
     DB $3E,$37 ; $130E | reference: ld      a,#37		; mspac sprite := #37  Frame 3
     DB $11,$E1,$00 ; $1310 | reference: ld      de,#00e1	; timer := #E1
     DB $C3,$D6,$12 ; $1313 | reference: jp      #12d6		; animate dead mspac
-    DB $3E,$38 ; $1316 | reference: ld      a,#38		; mspac sprite := #38  Frame 4
+    LD A,$34 ; $1316: native death art; free alias38 for bonus/closed eyes.
     DB $11,$F0,$00 ; $1318 | reference: ld      de,#00f0	; timer := #F0
     DB $C3,$D6,$12 ; $131B | reference: jp      #12d6		; animate dead mspac
-    DB $3E,$39 ; $131E | reference: ld      a,#39		; mspac sprite := #39  Frame 5
+    LD A,$35 ; $131E: native death art; free alias39 for bonus/closed eyes.
     DB $11,$FF,$00 ; $1320 | reference: ld      de,#00ff	; timer := #FF
     DB $C3,$D6,$12 ; $1323 | reference: jp      #12d6		; animate dead mspac
-    DB $3E,$3A ; $1326 | reference: ld      a,#3a		; mspac sprite := #3A  Frame 6
+    LD A,$36 ; $1326: native death art; free alias3A for bonus/closed eyes.
     DB $11,$0E,$01 ; $1328 | reference: ld      de,#010e	; timer := #10E
     DB $C3,$D6,$12 ; $132B | reference: jp      #12d6		; animate dead mspac
     DB $3E,$3B ; $132E | reference: ld      a,#3b		; mspac sprite := #3B  Frame 7
@@ -319,7 +319,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $11,$3B,$01 ; $1340 | reference: ld      de,#013b	; timer := #13B
     DB $C3,$D6,$12 ; $1343 | reference: jp      #12d6		; animate dead mspac
     DB $21,$BC,$4E,$36,$20 ; $1346
-    DB $3E,$3E ; $134B | reference: ld      a,#3e		; mspac sprite = #3E  Frame 10
+    LD A,$36 ; $134B: native death art; free alias3E for bonus/closed eyes.
     DB $11,$59,$01 ; $134D | reference: ld      de,#0159	; timer := #159
     DB $C3,$D6,$12 ; $1350 | reference: jp      #12d6		; animate dead mspac
     DB $3E,$3F ; $1353 | reference: ld      a,#3f		; A := #3F
@@ -585,9 +585,8 @@ GHOST_MOVEMENT_CALLSITE:
     DB $3A,$2F,$4D ; $15AB | reference: ld      a,(#4d2f)	; load A with orange ghost orienation
     CALL $BE83 ; upright ghost body with screen-relative eyes.
     DB $DD,$77,$08 ; $15B1 | reference: ld      (ix+#08),a	; store into orange ghost sprite
-    DB $CD,$E6,$15 ; $15B4 | reference: call    #15e6		; check for and handle big pac-man sprites in 1st cutscene (pac-man only)
-    DB $CD,$2D,$16 ; $15B7 | reference: call    #162d		; check for and handle sprites in 2nd cutscene (pac-man only)
-    DB $CD,$52,$16 ; $15BA | reference: call    #1652		; check for and handle sprites in 3rd cutscene (pac-man only)
+    CALL GHOST_BLINK_RENDER     ; renderer-only replacement for three inactive Pac-Man overrides.
+    DS 6,$00                   ; original continuation15BD/cabinet art remains exact.
     DB $78 ; $15BD | reference: ld      a,b		; A := B
     DB $A7 ; $15BE | reference: and     a		; is this player 2 and cocktail mode ?
     DB $C8 ; $15BF | reference: ret     z		; no, return
@@ -608,84 +607,89 @@ GHOST_MOVEMENT_CALLSITE:
     DB $B1 ; $15E1 | reference: or      c		; make upside down
     DB $32,$0C,$4C ; $15E2 | reference: ld      (#4c0c),a	; store
     DB $C9 ; $15E5 | reference: ret     		; return
-    DB $3A,$06,$4E ; $15E6 | reference: ld      a,(#4e06)	; load A with state in first cutscene
-    DB $D6,$05 ; $15E9 | reference: sub     #05		; is this cutscene state <= 5 ?
-    DB $D8 ; $15EB | reference: ret     c		; yes, return
-    DB $3A,$09,$4D ; $15EC | reference: ld      a,(#4d09)
-    DB $E6,$0F ; $15EF | reference: and     #0f
-    DB $FE,$0C ; $15F1 | reference: cp      #0c
-    DB $38,$04 ; $15F3 | reference: jr      c,#15f9         ; (4)
-    DB $16,$18 ; $15F5 | reference: ld      d,#18
-    DB $18,$12 ; $15F7 | reference: jr      #160b           ; (18)
-    DB $FE,$08 ; $15F9 | reference: cp      #08
-    DB $38,$04 ; $15FB | reference: jr      c,#1601         ; (4)
-    DB $16,$14 ; $15FD | reference: ld      d,#14
-    DB $18,$0A ; $15FF | reference: jr      #160b           ; (10)
-    DB $FE,$04 ; $1601 | reference: cp      #04
-    DB $38,$04 ; $1603 | reference: jr      c,#1609         ; (4)
-    DB $16,$10 ; $1605 | reference: ld      d,#10
-    DB $18,$02 ; $1607 | reference: jr      #160b           ; (2)
-    DB $16,$14 ; $1609 | reference: ld      d,#14
-    DB $DD,$72,$04 ; $160B | reference: ld      (ix+#04),d
-    DB $14 ; $160E | reference: inc     d
-    DB $DD,$72,$06 ; $160F | reference: ld      (ix+#06),d
-    DB $14 ; $1612 | reference: inc     d
-    DB $DD,$72,$08 ; $1613 | reference: ld      (ix+#08),d
-    DB $14 ; $1616 | reference: inc     d
-    DB $DD,$72,$0C ; $1617 | reference: ld      (ix+#0c),d
-    DB $DD,$36,$0A,$3F ; $161A | reference: ld      (ix+#0a),#3f
-    DB $16,$16 ; $161E | reference: ld      d,#16
-    DB $DD,$72,$05 ; $1620 | reference: ld      (ix+#05),d
-    DB $DD,$72,$07 ; $1623 | reference: ld      (ix+#07),d
-    DB $DD,$72,$09 ; $1626 | reference: ld      (ix+#09),d
-    DB $DD,$72,$0D ; $1629 | reference: ld      (ix+#0d),d
-    DB $C9 ; $162C | reference: ret
-    DB $3A,$07,$4E ; $162D | reference: ld      a,(#4e07)	; load A with state in second cutscene
-    DB $A7 ; $1630 | reference: and     a		; == #00 ?
-    DB $C8 ; $1631 | reference: ret     z		; yes, return
-    DB $57 ; $1632 | reference: ld      d,a
-    DB $3A,$3A,$4D ; $1633 | reference: ld      a,(#4d3a)
-    DB $D6,$3D ; $1636 | reference: sub     #3d
-    DB $20,$04 ; $1638 | reference: jr      nz,#163e        ;
-    DB $DD,$36,$0B,$00 ; $163A | reference: ld      (ix+#0b),#00
-    DB $7A ; $163E | reference: ld      a,d
-    DB $FE,$0A ; $163F | reference: cp      #0a
-    DB $D8 ; $1641 | reference: ret     c
-    DB $DD,$36,$02,$32 ; $1642 | reference: ld      (ix+#02),#32
-    DB $DD,$36,$03,$1D ; $1646 | reference: ld      (ix+#03),#1d
-    DB $FE,$0C ; $164A | reference: cp      #0c
-    DB $D8 ; $164C | reference: ret     c
-    DB $DD,$36,$02,$33 ; $164D | reference: ld      (ix+#02),#33
-    DB $C9 ; $1651 | reference: ret
-    DB $3A,$08,$4E ; $1652 | reference: ld      a,(#4e08)	; load A with state in third cutscene
-    DB $A7 ; $1655 | reference: and     a		; == #00 ?
-    DB $C8 ; $1656 | reference: ret     z		; yes, return
-    DB $57 ; $1657 | reference: ld      d,a
-    DB $3A,$3A,$4D ; $1658 | reference: ld      a,(#4d3a)
-    DB $D6,$3D ; $165B | reference: sub     #3d
-    DB $20,$04 ; $165D | reference: jr      nz,#1663        ; (4)
-    DB $DD,$36,$0B,$00 ; $165F | reference: ld      (ix+#0b),#00
-    DB $7A ; $1663 | reference: ld      a,d
-    DB $FE,$01 ; $1664 | reference: cp      #01
-    DB $D8 ; $1666 | reference: ret     c
-    DB $3A,$C0,$4D ; $1667 | reference: ld      a,(#4dc0)
-    DB $1E,$08 ; $166A | reference: ld      e,#08
-    DB $83 ; $166C | reference: add     a,e
-    DB $DD,$77,$02 ; $166D | reference: ld      (ix+#02),a
-    DB $7A ; $1670 | reference: ld      a,d
-    DB $FE,$03 ; $1671 | reference: cp      #03
-    DB $D8 ; $1673 | reference: ret     c
-    DB $3A,$01,$4D ; $1674 | reference: ld      a,(#4d01)
-    DB $E6,$08 ; $1677 | reference: and     #08
-    DB $0F ; $1679 | reference: rrca
-    DB $0F ; $167A | reference: rrca
-    DB $0F ; $167B | reference: rrca
-    DB $1E,$0A ; $167C | reference: ld      e,#0a
-    DB $83 ; $167E | reference: add     a,e
-    DB $DD,$77,$0C ; $167F | reference: ld      (ix+#0c),a
-    DB $3C ; $1682 | reference: inc     a
-    DB $3C ; $1683 | reference: inc     a
-    DB $DD,$77,$02 ; $1684 | reference: ld      (ix+#02),a
+    ASSERT $ == $15E6
+; Canonical Ms.Pac-Man leaves Pac-Man-only4E06/07/08 counters zero, so their
+; old15E6/162D/1652 bodies never affect this game.15B4 was their only caller.
+; Publish only ghost artwork; scheduler0E36, direction/state/colors are read-only.
+GHOST_BLINK_RENDER:
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    PUSH IX
+    LD A,($4E00)
+    CP $03
+    JP NZ,GHOST_BLINK_DONE
+    LD A,($4E04)
+    CP $03
+    JP NZ,GHOST_BLINK_DONE
+    JP GHOST_BLINK_WINDOW      ; jump BEFORE the decoder-disable operand/fetch gap.
+    DS $1600-$,$00
+    DB $0A,$FE,$04,$38,$04,$16,$10,$18 ; original trap1600-1607, never executed.
+    ASSERT $ == $1608
+GHOST_BLINK_WINDOW:
+    LD A,($4DA4)              ; freeze/death/energizer all suppress telegraph.
+    LD HL,$4DA5
+    OR (HL)
+    INC HL
+    OR (HL)
+    JR NZ,GHOST_BLINK_DONE
+    LD A,($4DC1)
+    CP $07
+    JR NC,GHOST_BLINK_DONE
+    ADD A,A
+    LD E,A
+    LD D,$00
+    LD HL,$4D86
+    ADD HL,DE
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    EX DE,HL                  ; HL=actual next absolute reversal threshold.
+    LD DE,($4DC2)
+    OR A
+    SBC HL,DE
+    JR C,GHOST_BLINK_DONE      ; elapsed threshold; do not predict modulo wrap.
+    LD A,H
+    OR A
+    JR NZ,GHOST_BLINK_DONE
+    LD A,L
+    DEC A
+    CP $B4
+    JR NC,GHOST_BLINK_DONE     ; only1..180 native game ticks (~3 seconds).
+    LD A,$B4
+    SUB L
+    AND $1F
+    CP $08
+    JR NC,GHOST_BLINK_DONE     ; eight closed ticks,24 open, repeated six times.
+    LD A,($4DC0)
+    ADD A,$39                 ; retain original two-phase foot animation.
+    LD C,A
+    LD B,$04
+    LD IX,$4DA0
+    LD HL,$4C02
+GHOST_BLINK_EACH:
+    LD A,(IX+$00)
+    DEC A
+    JR NZ,GHOST_BLINK_NEXT     ; only state1, roaming outside the house.
+    LD A,(IX+$07)
+    OR (IX+$0C)
+    JR NZ,GHOST_BLINK_NEXT     ; preserve each blue ghost/returning pair of eyes.
+    LD (HL),C
+GHOST_BLINK_NEXT:
+    INC IX
+    INC HL
+    INC HL
+    DJNZ GHOST_BLINK_EACH
+GHOST_BLINK_DONE:
+    POP IX
+    POP HL
+    POP DE
+    POP BC
+    POP AF
+    RET
+    ASSERT $ <= $1687
+    DS $1687-$,$00
     DB $DD,$36,$0D,$1E ; $1687 | reference: ld      (ix+#0d),#1e
     DB $C9 ; $168B | reference: ret
     DB $3A,$09,$4D ; $168C

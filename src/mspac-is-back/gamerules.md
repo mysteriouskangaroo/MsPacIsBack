@@ -12,6 +12,11 @@ Based on the original `mspacmnf` speedup-chip version.
   including in tunnels and while flashing. Each ghost's own blue flag controls
   the bonus, so non-blue ghosts can stay fast while others are blue.
 - Returning eyes and movement inside the ghost house retain their speed.
+- Roaming normal ghosts blink their eyes during the last180 game ticks
+  (about3 seconds) before a scheduled reversal. Six short blinks replace the
+  eyes with small lines in their original white outline color. Body colors and
+  foot animation stay native. The warning pauses with the energizer/reversal
+  timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
 - The first thirteen boards retain the stock layouts: 2 on layout 1, 3 on
   layout 2, 4 on layout 3, and 4 on layout 4.
 - From board 14, repeat four boards each on layouts 1, 2, 3 and 4.

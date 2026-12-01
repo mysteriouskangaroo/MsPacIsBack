@@ -206,8 +206,8 @@ Moving Galaxian is5F frame38,palette09;7650 popup is3E,palette01. Keep the
 Galaxian fruit-sized12x12 in both moving and HUD artwork; arrange7650 as
 stock5000-style diagonal3x5 digits at(1,1),(5,4),(9,7),(13,10). Original
 sack07,baby0F,blank1F are used by scenes and must remain exact. Frames38/3E
-were duplicate aliases of34/36, absent from live player/death/intermission
-selectors. Normal packaging verifies those duplicates before replacement;
+were duplicate aliases of34/36. Their death selectors must use34/36 instead
+(1317/134C, including U5 overlay804C); normal-player/scene selectors stay native. Normal packaging verifies those duplicates before replacement;
 CI assembles all new assets from source without reading graphics inputs.
 5E78-7B is fixed Galaxian. Risk7C..7F are exact native top-left fruit corners
 plus a3x5 white? atx0..2,y0..4 (six previously empty pixels). Other three
@@ -270,3 +270,35 @@ bands18,1D,16,14,07 from board14. Use unsigned bounded modulo20 and overall
 original24E1 color fill/HUD/tunnel/door path and retain9580 flash/logo/demo
 gates. No graphics or PROM edits are needed. Run tools/test_maze_palette.py
 and --installed, plus real board-start-color tests after palette changes.
+
+## Timed reversal eye warning
+
+Use the real paused scheduler0E36:4DC1 indexes thresholds4D86;4DC2 is its
+absolute counter and4DA6 pauses it. Enabled Ms.Pac-Man0E5C resets the index to1,
+so never assume Pac-Man's seven-phase sequence. For remaining1..180 ticks,
+close eyes for8 of each32 ticks, six blinks beginning exactly180 ticks before
+the scheduled reversal. Change sprite shadows only; never the timer, reversal
+flags, direction, collision or speed. Exclude inactive play, death/ghost-eaten
+pauses, global energizers, individual blue/dead ghosts and house states!=1.
+
+15B4 calls15E6 once per rendered frame before original cabinet art flipping.
+The helper reuses inactive Pac-Man-only15E6-1686 bodies (Ms.Pac-Man counters
+4E06..08 stay zero). Jump over decoder-disable1600-1607, preserving those eight
+bytes, the1688 overlay and168C player entry. All registers/stack are preserved;
+no new RAM.5F39/3A hold full native ghost20/21 bodies/feet with six white eyelid
+pixels,3px each atx4..6/9..11,y6. MAME's first plane is the HIGH pen bit; white
+outline is pen1/RGBDEDEFF, pupil blue is pen2. Preserve ghost palettes/PROMs.
+
+39/3A are duplicate aliases of35/36, BUT native death animation references
+those aliases. Remap131F->35 and1327->36. Also release Galaxian/7650 aliases by
+1317->34 and134C->36 in BOTH base6F and enabled U5 overlay804C. This keeps every
+death frame pixel-identical. Never label a duplicate unused without checking
+all selectors. Assemble128 bytes from graphics/ghost-blink.asm in CI without
+ROM inputs; normal packaging validates duplicate guards and exact native
+body/feet/white-line pixels before emitting full4096-byte5F.
+
+Run tools/test_ghost_blink.py and --installed:2656 cases,32 exact MAME ghost
+bitmaps, real main-loop warnings and unchanged420/1620 reversal ticks, and the
+entire native death sequence against source-built fast-reference code. Also
+run existing intermission, bonus-art, rotation, maze, board-start color and
+inverted-speed checks. Physical board/chip/timing review remains required.

@@ -107,6 +107,31 @@ class SourceValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'exactly'):
             project.rotated_wall_graphics(bytes(4095))
 
+    def test_sprite_physical_planes_match_native_eye_and_body_pens(self):
+        # MAME lists the high pen plane first. A swapped interpretation renders
+        # closed-eye lines in pupil blue instead of the original white outline.
+        for byte,pen in ((0x80,2),(0x08,1),(0x88,3)):
+            graphics=bytearray(4096);graphics[0x20*64]=byte
+            grid=project.sprite_pixels(graphics,0x20)
+            self.assertEqual(grid[12][15],pen)
+            self.assertEqual(sum(v!=0 for row in grid for v in row),1)
+
+    def test_ghost_blink_cannot_overlap_other_sprite_or_escape_source_tree(self):
+        for source in ('../../roms/5f','graphics/blink.bin'):
+            manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+            manifest['ghost_blink_graphics']['source']=source
+            with self.assertRaisesRegex(ValueError,'Character source'):
+                project.check_layout(manifest)
+        manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+        manifest['ghost_blink_graphics']['offset']=0xe00
+        with self.assertRaisesRegex(ValueError,'reviewed5F'):
+            project.check_layout(manifest)
+        with self.assertRaisesRegex(ValueError,'full4096'):
+            project.apply_ghost_blink_graphics(bytes(4095),bytes(128))
+        graphics=bytearray(4096);graphics[0xe40]=1
+        with self.assertRaisesRegex(ValueError,'nonduplicate'):
+            project.apply_ghost_blink_graphics(graphics,bytes(128))
+
     def test_character_patch_stays_inside_exact_blank_glyph_slots(self):
         graphics=bytearray(4096)
         graphics[0x150]=0xa5

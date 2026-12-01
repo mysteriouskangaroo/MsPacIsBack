@@ -141,3 +141,33 @@ color fill and white score HUD; original E then controls tunnel markers at95C3
 and the house-door color. Palette progression uses overall level independently
 of the geometric maze selector. The five-scheme alteration belongs only in the
 named variation; this canonical program remains unchanged.
+
+
+## Timed reversals and sprite override ownership
+
+Active level08FA calls0E36 once per frame.4DA6 pauses the schedule while an
+energizer is active. Index4DC1 chooses one of seven16-bit absolute thresholds
+at4D86 (difficulty loader070E/0814);4DC2 increments and equality queues all
+four4DB1..4 reversal flags. Enabled U5 overlay8168 changes0E5C from Pac-Man's
+SRL A to XOR A/NOP, making the stored index1 after a match. Predict from the
+enabled RAM state rather than assuming all seven Pac-Man scatter/chase phases.
+The original schedule and tile-center consumers remain the gameplay authority.
+
+Renderer15B4 calls legacy Pac-Man sprite overrides15E6,162D,1652. Their
+4E06/07/08 gates stay zero in Ms.Pac-Man's scripted scenes; a pre-change audit
+through attract and93 real board starts (all five intermissions included)
+observed no nonzero writes after startup RAM testing. Each routine's only
+direct caller is its corresponding15B4/15B7/15BA call. The region includes
+bank-disable fetch traps1600-1607; code reuse must jump over those bytes and
+preserve live overlay1688-168F and the168C player sprite entry. Cabinet-only
+artwork flipping starts15BD after these overrides.
+
+
+Native death dispatch uses frames34 through3F, including live aliases38/39/3A/
+3E despite their absence from ordinary mouth and intermission selectors. Each
+state calls12D6 with its image and absolute timer threshold;12E5 publishes the
+image and advances4DC5, then increments4DA5 at the threshold. The final1353
+state ends at4DC5=440, decrements a life and advances the main state. Reusing a
+duplicate graphic requires remapping the corresponding death selector to its
+pixel-identical original.134C is masked by U5 overlay804C and must be handled
+in both physical banks. Canonical source/behavior remains unchanged.

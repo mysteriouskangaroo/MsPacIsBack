@@ -6,6 +6,7 @@ local mem=cpu.spaces.program
 local frame,lastlevel,active=0,-1,0
 local records,failures,writes,taps={},{},{},{}
 local early_handoffs=0
+local legacy_counter_writes=0
 local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
 local start=manager.machine.ioport.ports[":IN1"].fields["1 Player Start"]
 local function colors(base)
@@ -17,12 +18,17 @@ local function finish()
     if early_handoffs~=92 then failures[#failures+1]="expected 92 next-board handoffs; observed "..early_handoffs end
     local escaped={};for _,v in ipairs(failures) do escaped[#escaped+1]=string.format("%q",v) end
     local f=assert(io.open("board-start-colors-result.json","w"))
-    f:write('{"passed":'..tostring(#failures==0)..',"boards":'..#records..',"frames":'..frame..',"early_handoffs":'..early_handoffs..',"starts":['..table.concat(records,",")..'],"color_writes":['..table.concat(writes,",")..'],"failures":['..table.concat(escaped,",")..']}\n')
+    f:write('{"passed":'..tostring(#failures==0)..',"boards":'..#records..',"frames":'..frame..',"early_handoffs":'..early_handoffs..',"legacy_counter_writes":'..legacy_counter_writes..',"starts":['..table.concat(records,",")..'],"color_writes":['..table.concat(writes,",")..'],"failures":['..table.concat(escaped,",")..']}\n')
     f:close();manager.machine:exit()
 end
 emu.register_frame_done(function()
     frame=frame+1
     if frame==760 then coin:set_value(1) elseif frame==764 then coin:set_value(0) elseif frame==800 then start:set_value(1) elseif frame==804 then start:set_value(0) end
+    if frame==1 then
+        taps[#taps+1]=mem:install_write_tap(0x4e06,0x4e08,"legacy_cutscene_counters",function(offset,data,mask)
+            if frame>700 and data~=0 then legacy_counter_writes=legacy_counter_writes+1;failures[#failures+1]="nonzero legacy Pac-Man scene counter" end
+        end)
+    end
     if frame==1000 then
         taps[#taps+1]=mem:install_write_tap(0x4f00,0x4f00,"intermission_handoff",function(offset,data,mask)
             if data==0 and cpu.state.PC.value==0x93f0 and mem:read_u8(0x4e00)==3 and mem:read_u8(0x4e04)==0x24 then early_handoffs=early_handoffs+1 end

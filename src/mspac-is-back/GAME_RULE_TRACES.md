@@ -458,3 +458,22 @@ pink door, and12 white-flash/logo/demo cases. Completed PNGs compare native
 light-blue/yellow RGB sets with board3. Board-start-color tests independently
 check palette selection over93 actual main-loop transitions; only completion
 counts are seeded. These are emulator checks, not physical timing validation.
+
+
+## Timed reversal eye telegraph
+
+`08FA ->0E36` remains the original paused reversal scheduler; the renderer
+reads4DC1/4D86/4DC2 and changes only ghost sprite shadows for the last180 ticks.
+`15B4 ->15E6` replaces three inactive Pac-Man cutscene overrides and retains
+original cabinet flipping15BD. The helper skips decoder1600-1607, preserves
+registers/stack and uses no new RAM. All per-ghost blue/dead/house flags remain
+authoritative. Eight closed ticks per32 produce six short white-line blinks;
+normal20/21 feet are preserved in source-built5F39/3A. Inverted maze art stays
+upright through the existing renderer.
+
+Death animation actively selects duplicate38/39/3A/3E aliases. Selectors1317,
+131F,1327,134C now use identical native34/35/36/36, including U5 overlay804C for
+134C. This frees bonus and warning art without changing native death pixels.
+Only6F/U5/5F change relative to the previous build. See
+`../../docs/GHOST_REVERSAL_WARNING.md` for code/graphics ownership and test limits;
+`build/ghost-blink-final-verification.json` records current build evidence.
