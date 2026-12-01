@@ -10,15 +10,25 @@ speeds. Blue ghosts retain their original frightened speed, including in
 tunnels and while flashing.
 Returning eyes and movement inside the ghost house retain their original speed.
 
+Maze layouts keep the stock opening: **2 on layout 1, 3 on layout 2, 4 on
+layout 3, and 4 on layout 4**. From board 14, they repeat **four each on
+layouts 1, 2, 3, and 4**. Overall difficulty, fruit, palette and intermission
+progression continue; returning to layout 1 does not restart the game.
+
 ## Build and deploy
 
 `./build.ps1` assembles and validates the variation, rebuilds the merged
 **mspacman.7z**, tests that exact archive in MAME, and deploys it to
-`C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
+`C:/games/mame/MAME 0.158 ROMs/mspacman.7z`, together with the required
+clone-local chip at `C:/games/mame/MAME 0.158 ROMs/mspacmnf/u6`.
 
 The merged template and extracted files come from the project's immutable
-`roms/`. Only **mspacmnf/pacfast.6f** is replaced with the source-built chip;
-all 76 other file entries are preserved. The original installed archive is
+`roms/`. **mspacmnf/pacfast.6f** is replaced and **mspacmnf/u6** is added;
+all 76 other existing file entries are preserved. MAME gives the original
+shared U6 priority when searching the merged archive, so the build also
+tests/deploys the identical U6 as a loose file under `mspacmnf/`. Keep that
+folder beside the archive when copying the game to another ROM directory.
+The original installed archive is
 kept at `build/deployment-backup/mspacman.pre-build.7z`, and subsequent builds
 never overwrite that first backup. Source-only `-SkipPackaging` builds do
 none of this packaging or deployment.
@@ -44,6 +54,7 @@ opens MAME settings, **Esc** exits. Use `-Debugger` for the MAME debugger.
 ./tools/Start-Mame.ps1 -Tree speedup-originals # unchanged speedup-chip reference
 ./tools/Start-Mame.ps1 -Tree originals         # unchanged slow stock reference
 ./tools/Test-GhostSpeed.ps1                    # builds and tests both fast trees
+python tools/test_maze_cycle.py                # tests the current variation build
 ./src/mspac-is-back/asm/test-mame.ps1           # narrow startup/coin/start smoke
 ```
 
@@ -53,7 +64,7 @@ opens MAME settings, **Esc** exits. Use `-Debugger` for the MAME debugger.
 | --- | --- |
 | `src/originals/` | Unchanged stock `mspacman` source and Ghidra analysis. |
 | `src/speedup-originals/` | Unchanged fast-chip `mspacmnf` reference. |
-| `src/mspac-is-back/` | Fast-chip variation with roaming ghost movement at 125%. |
+| `src/mspac-is-back/` | Fast-chip variation with the maze cycle and 150% non-blue ghost speed. |
 | `src/mspac-is-back/BASELINE.json` | Recorded source-built fast reference and smoke evidence. |
 | `src/<tree>/asm/` | Source, manifest, build and smoke scripts. |
 | `src/<tree>/ghidra/MsPacMan.gpr` | Local analysis project with both ROM banks. |
@@ -65,9 +76,9 @@ opens MAME settings, **Esc** exits. Use `-Debugger` for the MAME debugger.
 
 The fast trees use driver `mspacmnf`. The unchanged fast reference uses its
 local flat ZIP; the named variation uses the merged `mspacman.7z` with
-`mspacmnf/pacfast.6f`. The slow reference uses `mspacman`. MAME tests and the
+`mspacmnf/pacfast.6f` and the clone-local U6 override. The slow reference uses `mspacman`. MAME tests and the
 launcher select the exact archive directory recorded by the build. Supplied
-ROMs remain immutable; only the authorized installed parent archive is replaced. The previous initial stock variation is preserved locally under
+ROMs remain immutable; the authorized installed archive and clone U6 are updated. The previous initial stock variation is preserved locally under
 `build/pre-speedup-variation/`.
 
 ## Source-only builds and CI
@@ -87,7 +98,7 @@ normally again before launching. Failed builds also remove stale packages.
 Local normal builds assemble all seven CPU chips and validate their sizes,
 layout, entry and startup integrity. Reference ZIPs contain those chips plus
 the supplied graphics/PROMs. The variation additionally rebuilds the merged
-set as described above, replacing only the requested clone's changed chip. The modified 6F chip assembles
+set as described above, updating only the requested clone's chips. The modified 6F chip assembles
 in two passes: independent even/odd checksum symbols produce zero byte-lane
 sums. Its final listing agrees with its output; the stock checksum-failure
 branch stays enabled. No original CPU binary or hash is read by normal builds.
@@ -116,8 +127,9 @@ model live daughterboard switching or every address mirror.
 ## Analysis and validation status
 
 All chips build from text source. Most regions remain byte declarations;
-reset/checksum code and the new scheduler are instructions, with comments and
-a focused interrupt-to-ghost movement trace. This is not a fully understood game.
+reset/checksum code, the ghost scheduler and the maze selector are instructions,
+with comments and focused movement/maze traces. The variation U6 is assembled
+in decoded CPU order and scrambled into its physical chip format during build. This is not a fully understood game.
 The Scott Lawrence and jawaidbazyar2 sources describe flat `mspacmab` code and
 remain research references, not a replacement for the stock daughterboard.
 
@@ -125,13 +137,17 @@ remain research references, not a replacement for the stock daughterboard.
 - [Instruction and state trace](src/mspac-is-back/GAME_RULE_TRACES.md)
 - [Hardware and bank map](src/originals/HARDWARE_MAP.md)
 - [Ghost-speed validation](docs/GHOST_SPEED_VALIDATION.md)
+- [Maze-cycle validation](docs/MAZE_CYCLE_VALIDATION.md)
 - [Original setup validation record](docs/INITIAL_VALIDATION.md)
 - [Downloaded research index](docs/REFERENCES.md)
 - [Project instructions](AGENTS.md)
 
 The 26 seeded MAME scenarios measure actual Z80 position/mask writes, compare
 the 3:2 non-blue ratio and unchanged blue speed, preserve returning-eye/house speeds, and exercise two
-contact handoffs. A smoke pass checks startup/attract/coin/start/RAM/video only.
+contact handoffs. Maze tests execute all 256 level indices against seven
+geometry tables, render boards 1-61, save/restore partially eaten dots and
+energizers, exercise completion/difficulty advancement, and exchange player
+state. These are seeded routine tests. A smoke pass checks startup/attract/coin/start/RAM/video only.
 Audio is disabled in automated runs. Interactive gameplay, service diagnostics,
 audio playback and physical board timing remain unverified. Expected MAME
 catalog-checksum warnings for the edited chip do not replace the retained

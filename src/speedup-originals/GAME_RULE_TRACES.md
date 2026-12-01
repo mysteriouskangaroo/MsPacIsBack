@@ -75,3 +75,34 @@ consumes the following `CA 11` as `LD BC,11CA`; `18 35` at `180E` branches
 directly to `1845`, bypassing the player's delay/pattern gate. Ghost gates
 are unchanged. Normal builds use this assembly and do not read the supplied
 CPU file. Both original startup byte-lane sums remain zero.
+
+
+## Shared maze selection and the repeating variation cycle
+
+The enabled daughterboard's `94BD` reads the current player's zero-based
+level at `4E13`. Its caller supplies HL pointing to a four-word table; BC
+returns the selected pointer, HL advances to its high byte and DE is retained.
+The stock first-thirteen table at `94DF` is `0,0,1,1,1,2,2,2,2,3,3,3,3`.
+After that the stock routine alternates layouts 3/4 every four boards.
+Signed branches at `94C3/94D8` can mis-index the stock table at high levels.
+
+The task dispatcher reaches the wall renderer at `2419 -> 946A`; maze walls
+are written to `4000-43FF`. Dot rendering and saving use `2448/2487 -> 9484`,
+with the current player's coded dot map at `4E16-4E33`. Energizer state is at
+`4E34-4E37`; `94EC`, `9504`, and `9524` draw, save and flash the four
+maze-specific screen locations. The active-level loop's `08E1 -> 94A1`
+compares dots eaten at `4E0E` with the selected completion total, then reaches
+`08E5` to write `4E04=0C`. All of these consumers call the same `94BD` lookup.
+
+The seven tables used by geometry consumers are walls `9474`, dots `9499`,
+completion `94B5`, energizers `951C`, random scatter destinations `9578`,
+fruit entrances `87F8` and exits `8800`. `87CD` chooses fruit movement paths
+from those per-maze tables; fruit *type/score* at `875F/879D` is independent.
+There are no new score or sound writes in the selector. Existing completion,
+level-transition and sound-clear paths remain in use (`0A7C`). The original
+current-player block exchange at `0AA6` carries `4E13` with the player's
+other state, so the geometry follows the incoming player.
+
+Instruction-level annotations are reproducible through
+`tools/ghidra_scripts/AnnotateMsPacManMazeCycle.java`. Canonical bytes are
+unchanged. The named variation documents its alternate cycle separately.

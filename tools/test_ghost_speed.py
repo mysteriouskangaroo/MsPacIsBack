@@ -21,6 +21,13 @@ def main():
             raise ValueError('Build/package verification is stale: '+tree)
         if project.source_digest(ROOT/'src'/tree/'asm')!=verification['source_sha256']:
             raise ValueError('Source changed since build: '+tree)
+        override=verification.get('clone_override')
+        def check_override():
+            if override:
+                path=Path(override['path'])
+                if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=override['sha256']:
+                    raise ValueError('Required clone U6 is missing or changed: '+tree)
+        check_override()
         runtime=output/'ghost-speed'
         runtime.mkdir(parents=True,exist_ok=True)
         evidence=runtime/'ghost-speed-result.json'
@@ -36,7 +43,8 @@ def main():
             raise ValueError(f'MAME measurement failed for {tree}: {run.stdout}{run.stderr}')
         if hashlib.sha256(archive.read_bytes()).hexdigest()!=digest:
             raise ValueError('Archive changed during MAME test: '+tree)
-        reports[tree]={'archive_sha256':digest,'source_sha256':verification['source_sha256'],
+        check_override()
+        reports[tree]={'clone_override':override,'archive_sha256':digest,'source_sha256':verification['source_sha256'],
                        'results':json.loads(evidence.read_text())}
     baseline=reports['speedup-originals']['results']['scenarios']
     modified=reports['mspac-is-back']['results']['scenarios']
@@ -101,6 +109,16 @@ def main():
         if name=='pacman.6f':
             assert all(0x47<=i<0x53 or 0xf9a<=i<0x1000 for i in differences)
             assert before[0x80b]==after[0x80b]==1
+        elif name=='u6':
+            # Only the decoded shared selector may differ; compare two builds
+            # of source, never original CPU inputs or catalog hashes.
+            def view(raw):
+                fake={chip:bytes(size) for chip,_,size in project.CHIPS}
+                fake['u6']=raw
+                return project.decode(fake)[1]
+            before_view,after_view=view(before),view(after)
+            changed=[i for i,(x,y) in enumerate(zip(before_view,after_view)) if x!=y]
+            assert all(0x94bd<=i<0x94df for i in changed),'Unexpected U6 change'
         else:
             assert not differences,'Unexpected change to '+name
         source_only_differences.append({'chip':name,'changed_bytes':len(differences)})

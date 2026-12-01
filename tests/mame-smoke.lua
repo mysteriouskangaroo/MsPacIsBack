@@ -13,6 +13,10 @@ end
 emu.register_frame_done(function()
     frames = frames + 1
     if frames == 720 then
+        local region = manager.machine.memory.regions[":maincpu"]
+        local checksum = 0
+        for address=0x18800,0x197ff do checksum=(checksum*33+region:read_u8(address))%2147483647 end
+        samples.loaded_u6_checksum = checksum
         samples.attract_pc = cpu.state["PC"].value
         samples.attract_ram = digest(0x4c00, 0x400)
         samples.attract_video = digest(0x4000, 0x400)

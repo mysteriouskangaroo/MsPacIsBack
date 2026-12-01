@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "target": "mspacmnf: non-blue roaming ghosts at 150 percent, blue at stock speed",
+  "target": "mspacmnf: stock opening, repeating four-of-each mazes; non-blue ghosts 150%, blue stock",
   "imported_utc": "2026-12-01T01:45:25.397869+00:00",
   "status": "initial byte reconstruction; partial reference hints",
   "chips": [
@@ -38,7 +38,8 @@
       "name": "u6",
       "loader_origin": 36864,
       "size": 4096,
-      "source": "chips/u6.asm"
+      "source": "chips/u6.asm",
+      "source_encoding": "u6-decoded"
     },
     {
       "name": "u7",

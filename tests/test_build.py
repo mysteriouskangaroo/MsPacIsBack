@@ -75,6 +75,22 @@ class SourceValidationTests(unittest.TestCase):
         self.assertEqual(disabled[0x9812],0x55)
 
 
+    def test_u6_source_encoding_round_trips_all_bytes(self):
+        # Exercise every byte value at asymmetric addresses and both halves.
+        decoded=bytes(((i*73)^(i>>3)^(i>>7))&255 for i in range(0x1000))
+        chips={name:bytes(size) for name,_,size in project.CHIPS}
+        chips['u6']=project.encode_u6(decoded)
+        self.assertEqual(project.decode(chips)[1][0x8800:0x9800],decoded)
+        self.assertNotEqual(chips['u6'],decoded)
+        with self.assertRaisesRegex(ValueError,'exactly'):
+            project.encode_u6(decoded[:-1])
+
+    def test_source_encoding_is_restricted_to_reviewed_u6(self):
+        manifest=self.manifest()
+        manifest['chips'][0]['source_encoding']='u6-decoded'
+        with self.assertRaisesRegex(ValueError,'encoding'):
+            project.check_layout(manifest)
+
     def test_overlapping_source_origin_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             source=Path(directory)/'overlap.asm'
@@ -189,6 +205,56 @@ class SourceValidationTests(unittest.TestCase):
                 self.assertEqual(backup.read_bytes(),b'first original archive')
                 self.assertEqual(installed.read_bytes(),b'second rebuilt archive')
             self.assertEqual(unrelated.read_bytes(),b'untouched')
+
+    def test_clone_override_deploys_and_preserves_first_backup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            target=root/'installed'
+            (target/'mspacmnf').mkdir(parents=True)
+            (target/'mspacman.7z').write_bytes(b'old archive')
+            installed_u6=target/'mspacmnf/u6'
+            installed_u6.write_bytes(b'old U6')
+            output=root/'out'
+            archive=output/'merged-roms/mspacman.7z'
+            override=archive.parent/'mspacmnf/u6'
+            override.parent.mkdir(parents=True)
+            archive.write_bytes(b'new archive')
+            override.write_bytes(bytes([0xa5])*4096)
+            with patch.object(project,'ROOT',root):
+                result=project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override)
+                state=json.loads(Path(result['clone_override']['first_deployment_record']).read_text())
+                backup=Path(state['backup'])
+                self.assertEqual(backup.read_bytes(),b'old U6')
+                self.assertEqual(installed_u6.read_bytes(),override.read_bytes())
+                override.write_bytes(bytes([0x5a])*4096)
+                project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override)
+                self.assertEqual(backup.read_bytes(),b'old U6')
+                self.assertEqual(installed_u6.read_bytes(),override.read_bytes())
+
+    def test_failed_archive_deploy_restores_prior_clone_override(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            target=root/'installed'
+            (target/'mspacmnf').mkdir(parents=True)
+            (target/'mspacman.7z').write_bytes(b'old archive')
+            installed_u6=target/'mspacmnf/u6'
+            installed_u6.write_bytes(b'old U6')
+            output=root/'out'
+            archive=output/'merged-roms/mspacman.7z'
+            override=archive.parent/'mspacmnf/u6'
+            override.parent.mkdir(parents=True)
+            archive.write_bytes(b'new archive')
+            override.write_bytes(bytes([0xa5])*4096)
+            copyfile=shutil.copyfile
+            def fail_archive(source,destination):
+                if Path(source)==archive:
+                    raise OSError('simulated archive-copy failure')
+                return copyfile(source,destination)
+            with patch.object(project,'ROOT',root), patch.object(project.shutil,'copyfile',side_effect=fail_archive):
+                with self.assertRaisesRegex(OSError,'simulated'):
+                    project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override)
+            self.assertEqual(installed_u6.read_bytes(),b'old U6')
+            self.assertEqual((target/'mspacman.7z').read_bytes(),b'old archive')
 
     def test_merged_deployment_refuses_missing_original_backup(self):
         with tempfile.TemporaryDirectory() as directory:

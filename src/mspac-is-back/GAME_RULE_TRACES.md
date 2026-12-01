@@ -104,3 +104,52 @@ The 26 cases include normal/tunnel/Elroy, blue and blue-in-tunnel modes,
 mixed flags, blue-state transitions, unchanged returning eyes/house movement,
 and two contact/award handoffs. They seed RAM to isolate movement; interactive
 gameplay and physical timing remain separate checks.
+
+
+## Shared maze selection and the repeating variation cycle
+
+The enabled daughterboard's `94BD` reads the current player's zero-based
+level at `4E13`. Its caller supplies HL pointing to a four-word table; BC
+returns the selected pointer, HL advances to its high byte and DE is retained.
+The stock first-thirteen table at `94DF` is `0,0,1,1,1,2,2,2,2,3,3,3,3`.
+After that the stock routine alternates layouts 3/4 every four boards.
+Signed branches at `94C3/94D8` can mis-index the stock table at high levels.
+
+The task dispatcher reaches the wall renderer at `2419 -> 946A`; maze walls
+are written to `4000-43FF`. Dot rendering and saving use `2448/2487 -> 9484`,
+with the current player's coded dot map at `4E16-4E33`. Energizer state is at
+`4E34-4E37`; `94EC`, `9504`, and `9524` draw, save and flash the four
+maze-specific screen locations. The active-level loop's `08E1 -> 94A1`
+compares dots eaten at `4E0E` with the selected completion total, then reaches
+`08E5` to write `4E04=0C`. All of these consumers call the same `94BD` lookup.
+
+The seven tables used by geometry consumers are walls `9474`, dots `9499`,
+completion `94B5`, energizers `951C`, random scatter destinations `9578`,
+fruit entrances `87F8` and exits `8800`. `87CD` chooses fruit movement paths
+from those per-maze tables; fruit *type/score* at `875F/879D` is independent.
+There are no new score or sound writes in the selector. Existing completion,
+level-transition and sound-clear paths remain in use (`0A7C`). The original
+current-player block exchange at `0AA6` carries `4E13` with the player's
+other state, so the geometry follows the incoming player.
+
+The variation replaces only decoded `94BD-94DE`, retaining the opening table
+and all callers. Unsigned `CP 0D / JR C` selects the opening for levels 0-12;
+otherwise `((level-13) & 0F) >> 2` selects layout index 0-3. Thus boards 14-17
+use layout 1, 18-21 layout 2, 22-25 layout 3, 26-29 layout 4, 30-33 layout 1,
+and so on. The lookup never writes `4E13` or introduces new RAM. Separate
+palette `9590`, fruit `875F`, intermission, difficulty and early-level
+slowdown-marker `95C3` policies retain their overall-level behavior. This is
+not a general fix for the game's other high-level bugs or level-counter wrap.
+
+Variation U6 is commented assembly at decoded `8800-97FF`; the source build
+scrambles its address/data lines back to physical U6 and requires a complete
+decode round-trip. Other bytes match the unchanged **source-built** fast
+reference; no original CPU files/hashes are used for that comparison. The
+reproducible Ghidra annotations are in `AnnotateMsPacManMazeCycle.java`.
+
+The merged archive retains all 76 unrelated members. Because MAME searches
+CRC matches before nested names, adding a changed `mspacmnf/u6` inside the
+archive alone does not override the parent's original `u6`. The approved
+build/deployment additionally supplies the identical chip as loose
+`mspacmnf/u6` next to the archive. The smoke test checks the *loaded decoded
+U6*, against the source-built view, as well as startup/coin/start.

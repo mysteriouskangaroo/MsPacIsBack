@@ -94,6 +94,19 @@ def decode(chips):
     return disabled,enabled
 
 
+def encode_u6(decoded):
+    """Encode assembly at CPU 8800-97FF into scrambled physical U6 storage."""
+    if len(decoded)!=0x1000:
+        raise ValueError('Decoded U6 must cover exactly 8800-97FF')
+    raw=bytearray(0x1000)
+    for i in range(0x800):
+        offset=bitswap(i,(3,7,9,10,8,6,5,4,2,1,0))
+        # Inverse of decode()'s data permutation (0,4,5,7,6,3,2,1).
+        raw[offset]=bitswap(decoded[0x800+i],(4,3,5,6,2,1,0,7))
+        raw[0x800+offset]=bitswap(decoded[i],(4,3,5,6,2,1,0,7))
+    return bytes(raw)
+
+
 def reference_hints():
     text=(ROOT/'docs/references/ScottLawrence/disassemble/mspac.asm').read_bytes().decode('latin1')
     hints={}
@@ -170,6 +183,9 @@ def check_layout(manifest):
         if chip['name'] in found:
             raise ValueError('Duplicate chip: '+chip['name'])
         found[chip['name']]=(chip['loader_origin'],chip['size'])
+        encoding=chip.get('source_encoding','physical')
+        if encoding!='physical' and not (chip['name']=='u6' and encoding=='u6-decoded'):
+            raise ValueError('Unreviewed source encoding for '+chip['name'])
         path=Path(chip['source'])
         if path.is_absolute() or '..' in path.parts:
             raise ValueError('Source path leaves assembly directory')
@@ -246,7 +262,7 @@ def archive_entries(archive, output, log_name):
 
 
 def make_merged_archive(chips, settings, output):
-    """Rebuild the authorized merged set; replace only the source-built clone chip."""
+    """Rebuild the merged set with clone-local 6F and U6; preserve parent members."""
     source=resolve(settings['template']).resolve()
     source_folder=resolve(settings['template_folder']).resolve()
     archive=output/'merged-roms/mspacman.7z'
@@ -255,6 +271,7 @@ def make_merged_archive(chips, settings, output):
         raise ValueError('Merged output must not overwrite the supplied template')
     before=archive_entries(source,output,'merged-template-list.log')
     entry='mspacmnf/pacfast.6f'
+    replacements={entry:chips['pacman.6f'],'mspacmnf/u6':chips['u6']}
     if entry not in before:
         raise ValueError('Local merged template is missing '+entry)
     temporary=archive.with_name('mspacman.packaging.7z')
@@ -268,12 +285,16 @@ def make_merged_archive(chips, settings, output):
                     raise ValueError('Template entry escapes the supplied ROM directory')
                 staged=staging/name
                 staged.parent.mkdir(parents=True,exist_ok=True)
-                if name==entry:
-                    staged.write_bytes(chips['pacman.6f'])
+                if name in replacements:
+                    staged.write_bytes(replacements[name])
                 else:
                     if not original.is_file() or original.stat().st_size!=metadata['size']:
                         raise ValueError('Supplied folder does not match template entry '+name)
                     shutil.copyfile(original,staged)
+            for name,data in replacements.items():
+                staged=staging/name
+                staged.parent.mkdir(parents=True,exist_ok=True)
+                staged.write_bytes(data)
             executable=resolve(config()['seven_zip'])
             process=subprocess.run([str(executable),'a','-t7z','-m0=LZMA','-mx=9',
                                     '-mtm=off','-mtc=off','-mta=off',str(temporary),'*'],
@@ -283,26 +304,37 @@ def make_merged_archive(chips, settings, output):
                 raise ValueError('Could not update merged clone entry; see merged-create.log')
             seven_zip(['t',str(temporary)],output,'merged-integrity.log')
             after=archive_entries(temporary,output,'merged-result-list.log')
-            if set(after)!=set(before):
+            if set(after)!=set(before)|set(replacements):
                 raise ValueError('Merged package entry set changed unexpectedly')
-            preserved=[name for name in before if name!=entry]
+            preserved=[name for name in before if name not in replacements]
             if any(before[name]!=after[name] for name in preserved):
                 raise ValueError('An unrelated merged-set entry was changed')
             verified=Path(directory)/'verified'
-            seven_zip(['x','-y','-o'+str(verified),str(temporary),entry],output,'merged-clone-check.log')
-            if (verified/entry).read_bytes()!=chips['pacman.6f']:
-                raise ValueError('Merged fast-chip entry differs from the source-built chip')
-            report={'template':str(source),'entry_count':len(before),
-                    'replaced_entries':[entry],'preserved_entries':len(preserved),
+            seven_zip(['x','-y','-o'+str(verified),str(temporary),*replacements],output,'merged-clone-check.log')
+            if any((verified/name).read_bytes()!=data for name,data in replacements.items()):
+                raise ValueError('Merged clone entry differs from its source-built chip')
+            report={'template':str(source),'entry_count':len(after),'template_entry_count':len(before),
+                    'replaced_entries':sorted(set(before)&set(replacements)),
+                    'added_entries':sorted(set(replacements)-set(before)),
+                    'preserved_entries':len(preserved),
                     'integrity_test':'passed','replacement_matches_assembled_chip':True}
             write(output/'merged-package.json',report)
         temporary.replace(archive)
+        # MAME searches CRC matches before nested filenames in merged sets.
+        # A loose clone-local U6 has priority over the parent's archived U6.
+        override=archive.parent/'mspacmnf/u6'
+        override.parent.mkdir(parents=True,exist_ok=True)
+        override.write_bytes(chips['u6'])
+        report['clone_override']={'path':str(override),
+                                  'archive_member':'mspacmnf/u6',
+                                  'sha256':hashlib.sha256(chips['u6']).hexdigest()}
+        write(output/'merged-package.json',report)
         return archive,report
     finally:
         temporary.unlink(missing_ok=True)
 
 
-def deploy_merged_archive(archive, settings, output):
+def deploy_merged_archive(archive, settings, output, clone_override=None):
     target=resolve(settings['rom_directory']).resolve()
     if not target.is_dir():
         raise ValueError('MAME ROM destination does not exist: '+str(target))
@@ -328,6 +360,53 @@ def deploy_merged_archive(archive, settings, output):
             raise ValueError('Destination differs from the original backup record')
         if record.get('existed') and not Path(record['backup']).is_file():
             raise ValueError('First pre-build archive backup is missing; deployment refused')
+    override_record=None
+    override_rollback=None
+    if clone_override is not None:
+        clone_override=Path(clone_override).resolve()
+        if clone_override!=(archive.parent/'mspacmnf/u6').resolve() or not clone_override.is_file():
+            raise ValueError('Missing reviewed clone-local U6 beside the tested archive')
+        clone_directory=(target/'mspacmnf').resolve()
+        if clone_directory.parent!=target:
+            raise ValueError('Clone override directory escapes the configured ROM destination')
+        clone_directory.mkdir(exist_ok=True)
+        clone_destination=clone_directory/'u6'
+        if clone_destination.resolve().parent!=clone_directory:
+            raise ValueError('Clone override file escapes its directory')
+        override_state=backup_directory/'mspacmnf-u6.first-deployment.json'
+        if not override_state.exists():
+            override_record={'target':str(clone_destination),'existed':clone_destination.exists()}
+            if clone_destination.exists():
+                backup=backup_directory/'mspacmnf-u6.pre-build'
+                with clone_destination.open('rb') as src, backup.open('xb') as dst:
+                    shutil.copyfileobj(src,dst)
+                override_record['backup']=str(backup)
+            write(override_state,override_record)
+        else:
+            override_record=json.loads(override_state.read_text())
+            if Path(override_record['target']).resolve()!=clone_destination.resolve():
+                raise ValueError('Clone override destination differs from first backup record')
+            if override_record['existed'] and not Path(override_record['backup']).is_file():
+                raise ValueError('First clone U6 backup is missing')
+        override_data=clone_override.read_bytes()
+        if len(override_data)!=4096:
+            raise ValueError('Clone override must be exactly one 4096-byte U6')
+        previous_override=clone_destination.read_bytes() if clone_destination.exists() else None
+        previous_override_mode=clone_destination.stat().st_mode if clone_destination.exists() else None
+        staged_override=clone_destination.with_name('u6.deploying')
+        try:
+            shutil.copyfile(clone_override,staged_override)
+            if staged_override.read_bytes()!=override_data:
+                raise ValueError('Staged clone override differs from tested U6')
+            if clone_destination.exists():
+                clone_destination.chmod(clone_destination.stat().st_mode|stat.S_IWRITE)
+            os.replace(staged_override,clone_destination)
+            override_rollback=(clone_destination,previous_override,previous_override_mode)
+        finally:
+            staged_override.unlink(missing_ok=True)
+        override_record={'path':str(clone_destination),
+                         'sha256':hashlib.sha256(override_data).hexdigest(),
+                         'first_deployment_record':str(override_state)}
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     temporary=target/'mspacman.7z.deploying'
     try:
@@ -345,11 +424,22 @@ def deploy_merged_archive(archive, settings, output):
             if old_mode is not None and destination.exists():
                 destination.chmod(old_mode)
             raise
+    except Exception:
+        # The archive remains old on a failed atomic replacement. Restore its
+        # companion U6 as well, rather than leave a mixed installation.
+        if override_rollback is not None:
+            prior_path,prior_data,prior_mode=override_rollback
+            if prior_data is None:
+                prior_path.unlink(missing_ok=True)
+            else:
+                prior_path.write_bytes(prior_data)
+                prior_path.chmod(prior_mode)
+        raise
     finally:
         temporary.unlink(missing_ok=True)
     return {'status':'passed','deployed_utc':now(),'archive':str(destination),
             'archive_sha256':digest,'first_deployment_record':str(state),
-            'backup':record.get('backup')}
+            'backup':record.get('backup'),'clone_override':override_record}
 
 
 
@@ -361,6 +451,8 @@ def build(args):
     # A failed build cannot leave a previous package looking current.
     archive=None
     merged_archive=output/'merged-roms/mspacman.7z'
+    clone_override=output/'merged-roms/mspacmnf/u6'
+    clone_override.unlink(missing_ok=True)
     merged_archive.unlink(missing_ok=True)
     report=output/'verification.json'
     # Remove packages left by an earlier target choice as well.
@@ -380,8 +472,9 @@ def build(args):
         chips={}
         for chip in manifest['chips']:
             name=chip['name']
-            check_source_layout(asm/chip['source'],chip['loader_origin'])
-            binary=output/'chips'/name
+            decoded_u6=chip.get('source_encoding')=='u6-decoded'
+            check_source_layout(asm/chip['source'],0x8800 if decoded_u6 else chip['loader_origin'])
+            binary=output/'chips'/(name+'.decoded' if decoded_u6 else name)
             binary.parent.mkdir(parents=True,exist_ok=True)
             # A new raw file and listing are generated from each independent chip.
             binary.unlink(missing_ok=True)
@@ -410,9 +503,16 @@ def build(args):
                     raise ValueError('Final listing/image compensation mismatch')
                 write(output/(name+'.checksum.json'),{'passes':2,'definitions':definitions,
                       'even_sum':sum(data[0::2])&255,'odd_sum':sum(data[1::2])&255})
-            chips[name]=data
+            chips[name]=encode_u6(data) if decoded_u6 else data
+            if decoded_u6:
+                decoded_u6_source=data
+                (output/'chips'/name).write_bytes(chips[name])
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if any(c.get('source_encoding')=='u6-decoded' for c in manifest['chips']):
+            if enabled[0x8800:0x9800]!=decoded_u6_source:
+                raise ValueError('Encoded U6 does not decode back to the assembled source')
+            checks.append('U6: 4096 decoded source bytes at 8800-97FF round-trip through physical wiring')
         if driver=='mspacmnf':
             if disabled[0x180b]!=1 or enabled[0x180b]!=1:
                 raise ValueError('Original fast-chip Pac-Man movement gate was not retained')
@@ -452,7 +552,8 @@ def build(args):
             if merged_settings.get('tree')==args.tree:
                 archive,merge_report=make_merged_archive(chips,merged_settings,output)
                 result.update(archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
-                              package_layout='merged mspacman.7z',merged_package=merge_report)
+                              package_layout='merged mspacman.7z plus clone-local U6',merged_package=merge_report,
+                              clone_override=merge_report['clone_override'])
         write(report,result)
         write(output/'verification.txt','\n'.join(['PASS: source assembly and structural verification',*checks,
               'Source digest: '+digest,'Packaging: '+str(result['packaged']),
@@ -460,13 +561,14 @@ def build(args):
         if not args.skip_packaging and config().get('merged_deployment',{}).get('tree')==args.tree:
             smoke(args)
             result['startup_smoke_validated']=True
-            result['deployment']=deploy_merged_archive(archive,config()['merged_deployment'],output)
+            result['deployment']=deploy_merged_archive(archive,config()['merged_deployment'],output,clone_override=clone_override)
             write(report,result)
             write(output/'deployment.json',result['deployment'])
             with (output/'verification.txt').open('a',encoding='utf-8') as report_text:
                 report_text.write('Merged package: '+str(archive)+'\n')
                 report_text.write('Preserved entries: '+str(result['merged_package']['preserved_entries'])+'\n')
-                report_text.write('Replaced: mspacmnf/pacfast.6f\n')
+                report_text.write('Clone chips: mspacmnf/pacfast.6f and mspacmnf/u6\n')
+                report_text.write('Required clone-local U6 override: '+result['deployment']['clone_override']['path']+'\n')
                 report_text.write('Startup/coin/start smoke: passed (not full gameplay validation)\n')
                 report_text.write('Deployed: '+result['deployment']['archive']+'\n')
             print('DEPLOYED '+result['deployment']['archive'])
@@ -476,6 +578,7 @@ def build(args):
             archive.unlink(missing_ok=True)
         write(report,{'status':'failed','created_utc':now(),'error':str(error)})
         merged_archive.unlink(missing_ok=True)
+        clone_override.unlink(missing_ok=True)
         write(output/'verification.txt','FAIL: '+str(error)+'\n')
         write(output/'deployment.json',{'status':'not-deployed','error':str(error)})
         raise
@@ -492,6 +595,11 @@ def smoke(args):
         raise ValueError('Build and package this tree before running MAME')
     if source_digest(ROOT/'src'/args.tree/'asm')!=verification['source_sha256']:
         raise ValueError('Source changed since build; rebuild before running MAME')
+    override=verification.get('clone_override')
+    if override:
+        override_path=Path(override['path'])
+        if not override_path.is_file() or hashlib.sha256(override_path.read_bytes()).hexdigest()!=override['sha256']:
+            raise ValueError('Clone U6 override changed or is missing; rebuild before testing')
     archive_hash=hashlib.sha256(archive.read_bytes()).hexdigest()
     if archive_hash!=verification['archive_sha256']:
         raise ValueError('Packaged archive changed after structural verification')
@@ -515,6 +623,18 @@ def smoke(args):
         if not evidence.exists():
             raise ValueError('MAME produced no scripted evidence; inspect mame-smoke/mame.log')
         result=json.loads(evidence.read_text())
+        # Check what MAME actually loaded, not merely archive membership. This
+        # detects the original shared U6 taking priority in a merged archive.
+        source_u6=(output/'cpu-enabled.bin').read_bytes()[0x8800:0x9800]
+        expected=0
+        for byte in source_u6:
+            expected=(expected*33+byte)%2147483647
+        result['checks']['source_built_u6_loaded']=result['samples'].get('loaded_u6_checksum')==expected
+        result['passed']=result['passed'] and result['checks']['source_built_u6_loaded']
+        if override:
+            if hashlib.sha256(Path(override['path']).read_bytes()).hexdigest()!=override['sha256']:
+                raise ValueError('Clone U6 override changed during MAME test')
+            result['clone_override']=override
         result.update(created_utc=now(),archive_sha256=archive_hash,source_sha256=verification['source_sha256'],
                       mame=config()['mame'],limits='Scripted startup/attract/coin/start/video checks only; audio disabled; no full gameplay or hardware validation.')
         if hashlib.sha256(archive.read_bytes()).hexdigest()!=archive_hash:
