@@ -139,14 +139,18 @@ def main():
             assert all(any(a<=i<b for a,b in [(0x47,0x53),(0x257,0x25f),(0x2d7,0x2df),(0x41f,0x427),(0x490,0x498),(0x4fe,0x501),(0x510,0x513),(0x52e,0x531),(0x56f,0x572),(0x584,0x587),(0x599,0x59c),(0x5ae,0x5b1),(0x87d,0x880),(0x883,0x886),(0x8bf,0x8c2),(0x8c5,0x8c8),(0xf9a,0x1000)]) for i in differences)
             assert before[0x80b]==after[0x80b]==1
         elif name=='u6':
-            # Only the decoded shared selector may differ; compare two builds
-            # of source, never original CPU inputs or catalog hashes.
+            # Audit all reviewed variation ranges in decoded address order;
+            # compare source builds, never original CPU inputs/catalog hashes.
             def view(raw):
                 fake={chip:bytes(size) for chip,_,size in project.CHIPS}
                 fake['u6']=raw
                 return project.decode(fake)[1]
             before_view,after_view=view(before),view(after)
             changed=[i for i,(x,y) in enumerate(zip(before_view,after_view)) if x!=y]
+            # Layout4's lone perimeter token reuses existing C7/C6 artwork.
+            # Admit exactly F4->C7 here, not a general maze-data patch range.
+            assert before_view[0x92e7]==0xf4 and after_view[0x92e7]==0xc7
+            changed.remove(0x92e7)
             assert all(any(a<=i<b for a,b in [(0x8833,0x883a),(0x93dc,0x93f9),(0x94bd,0x94df),(0x94fb,0x94fe),(0x9513,0x9516),(0x9531,0x9537),(0x9542,0x9545),(0x9549,0x954c),(0x9550,0x9553),(0x9797,0x979a),(0x97a9,0x97b0),(0x97c4,0x9800)]) for i in changed),'Unexpected U6 change'
         elif name=='u5':
             def view5(raw):

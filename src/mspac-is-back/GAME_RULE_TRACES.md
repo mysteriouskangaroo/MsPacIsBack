@@ -401,3 +401,26 @@ question variants against those actual pixels and fixed Galaxian. Removing only
 six white mark pixels must leave identical native fruit RGB/shape/size. Four64-
 byte graphics strips and a four-byte palette13 strip assemble in ROM-free CI;
 normal packaging emits complete5E/5F/4A physical images.
+
+
+## Fourth-maze perimeter correction
+
+The source-built stock wall stream at decoded U6 `92E7` emits `F4`; the
+original `242D`/`2440` writer places it and its `XOR 01` mirror `F5` at the
+bottom-center junction. Those glyphs lack the outermost sixteen border pixels
+(upright X104..119, Y271), leaving a gap in the orange outline. The variation
+uses existing `C7` instead, mirrored as `C6`. These are exact `F4`/`F5`
+bitmaps with only the missing eight outline pixels added to each; they already
+exist as the rotated copies of `FB`/`FA`. The rotation table therefore closes
+the corresponding top border on inverted boards automatically. No graphics,
+palettes, stream lengths, collision geometry, dots or timing paths change.
+The physical chip affected by this correction is U6 only, in scrambled order.
+
+`tools/test_hud_border.py` (also `--installed`) runs all four wall streams,
+both orientations and five stock palettes, compares completed PNG snapshots
+before/after the real HUD routine, and requires a continuous sixteen-pixel
+outline on layout4. The before/after source-build investigation report at
+`build/maze4-border-correction-verification.json` records exactly sixteen
+changed pixels on layout4, zero on the other layouts, and only one changed
+physical U6 byte. Maze-cycle, rotation, board-start colors and inverted-speed
+regressions also pass; these seeded emulator checks do not prove hardware timing.

@@ -203,7 +203,16 @@ BONUS_NOT_COLLECTED:
     DB $E9,$F5,$E4,$02,$E7,$EB,$02,$DC,$FC,$DA,$02,$DE,$E4,$09,$F0,$FC ; $92B0
     DB $FC,$FC,$DA,$08,$DE,$E4,$05,$DC,$FC,$DA,$02,$DE,$E4,$02,$E6,$E8 ; $92C0
     DB $E8,$E8,$E8,$EA,$02,$CE,$FC,$FC,$FC,$DA,$02,$E6,$E8,$E8,$E8,$EA ; $92D0
-    DB $02,$DE,$E4,$02,$E6,$E8,$E8,$F4,$00,$00,$00,$00,$62,$01,$02,$01 ; $92E0
+    DB $02,$DE,$E4,$02,$E6,$E8,$E8 ; $92E0
+; Layout4 bottom-center junction: original F4/mirrored F5 omit the outer
+; outline at upright Y271, X104..119. Existing C7/C6 are exactly those tiles
+; plus the missing eight border pixels each (rotated copies of FB/FA).
+; The stock renderer at242D writes C7 and2440 XOR01 mirrors it to C6.
+; Existing rotation table maps them back to FB/FA at the top on inverted boards.
+; Stream length/offsets, wall occupancy, collision geometry and dots stay exact.
+MAZE4_BORDER_JUNCTION:
+    DB $C7 ; $92E7: closed outer border; replaces F4 only at this junction.
+    DB $00,$00,$00,$00,$62,$01,$02,$01 ; $92E8
     DB $01,$01,$01,$0F,$01,$01,$01,$02,$01,$04,$07,$0F,$06,$04,$07,$01 ; $92F0
     DB $01,$01,$07,$01,$01,$01,$01,$01,$06,$04,$01,$01,$01,$01,$03,$03 ; $9300
     DB $07,$05,$03,$01,$01,$01,$04,$04,$03,$03,$07,$05,$03,$03,$04,$04 ; $9310
