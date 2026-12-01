@@ -71,8 +71,9 @@ emu.register_frame_done(function()
  if frame-started<3 then return end
  local c=cases[index];local now=readword(0x4dc2);local current_slot=mem:read_u8(0x4dc1)
  if c.kind=="tick" then
-  check(now==((clock+1)&0xffff),"native timer increment")
-  local event=now==target
+  local event=((clock+1)&0xffff)==target
+  local recurring=event and c.level>=13
+  check(now==(recurring and 0 or ((clock+1)&0xffff)),"native increment or matched recurring rebase")
   check(current_slot==(event and 1 or c.slot),"enabled Ms.Pac-Man reversal index")
   for g=0,3 do check(mem:read_u8(0x4db1+g)==(event and 1 or 0),"native reversal request") end
  elseif c.kind=="tick-paused" then

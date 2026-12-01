@@ -14,12 +14,66 @@ reversal and cannot receive an advance warning. Tile-center direction changes
 still consume the original reversal requests; the warning predicts the
 scheduled request rather than changing when an individual ghost turns.
 
+## Recurring later-board randomized timing
+
+Board14 starts the second maze loop. Boards1-13 retain native reversal timing.
+From board14 onward, keep the first request at300 scheduler ticks (five game
+seconds). After EVERY timed request, choose a fresh10-20 whole game-second
+interval inclusive before the next request. Continue through the entire board.
+These use60-tick game seconds; energizers pause this clock. A new life/board
+restores the native initial five-second deadline. Pellet-triggered reversals
+remain immediate and do not draw a new timed interval.
+
+`0E62` jumps to `RANDOM_REVERSAL_REARM` at2130 only AFTER the native scheduler
+has matched its threshold and stored phase1. Gameplay mode3/state3/overall
+4E13>=0D gates the new behavior. Sample physical Z80 `LD A,R`, mask its low
+seven bits and reduce modulo11; set4D88=600+60*n. Reset ONLY private scheduler
+counter4DC2 to zero. Rebasing after each event prevents16-bit overflow and
+makes every later interval relative to its predecessor. Phase4DC1 stays1,
+preserving native chasing AI. The existing renderer warns180 ticks before
+each selected deadline. No new RAM or ordinary-frame work is introduced.
+The refresh sample has a small modulo bias; this is not a uniform or
+player-proof random source.
+
+The helper saves/restores AF/BC/DE, restores displaced HL0101, then jumps0E65
+to publish all four original reversal requests. It never resets the overall
+board or changes movement/position/collision/player state. The native difficulty
+copy at0837 is again LDIR/RET with all seven original thresholds intact.
+Only4D88/89 and4DC2/3 change at eligible timed matches. Before an event or during
+an energizer pause the selected interval cannot reroll. READY, attract,
+intermission and boards1-13 keep their native timing behavior.
+
+Code occupies only2130-2194 of legacy Pac-Man ActI, bypassed by enabled U5
+2108->3435. Preserve2120-2127 bank-disable traps, shared finish2195, and every
+overlay source window. Bounded extra event work is below900 nominal Z80
+T-states (under0.3ms at3.072MHz); no hardware I/O or interrupt code changes.
+Physical CPU6E and6H change relative to the previous timing build. Full-chip
+programming images, startup checks and existing daughterboard encoding remain
+required; previous modified chips still apply.
+
+`python tools/test_ghost_reversal_random.py` and `--installed` check1047 cases,
+each with four consecutive timed matches: all256 boards;128 refresh seeds on
+boards14/30/256 for both players; all11 delays; attract/READY/intermission
+gates; unchanged loader tables, movement masks and unrelated RAM; preserved
+registers/stack/flags; synthetic16-bit wrap, timer pause and eye-warning
+boundaries. Real main-loop tests complete preceding boards using seeded dot
+counts, then observe SIX reversals on EACH of two lives on boards14 and30
+(inverted). Every event must match the preceding selected interval, with a
+warning checked each active frame. Death is seeded once; the native death,
+READY, next-life and subsequent board-completion paths run normally. The next
+board must reload its five-second opening schedule.
+
+Tests use exact complete packaged/installed archives and all eight recorded
+clone overrides. Results live in build/ghost-reversal-random*-report.json;
+build/ghost-reversal-random-final-verification.json records current evidence.
+Interactive play and physical-board timing/configuration remain unverified.
+
 ## Code and physical sprite ownership
 
 The active loop calls `0E36` at `08FA`. Global `4DA6` pauses the counter;
 `4DC1` selects a16-bit threshold at `4D86`, and `4DC2` is the elapsed counter.
 The enabled Ms.Pac-Man overlay at `0E5C` uses XOR A/NOP before storing index1,
-unlike Pac-Man's SRL A. The helper reads those actual values and never writes
+unlike Pac-Man's SRL A. The eye-rendering helper reads those actual values and never writes
 the scheduler, reversal flags, positions, direction, speed or collision state.
 
 `15B4` replaces three inactive Pac-Man cutscene sprite-override calls with one

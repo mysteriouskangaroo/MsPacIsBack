@@ -477,3 +477,24 @@ Death animation actively selects duplicate38/39/3A/3E aliases. Selectors1317,
 Only6F/U5/5F change relative to the previous build. See
 `../../docs/GHOST_REVERSAL_WARNING.md` for code/graphics ownership and test limits;
 `build/ghost-blink-final-verification.json` records current build evidence.
+
+
+## Recurring randomized reversals from board14
+
+Native difficulty task070E/0814 now retains its entire native table, including
+initial300-tick deadline on boards14+. At a timed match,0E5F stores phase1,
+then0E62->2130 gates gameplay mode3/state3/overall4E13>=0D. Each match draws a
+new4D88=600+60*((R&7F)%11) interval (10..20 seconds), rebases private timer4DC2
+to zero, and resumes original flag publication0E65 with HL0101. This repeats
+until the board finishes; a new board/life restores the initial five-second
+schedule. Never reset phase1:2730/276C/27A9/27F1 use it for native chasing AI.
+The counter has only scheduler and eye-warning readers; rebasing it prevents
+16-bit overflow without affecting movement, score or elapsed board rules.
+Native4DA6 pauses, immediate energizer reversals and warning lead180 remain.
+
+The helper preserves AF/BC/DE and all other table/player state, with no new
+RAM or ordinary-frame cost. Enabled2108->3435 bypasses legacy ActI2130..2194;
+decoder2120..27 and shared2195 remain intact. Below900 nominal extra T-states
+per event; hardware timing remains unverified. Only physical6E/6H change in
+this update. See ../../docs/GHOST_REVERSAL_WARNING.md and
+build/ghost-reversal-random-final-verification.json for tests and limits.

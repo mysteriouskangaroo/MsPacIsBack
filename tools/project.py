@@ -737,6 +737,14 @@ def build(args):
             bonus_patches.append((settings,data))
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if args.tree=='mspac-is-back':
+            if enabled[0x0837:0x083a]!=bytes.fromhex('edb0c9') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2133]!=bytes.fromhex('f5c5d5'):
+                raise ValueError('Recurring reversal must retain native difficulty load and hook only timed matches')
+            if enabled[0x2108:0x210b]!=bytes.fromhex('c33534') or enabled[0x2120:0x2128]!=bytes.fromhex('0f3c32a04d32b74d'):
+                raise ValueError('Random reversal helper must retain enabled ActI bypass and2120 decoder trap')
+            if enabled[0x2195:0x219e]!=bytes.fromhex('f745000021044e34c9'):
+                raise ValueError('Random reversal helper overlaps shared intermission finish2195')
+            checks.append('Recurring reversal: sample physical Z80 R after each timed event on board14+;600..1200-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new RAM;2120 trap/2195 finish retained')
         if blink_patch is not None:
             if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
                 raise ValueError('Ghost blink publication hook missing')
@@ -744,7 +752,7 @@ def build(args):
                 raise ValueError('Ghost blink must preserve and skip decoder trap bytes1600-1607')
             for address,frame in ((0x1317,0x34),(0x131f,0x35),(0x1327,0x36),(0x134c,0x36)):
                 if enabled[address]!=frame:raise ValueError('Death animation must use native original frames, never bonus/blink aliases')
-            checks.append('Ghost blink: source-built two-phase5F eyes; renderer-only helper skips1600-1607 traps; original reversal scheduler unchanged')
+            checks.append('Ghost blink: source-built two-phase5F eyes; renderer-only helper skips1600-1607 traps; native warning inputs retained with event-only interval rearm')
         if bonus_patches:
             if enabled[0x8762:0x8764]!=bytes((0xfe,8)) or enabled[0x8766:0x8769]!=bytes((0xc3,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
                 raise ValueError('Energizer bonus selector/table differs from reviewed mapping')

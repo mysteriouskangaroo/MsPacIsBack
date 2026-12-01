@@ -139,43 +139,54 @@ CHIP_PACMAN_6H_START:
     DB $21,$06,$4E ; $212B | reference: ld      hl,#4e06	; load HL with state in first cutscene
     DB $34 ; $212E | reference: inc     (hl)		; increase
     DB $C9 ; $212F | reference: ret     		; return
-    DB $CD,$06,$18 ; $2130 | reference: call    #1806
-    DB $CD,$06,$18 ; $2133 | reference: call    #1806
-    DB $CD,$36,$1B ; $2136 | reference: call    #1b36
-    DB $CD,$36,$1B ; $2139 | reference: call    #1b36
-    DB $CD,$23,$0E ; $213C | reference: call    #0e23		; change animation of ghosts every 8th frame
-    DB $C9 ; $213F | reference: ret
-    DB $3A,$3A,$4D ; $2140 | reference: ld      a,(#4d3a)
-    DB $D6,$1E ; $2143 | reference: sub     #1e
-    DB $C2,$30,$21 ; $2145 | reference: jp      nz,#2130
-    DB $C3,$2B,$21 ; $2148 | reference: jp      #212b
-    DB $3A,$32,$4D ; $214B | reference: ld      a,(#4d32)
-    DB $D6,$1E ; $214E | reference: sub     #1e
-    DB $C2,$36,$21 ; $2150 | reference: jp      nz,#2136
-    DB $CD,$70,$1A ; $2153 | reference: call    #1a70
-    DB $AF,$32,$AC,$4E,$32,$BC,$4E ; $2156
-    DB $CD,$A5,$05 ; $215D | reference: call    #05a5
-    DB $22,$1C,$4D ; $2160 | reference: ld      (#4d1c),hl
-    DB $3A,$3C,$4D ; $2163 | reference: ld      a,(#4d3c)
-    DB $32,$30,$4D ; $2166 | reference: ld      (#4d30),a
-    DB $F7 ; $2169 | reference: rst     #30		; set timed task to to increase state in 1st cutscene (#4E06)
-    DB $45 ; $216A | reference: 07 00				; task timer=#45, task=7, param=0
-    DB $07,$00 ; $216B
-    DB $C3,$2B,$21 ; $216D | reference: jp      #212b
-    DB $3A,$32,$4D ; $2170 | reference: ld      a,(#4d32)
-    DB $D6,$2F ; $2173 | reference: sub     #2f
-    DB $C2,$36,$21 ; $2175 | reference: jp      nz,#2136
-    DB $C3,$2B,$21 ; $2178 | reference: jp      #212b
-    DB $3A,$32,$4D ; $217B | reference: ld      a,(#4d32)
-    DB $D6,$3D ; $217E | reference: sub     #3d
-    DB $C2,$30,$21 ; $2180 | reference: jp      nz,#2130
-    DB $C3,$2B,$21 ; $2183 | reference: jp      #212b
-    DB $CD,$06,$18 ; $2186 | reference: call    #1806
-    DB $CD,$06,$18 ; $2189 | reference: call    #1806
-    DB $3A,$3A,$4D ; $218C | reference: ld      a,(#4d3a)
-    DB $D6,$3D ; $218F | reference: sub     #3d
-    DB $C0 ; $2191 | reference: ret     nz
-    DB $32,$06,$4E ; $2192 | reference: ld      (#4e06),a
+; $2130-$2194 is bypassed legacy Pac-Man ActI (enabled $2108 -> $3435).
+; Preserve decoder trap $2120-$2127 and shared intermission finish $2195.
+; Native $0E36 has matched a deadline and stored phase1 BEFORE entering here.
+; Each timed event on gameplay boards14+ gets a NEW 10..20-second interval.
+; Rebase ONLY its private counter to zero so indefinite repetition cannot
+; overflow16 bits. Never reset phase1: AI stays in its native chasing state.
+RANDOM_REVERSAL_REARM:
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    LD A,($4E00)
+    CP $03
+    JR NZ,RANDOM_REVERSAL_DONE
+    LD A,($4E04)
+    CP $03
+    JR NZ,RANDOM_REVERSAL_DONE
+    LD A,($4E13)
+    CP $0D
+    JR C,RANDOM_REVERSAL_DONE ; first thirteen boards keep the native schedule
+; Physical Z80 refresh register: one sample per timed reversal, no new RAM.
+; Low7 modulo11 has small bias; bounded arithmetic, no unbounded RNG loop.
+    LD A,R
+    AND $7F
+RANDOM_REVERSAL_MOD:
+    CP $0B
+    JR C,RANDOM_REVERSAL_SCALE
+    SUB $0B
+    JR RANDOM_REVERSAL_MOD
+RANDOM_REVERSAL_SCALE:
+    LD HL,600
+    LD DE,60
+    OR A
+    JR Z,RANDOM_REVERSAL_STORE
+    LD B,A
+RANDOM_REVERSAL_ADD:
+    ADD HL,DE
+    DJNZ RANDOM_REVERSAL_ADD
+RANDOM_REVERSAL_STORE:
+    LD ($4D88),HL ; phase1's next deadline:600..1200 ticks,60 ticks/game second
+    LD HL,0
+    LD ($4DC2),HL ; time since latest timed event; energizer pause stays native
+RANDOM_REVERSAL_DONE:
+    POP DE
+    POP BC
+    POP AF
+    LD HL,$0101 ; displaced $0E62 contract, no flags altered
+    JP $0E65 ; publish all four ORIGINAL reversal requests and return normally
+    DS $2195-$,0
     DB $F7 ; $2195 | reference: rst     #30		; set timed task to increase main subroutine number (#4E04)
     DB $45 ; $2196 | reference: 00 00				; task timer = #45, task = 0, parameter = 0
     DB $00,$00 ; $2197

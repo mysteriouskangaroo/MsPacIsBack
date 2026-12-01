@@ -906,8 +906,8 @@ RESET:
     DB $ED,$42 ; $0830 | reference: sbc     hl,bc		; subtract source
     DB $ED,$B0 ; $0832 | reference: ldir    		; copy
     DB $01,$0E,$00 ; $0834 | reference: ld      bc,#000e	; set counter
-    DB $ED,$B0 ; $0837 | reference: ldir    		; copy
-    DB $C9 ; $0839 | reference: ret     		; return
+    LDIR ; $0837: native difficulty table, including initial five-second deadline.
+    RET ; $0839: recurring rearm now belongs to the timed-event path, not loading.
     DB $11,$B8,$4D ; $083A | reference: ld      de,#4db8	; load destination with #4DB8
     DB $01,$03,$00 ; $083D | reference: ld      bc,#0003	; set bytes to copy at 3
     DB $ED,$B0 ; $0840 | reference: ldir    		; copy
@@ -1645,7 +1645,7 @@ RESET:
     DB $3F ; $0E5D
     DB $3C ; $0E5E | reference: inc     a		; increment
     DB $32,$C1,$4D ; $0E5F | reference: ld      (#4dc1),a	; store into orientation index
-    DB $21,$01,$01 ; $0E62 | reference: ld      hl,#0101
+    JP $2130 ; $0E62: after a timed match, rearm later-board interval then publish flags.
     DB $22,$B1,$4D ; $0E65 | reference: ld      (#4db1),hl
     DB $22,$B3,$4D ; $0E68 | reference: ld      (#4db3),hl	; load #01 ghost orientations - reverses ghosts direction
     DB $C9 ; $0E6B | reference: ret     		; return

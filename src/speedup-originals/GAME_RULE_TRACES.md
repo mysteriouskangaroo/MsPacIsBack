@@ -171,3 +171,15 @@ state ends at4DC5=440, decrements a life and advances the main state. Reusing a
 duplicate graphic requires remapping the corresponding death selector to its
 pixel-identical original.134C is masked by U5 overlay804C and must be handled
 in both physical banks. Canonical source/behavior remains unchanged.
+
+
+Difficulty task070E indexes0796 and selects a42-byte group from330F. Its0814
+copy expands the four movement-pattern groups into4D46..85 and then loads all
+seven thresholds at4D86..93 via0837's final14-byte LDIR. Task11 at26A2 clears
+4D00..FF during life initialization, including phase4DC1 and counter4DC2.
+The ordinary board/life setup reloads difficulty before active play. Native
+board14+ uses thresholds300/1500 (five seconds, then another20), but Ms.Pac-Man
+sets phase1 after either request, rather than advancing through the later
+unused Pac-Man thresholds. A variation can choose only the second loaded RAM
+threshold without changing the scheduler or the initial random/chase AI phase.
+Keep this canonical assembly and native tables unchanged.
