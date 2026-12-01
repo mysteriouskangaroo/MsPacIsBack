@@ -22,7 +22,7 @@ history and remaining-life icons stay upright at the bottom. Moving fruit and
 character positions rotate with the maze; artwork stays upright and faces the
 direction of travel. Joystick controls remain screen-relative. Rotation starts
 on loop three: boards 1-13 form the first loop, 14-29 the second, and 30-45
-the third. The maze keeps its original center; READY appears just below the
+the third. The maze keeps its original center; READY appears just above the
 rotated ghost house and clears without erasing walls.
 
 ## Build and deploy

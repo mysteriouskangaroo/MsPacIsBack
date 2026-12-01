@@ -86,7 +86,7 @@ top and fruit history/remaining-life icons upright at the bottom. Actor position
 upright, with facing matched to travel. Joystick directions stay screen-relative.
 Rotate occupied rows 1..31, preserving blank row 0, to keep the original maze
 bounds; offset sprites with that same center. READY must draw/clear in the
-empty corridor just below the rotated house (offset 0254 instead of 0252). Gate rotation
+empty corridor just above the rotated house (offset 024E instead of 0252). Gate rotation
 by gameplay mode and the original intermission flag. Never rotate the whole
 screen through latch 5003 to implement this fixed-HUD feature. U5 variation
 source is decoded 8000-87FF and uses reviewed u5-decoded encoding. Six spare

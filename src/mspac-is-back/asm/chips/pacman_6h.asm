@@ -1460,7 +1460,7 @@ CHIP_PACMAN_6H_START:
     DB $81 ; $2C5B | reference: add     a,c
     DB $27 ; $2C5C | reference: daa
     DB $C9 ; $2C5D | reference: ret
-    JP $BE86 ; place and clear READY below the rotated ghost house.
+    JP $BE86 ; place and clear READY above the rotated ghost house.
     DB $DF ; $2C61 | reference: rst     #18		; (hl+2*b) -> hl
     DB $5E ; $2C62 | reference: ld      e,(hl)		; load E with value from table
     DB $23 ; $2C63 | reference: inc     hl		; next table entry

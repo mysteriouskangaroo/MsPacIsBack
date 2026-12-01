@@ -16,7 +16,7 @@ Based on the original `mspacmnf` speedup-chip version.
   each sixteen-board cycle thereafter. Scores stay at the top; fruit history
   and remaining-life icons stay at the bottom, all upright. Moving fruit and
   actor positions rotate; artwork stays upright and faces travel. Controls stay
-  screen-relative. The maze keeps its original center and READY sits below the
+  screen-relative. The maze keeps its original center and READY sits above the
   rotated ghost house. Attract/intermissions stay normal.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.

@@ -20,7 +20,7 @@ draw/save/flash, door colors, collision reads and sprite presentation share
 one phase derived from the current player's level. Occupied rows 1-31 rotate
 about the original maze center, preserving the blank margin at row 0. Actor
 coordinates include the matching eight-pixel correction. READY uses the empty
-corridor below the rotated house; showing/clearing it leaves walls intact.
+corridor above the rotated house; showing/clearing it leaves walls intact.
 Logical actor coordinates,
 ghost AI, fruit paths, scoring and difficulty remain in use. U5 overlays must
 be changed in decoded U5 source, rather than overwritten physical 6H bytes.
@@ -67,6 +67,9 @@ reports record their source/archive/companion digests under the variation build.
   use real text tasks in both orientations and assert an initially empty
   corridor and unchanged maze cells outside its six text/color cells. Generated
   snapshots show the normal/rotated maze and READY placement for each layout.
+  READY tests now initialize the real actor positions, publish visible sprites,
+  and require the text to stay clear of every initial actor rectangle. The
+  flipped message is above the house at Y=128, clear of Blinky below it.
 - Original score/lives/fruit tasks draw real HUD tiles and colors identically
   in normal and inverted gameplay. Tests assert the icons remain in the bottom
   HUD rows and no HUD task writes into the maze.

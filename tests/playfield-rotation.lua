@@ -192,11 +192,27 @@ for maze=0,3 do
             screen:snapshot("layout-"..(maze+1)..(mode==3 and "-rotated" or "-normal")..".png")
         end)
         add("ready_show_"..maze.."_"..mode,function(code)
-            mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,n);reg("BC",0x0600);call(code,0x95e3)
+            mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,n)
+            -- Use real initial actor positions and the original sprite renderer.
+            code[#code+1]=0x06;code[#code+1]=0
+            call(code,0x253d);call(code,0x1490);call(code,0x141f)
+            -- Publish sprite shadows with the same bit rotation/copy as vblank.
+            -- Interrupts stay disabled while the RAM test stub runs.
+            for _,b in ipairs({0x21,0x02,0x4c,0x11,0xf2,0x4f,0x06,6,
+                0x7e,0x07,0x07,0x12,0x23,0x13,0x7e,0x12,0x23,0x13,0x10,0xf4,
+                0x21,0x12,0x4c,0x11,0x62,0x50,0x01,12,0,0xed,0xb0}) do code[#code+1]=b end
+            code[#code+1]=0x06;code[#code+1]=6;call(code,0x95e3)
         end,function()
-            local first=mode==3 and 0x4254 or 0x4252
+            local first=mode==3 and 0x424e or 0x4252
+            local text_top=16+(first&31)*8
+            if mode==3 then check(text_top+7<140,"flipped READY above ghost house") end
+            for actor=0,4 do
+                local sprite_top=272-mem:read_u8(0x4c13+actor*2)
+                check(sprite_top+15<text_top or sprite_top>text_top+7,
+                    "READY overlaps initial actor "..actor.." layout "..(maze+1).." mode "..mode)
+            end
             for j=0,5 do
-                check(mem:read_u8(first-32*j)==("READY["):byte(j+1),"READY below house layout "..(maze+1))
+                check(mem:read_u8(first-32*j)==("READY["):byte(j+1),"READY placement layout "..(maze+1))
                 check(before:byte(first-32*j-0x3fff)==0x40,"READY corridor was empty layout "..(maze+1).." tile "..j.." value "..before:byte(first-32*j-0x3fff))
             end
         end)
@@ -206,7 +222,7 @@ for maze=0,3 do
         add("ready_clear_"..maze.."_"..mode,function(code)
             mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,n);reg("BC",0x8600);call(code,0x95e3)
         end,function()
-            local first=mode==3 and 0x4254 or 0x4252
+            local first=mode==3 and 0x424e or 0x4252
             local allowed={};for j=0,5 do allowed[first-32*j+0x400]=true end
             for a=0x4000,0x47ff do
                 if not allowed[a] then check(mem:read_u8(a)==before:byte(a-0x3fff),"READY clear preserved maze layout "..(maze+1)) end

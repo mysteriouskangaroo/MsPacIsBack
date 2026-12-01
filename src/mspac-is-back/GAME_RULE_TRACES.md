@@ -207,9 +207,9 @@ See ../../docs/PLAYFIELD_ROTATION.md for focused tests and their limits.
 
 
 READY placement intercepts original text entry 2C5E with BE86. In rotated play,
-B low seven bits=06 selects a private string at offset 0254 instead of 0252,
-putting upright READY in the empty corridor immediately below the rotated
-house (Y=176). Both show 06 and timed clear 86 use that same address and the
+B low seven bits=06 selects a private string at offset 024E instead of 0252,
+putting upright READY in the empty corridor immediately above the rotated
+house (Y=128). Both show 06 and timed clear 86 use that same address and the
 original text renderer at 2C62; other messages rejoin 2C61 with table 36A5.
 No new runtime RAM is allocated. Seeded tests confirm the six target cells are
 empty in every layout and that showing/clearing does not alter maze walls.

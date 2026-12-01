@@ -1071,7 +1071,7 @@ CHECKSUM_FAILURE:
     JP CABINET_ART_ORIENTATION  ; BE7D: no playfield flip in death/award graphics.
     JP PLAYER_SCREEN_FACING     ; BE80: logical direction -> visible direction.
     JP GHOST_SCREEN_FRAME       ; BE83: original ghost frame, upright body.
-    JP READY_PLACEMENT         ; BE86: upright READY below the rotated house.
+    JP READY_PLACEMENT         ; BE86: upright READY above the rotated house.
     JP PLAYER_ANIMATION_X      ; BE89: retain mouth phase while facing opposite.
     JP PLAYER_ANIMATION_Y      ; BE8C.
 ROTATED_WALLS EQU $+$8000
@@ -1265,7 +1265,7 @@ GHOST_SCREEN_FRAME EQU $+$8000
     ADD A,D
     ADD A,C
     RET
-; READY uses the open corridor below the rotated house, rather than the
+; READY uses the open corridor above the rotated house, rather than the
 ; stock row that intersects it. Both B=06 show and B=86 clear select the same
 ; string/address. No snapshot RAM and no maze/collision writes are needed.
 READY_PLACEMENT EQU $+$8000
@@ -1281,7 +1281,7 @@ TEXT_NORMAL:
     LD HL,$36A5                ; original first instruction at 2C5E.
     JP $2C61
 ROTATED_READY_TEXT EQU $+$8000
-    DW $0254                   ; original column, two tile rows lower (Y=176).
+    DW $024E                   ; original column, mirrored READY row above house (Y=128).
     DB "READY[",$2F,$89,$2F,$90
 ; Opposite-facing stock animation routines use opposite subpixel phases.
 ; Reflect bits 1-2 before their AND 07 / SRL index, without changing position
