@@ -129,16 +129,23 @@ CHIP_PACMAN_6H_START:
     DB $3E,$01 ; $2102 | reference: ld      a,#01		; yes, A := #01
     DB $32,$B7,$4D ; $2104 | reference: ld      (#4db7),a	; set 2nd difficulty flag
     DB $C9 ; $2107 | reference: ret     		; return
-    DB $3A,$06,$4E,$E7,$1A,$21,$40,$21,$4B,$21,$0C,$00,$70,$21,$7B,$21 ; $2108
-    DB $86,$21,$3A,$3A,$4D,$D6,$21 ; $2118
-    DB $20,$0F ; $211F | reference: jr      nz,#2130
-    DB $3C ; $2121 | reference: inc     a
-    DB $32,$A0,$4D ; $2122 | reference: ld      (#4da0),a
-    DB $32,$B7,$4D ; $2125 | reference: ld      (#4db7),a
-    DB $CD,$06,$05 ; $2128 | reference: call    #0506
-    DB $21,$06,$4E ; $212B | reference: ld      hl,#4e06	; load HL with state in first cutscene
-    DB $34 ; $212E | reference: inc     (hl)		; increase
-    DB $C9 ; $212F | reference: ret     		; return
+    DB $3A,$06,$4E,$E7,$1A,$21,$40,$21 ; $2108: enabled U5 overlay retains JP3435.
+    ASSERT $ == $2110
+; Bypassed Pac-Man ActI table/body. Never execute2120..27 decoder trap.
+HUD_SPEED_PARAMETERS:
+    LD HL,$4013 ; icon at upright(80,272),13px speed track plus3px trailing gap
+    LD A,$1F
+    LD E,$01 ; native white/blue/red ghost palette
+    CALL HUD_DRAW_METER
+    INC L ; shared renderer leaves4010; final speed cell is4011
+    LD (HL),$11 ; five-column end cap; retain already selected red/empty color
+    JP $228A
+    DS $2120-$,0
+    DB $0F,$3C,$32,$A0,$4D,$32,$B7,$4D ; original decoder trap2120..2127
+HUD_BAR_GLYPHS:
+; Index8 folds to0. Full and empty share15; palette19 blacks only fill pen3.
+    DB $15,$15,$2F,$77,$77,$8F,$15,$15
+    ASSERT $ == $2130
 ; $2130-$2194 is bypassed legacy Pac-Man ActI (enabled $2108 -> $3435).
 ; Preserve decoder trap $2120-$2127 and shared intermission finish $2195.
 ; Native $0E36 has matched a deadline and stored phase1 BEFORE entering here.
@@ -181,6 +188,40 @@ RANDOM_REVERSAL_DONE:
     POP AF
     LD HL,$0101 ; displaced $0E62 contract, no flags altered
     JP $0E65 ; publish all four ORIGINAL reversal requests and return normally
+    ASSERT $ <= $216B
+    DS $216B-$,0
+; A=icon,C=filled pixels0..16,E=palette,HL=leftmost video address.
+; Upright cells run toward decreasing L. Only fixed bottom HUD is written.
+HUD_DRAW_METER:
+    CALL HUD_DRAW_CELL
+    LD D,E
+    LD B,2
+HUD_BAR_CELL:
+    LD A,C
+    LD E,D
+    OR A
+    JR NZ,HUD_BAR_COLOR_READY
+    LD E,$19 ; original palette: white rails with black fill (empty track)
+HUD_BAR_COLOR_READY:
+    CP 8
+    JR C,HUD_BAR_PARTIAL
+    LD A,8
+HUD_BAR_PARTIAL:
+    AND 7
+    PUSH HL
+    LD HL,HUD_BAR_GLYPHS
+    RST $10
+    POP HL
+    CALL HUD_DRAW_CELL
+    LD A,C
+    SUB 8
+    JR NC,HUD_BAR_REMAINDER
+    XOR A
+HUD_BAR_REMAINDER:
+    LD C,A
+    DJNZ HUD_BAR_CELL
+    RET
+    ASSERT $ <= $2195
     DS $2195-$,0
     DB $F7 ; $2195 | reference: rst     #30		; set timed task to increase main subroutine number (#4E04)
     DB $45 ; $2196 | reference: 00 00				; task timer = #45, task = 0, parameter = 0
@@ -216,7 +257,12 @@ MISSY_TEXT_FALLBACK:
     AND $7F
     JP $BFB4                   ; original READY handler after its first 3 bytes.
     ASSERT $ <= $21D0
-    DS $21D0-$,$00
+    DS $21CA-$,0
+HUD_ENERGIZER_PARAMETERS:
+    LD A,$24 ; source-built plain round white energizer
+    LD E,$05 ; native white/blue/cyan
+    JR HUD_DRAW_METER
+    ASSERT $ == $21D0
 MISSY_ACT_ENTRY:
     CALL $3469                 ; retain all original title/script setup and timing.
     CALL MISSY_ACTIVE
@@ -234,7 +280,15 @@ MISSY_TITLE:
     DW $026B                   ; original JUNIOR title location and ten-cell width.
     DB "MISSY@@@@@",$2F,$8F,$2F,$80
     ASSERT $ <= $2200
-    DS $2200-$,$00
+    DS $21F7-$,0
+HUD_DRAW_CELL:
+    LD (HL),A
+    SET 2,H
+    LD (HL),E
+    RES 2,H
+    DEC L
+    RET
+    DS $2200-$,0
 MISSY_DECORATIONS:
     PUSH BC
     PUSH DE
@@ -303,7 +357,14 @@ MISSY_DECORATIONS_DONE:
     POP BC
     JP $BE7D                   ; retain original cabinet-art A/flags.
     ASSERT $ <= $2297
-    DS $2297-$,$00
+    DS $228A-$,0
+HUD_ENERGIZER_METER:
+    LD C,16 ; initial mode2 READY uses board1 full duration, before070E runs
+    LD A,($4E00)
+    CP 2
+    CALL NZ,$BFE9 ; gameplay: floor(full4DBD/45),720 units=16px
+    JP $1680 ; shared energy parameters, avoiding adjacent2297 overlay
+    ASSERT $ == $2297
     DB $3A,$08,$4E ; $2297 | reference: ld      a,(#4e08)	; load A with 3rd cutscene subroutine number (pac-man only)
     DB $E7,$A7,$22 ; $229A
     DB $BE ; $229D | reference: 22		; #22BE
@@ -374,7 +435,14 @@ MISSY_BOW_TILE:
     DW $4237
     DB $18
     ASSERT $ <= $230B
-    DS $230B-$,$00
+    DS $22FD-$,0
+HUD_METERS_ENTRY:
+    CALL $2BEA ; retain native history gate/draw, now last six icons
+    LD A,($4E00)
+    CP 2
+    RET C ; mode2 initial READY and mode3 gameplay; attract/service excluded
+    JP $166D
+    DS $230B-$,0
     DB $21,$00,$50 ; $230B | reference: ld      hl,#5000	; load HL with starting memory address
     DB $06,$08 ; $230E | reference: ld      b,#08		; For B = 1 to 8
     DB $AF ; $2310 | reference: xor     a		; A := #00
@@ -457,7 +525,7 @@ MISSY_BOW_TILE:
     DB $21,$8D,$23,$E5,$E7,$ED,$23,$D7,$24,$19,$24,$48,$24,$3D,$25,$8B ; $23A3
     DB $26,$0D,$24,$98,$26,$30,$27,$6C,$27,$A9,$27,$F1,$27,$3B,$28,$65 ; $23B3
     DB $28,$8F,$28,$B9,$28,$0D,$00,$A2,$26,$C9,$24,$35,$2A,$D0,$26,$87 ; $23C3
-    DB $24,$E8,$23,$E3,$28,$E0,$2A,$5A,$2A,$6A,$2B,$EA,$2B,$5E,$2C,$A1 ; $23D3
+    DB $24,$E8,$23,$E3,$28,$E0,$2A,$5A,$2A,$6A,$2B,$FD,$22,$5E,$2C,$A1 ; $23D3
     DB $2B,$75,$26,$B2,$26,$21,$04,$4E,$34,$C9,$78,$E7,$F3,$23,$00,$24 ; $23E3
     DB $3E ; $23F3 | reference: 40	ld	a,#40		; A := #40 (clear character)
     DB $40 ; $23F4
@@ -1326,7 +1394,7 @@ MISSY_BOW_TILE:
     DB $21,$15,$4E ; $2B45 | reference: ld      hl,#4e15	; load HL with number of lives on the screen
     DB $34 ; $2B48 | reference: inc     (hl)		; inc lives displayed
     DB $46 ; $2B49 | reference: ld      b,(hl)		; load B with number of lives on the screen.  This is used for a loop counter at instruction #2B5F
-    DB $21,$1A,$40 ; $2B4A | reference: ld      hl,#401a	; load HL with start screen location for extra lives
+    DB $21,$1C,$40 ; $2B4A | reference: ld      hl,#401c	; five life icons at upright x0..79; stats begin at x80.
     DB $0E,$05 ; $2B4D | reference: ld      c,#05		; C := #05.  This counter is used to determine how many blanks to draw
     DB $78 ; $2B4F | reference: ld      a,b		; load A with B which has number of lives on the screen
     DB $A7 ; $2B50 | reference: and     a		; == #00 ?
@@ -1349,7 +1417,7 @@ MISSY_BOW_TILE:
     DB $FE,$01 ; $2B6D | reference: cp      #01		; == 1 ?  Are we in demo mode?
     DB $C8 ; $2B6F | reference: ret     z		; If yes, return
     DB $CD,$CD,$2B ; $2B70 | reference: call    #2bcd		; colors the bottom two rows of 10 the color 9 (yellow)
-    DB $12 ; $2B73 | reference: 44				; #4412 is starting location for above subroutine
+    DB $14 ; $2B73 | reference: 44				; #4414 is start of shifted five-life color rectangle
     DB $44 ; $2B74
     DB $09 ; $2B75 | reference: 0A 02				; data used in above subroutine call.  9 is the color, #0A is the length, #02 is the number of rows
     DB $0A,$02 ; $2B76
@@ -1443,8 +1511,8 @@ MISSY_BOW_TILE:
     DB $FE,$08,$D2,$2E,$2C ; $2BF4
     DB $11,$08,$3B ; $2BF9 | reference: LD	DE,#3B08 	; Yes, load DE with address of cherry in fruit table
     DB $47 ; $2BFC | reference: LD	B,A 		; For B = 1 to level number
-    DB $0E,$07 ; $2BFD | reference: LD	C,#07 		; C is 7 = the total number of locations to draw
-    DB $21,$04,$40 ; $2BFF | reference: LD	HL,#4004 	; Load HL with the start of video memory
+    DB $0E,$06 ; $2BFD | reference: LD	C,#07 		; C is6 = total history locations; stats follow after six icons.
+    DB $21,$02,$40 ; $2BFF | reference: LD	HL,#4002 	; Load HL with the start of video memory
     DB $1A ; $2C02 | reference: LD	A,(DE) 		; Load A with value from fruit table
     CALL $80F0 ; $2C03: risk-icon quadrant mapper; ordinary icons use2B8F.
 ; | reference: CALL	#2B8F 		; Draw fruit subroutine

@@ -1304,7 +1304,21 @@ PLAYER_ANIMATION_NORMAL:
     POP AF
     RET
     ASSERT $ <= $3FFA
-    DS $3FFA-$,$00
+    DS $3FE9-$,0
+; Execute through fixed unpatched mirror BFE9-BFF9, never low3FF0 trap.
+HUD_ENERGIZER_UNITS EQU $+$8000
+    LD HL,($4DBD)
+    LD C,0
+    LD DE,45 ;720 full board1 units /16 track pixels
+HUD_ENERGIZER_COUNT:
+    OR A
+    SBC HL,DE
+    JR C,HUD_ENERGIZER_COUNT_DONE
+    INC C
+    JR HUD_ENERGIZER_COUNT
+HUD_ENERGIZER_COUNT_DONE:
+    RET
+    ASSERT $ == $3FFA
     DB $00,$30,$8D,$00,$75 ; $3FFA
     DB $73 ; $3FFF
     ASSERT $ == $4000

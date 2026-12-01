@@ -359,7 +359,7 @@ score/extra life and54/task05 popup expiry remain original.5F38/3E replace
 reviewed duplicate aliases34/36; original sack07,baby0F,blank1F remain intact.
 
 8793 JP8033 uses raw zero-based4E13, avoiding the one-based board256 wrap.
-Boards1-7 draw a prefix;81B0 starts a seven-icon window at level-6.8060 has
+Boards1-6 draw a prefix;81B0 starts a six-icon window at level-5.8060 has
 eight fixed pairs then four periodic pairs8070..77:7C/14,7D/17,7E/16,7F/09.
 2C13 CALL80B0 advances DE, wraps8078->8070 and advances HUDHL2.2C03 CALL80F0
 uses native quartet bases81EC=A0/A4/A8/78 and changes only top-left to7C..7F.
@@ -393,7 +393,7 @@ The original risk artwork incorrectly reused blankFD, which the maze stream
 emits as invisible filler (43 cells on layout1). RAM tile values were correct;
 the new bitmap made those cells visible question marks. The regression now
 checks emitted glyph usage and every wall bitmap, and93 real gameplay starts
-reject any HUD glyph outside the fixed seven-slot history rectangle. Current7C-7F corner substitutions preserve native fruit artwork without any
+reject any HUD glyph outside the fixed six-slot history rectangle. Current7C-7F corner substitutions preserve native fruit artwork without any
 wall glyph reuse.
 
 The risk-icon bitmap tests render original apple/pear/banana icons and compare
@@ -498,3 +498,43 @@ decoder2120..27 and shared2195 remain intact. Below450 nominal extra T-states
 per event; hardware timing remains unverified. Only physical6H changes in
 this interval adjustment; the earlier6E event hook stays in use. See ../../docs/GHOST_REVERSAL_WARNING.md and
 build/ghost-reversal-random-final-verification.json for tests and limits.
+
+
+## Fixed normal-speed and energizer-duration HUD meters
+
+0792's final difficulty/history call enters22FD, preserving native2BEA history.
+Mode>=2 then draws two horizontal24x8 stats at4013..4011 and4010..400E,
+x80..127,y272..279. User approved a narrower13px speed track: boosts33/50/70 use3/8/13 pixels,
+rounding quarter/~63%/full visual targets. Actual movement rules stay unchanged.
+211A INC L / LD(HL),11 overwrites only final speed glyph4011 with a five-pixel
+end cap, retaining the shared renderer color. Its trailing3px plus energizer
+leading3px create a SIX-pixel gap at x101..106. Energy retains16px.
+Actual movement rules stay unchanged. Full loaded4DBD divided by45, clamped16,
+shows native6/5/4/3/2/1/0sec as16/13/10/8/5/2/0 pixels. Native no-blue1 is
+empty. No live countdown, Blinky or fear flags affect these stats. Ghost1F
+has three-pixel trails curling upward at their left tips.24 keeps three blank
+leading columns. Tile addresses and all five life/six fruit slots stay fixed. No new RAM or
+per-frame work. Native23A3 pushes238D, which ignores AF/BC/DE/HL task returns;
+IX/IY remain untouched.
+
+The opening READY pause is mode2, before0879/070E initializes difficulty.
+Native0674's old maze-only clear leaves credit units4033 visible from2BC9.
+0676 now selects full-screen clear23F3; native score18/history1B/lives1A tasks
+redraw all fixed HUD. Task1B vector23DE->22FD draws board1 speed3/13 and full
+energy16/16 during mode2, without stale4DBD or gameplay writes. Real one/two-
+player coin/start checks require both meters from first READY through active
+play, with lower stats row402E..4033 blank. Mode3 reads actual loaded4DBD.
+
+All five full-sized life icons/counts remain401C/colors4414 at x0..79. Six
+history slots move4004->4002 to x128..223; oldest stage n-5, original risk
+art/colors and wrap stay unchanged. Helpers use only audited padding/legacy
+bodies, including1680 energy parameters and BFE9 high mirror, avoiding low
+3FF0 trap. Glyph15 is an unused alias of14; new endcap11 is an unused alias of native dot10.
+Native2463 writes10; before allocating11,10000 attract frames and93 real board
+transitions/all intermissions wrote it zero times (hud-endcap-allocation-audit.json).
+1F/24/2F/77/8F were audited blanks. Graphics source now emits112 bytes in CI
+with blank/alias guards, retaining live10/14 exactly.
+LiveB3/14, all wall/filler glyphs, sprites and PROMs remain unchanged. Full5E
+is assembled/merged with blank/alias guards. See ../../docs/HUD_METERS.md and
+build/hud-meters-final-verification.json for current tests, physical6E/6F/6H/
+6J/U5/5E outputs and outstanding physical hardware/timing review.

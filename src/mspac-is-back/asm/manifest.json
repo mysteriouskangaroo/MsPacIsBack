@@ -139,5 +139,19 @@
     "source": "graphics/ghost-blink.asm",
     "offset": 3648,
     "size": 128
+  },
+  "hud_meter_graphics": {
+    "source": "graphics/hud-meters.asm",
+    "offset": 0,
+    "size": 112,
+    "glyphs": [
+      21,
+      31,
+      36,
+      47,
+      119,
+      143,
+      17
+    ]
   }
 }

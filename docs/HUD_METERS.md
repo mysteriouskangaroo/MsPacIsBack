@@ -1,0 +1,179 @@
+# Board-stat meters
+
+Two compact24x8 meters sit SIDE BY SIDE between the lives and six fruit
+history icons in the fixed bottom HUD. A red ghost has three-pixel white speed
+trails that curl upward at their left tips; a plain white energizer replaces the crowded clock artwork.
+Speed has a13-pixel bar; energizer retains16 pixels. Speed fills red, duration
+cyan, and empty
+track has white rails with black fill. A slightly narrower energizer reserves
+three blank columns at x104..106. The speed end cap leaves x101..103 blank,
+giving the two meters a SIX-pixel horizontal gap.
+Both stay upright on rotated mazes.
+
+The speed meter shows the board's NORMAL roaming-ghost tier, excluding
+Blinky's low-dot boosts, blue ghosts, eyes and house movement. The user chose
+a display scale that starts at25% full on board1 and reaches full at the
+maximum +70% boost. Interpolate between those endpoints:
+The target fills remain approximately25%,63%,100%, rounded to3/8/13 pixels
+on the narrower track. This is a visual growth scale; the
+actual +33%, +50%, +70% ghost-speed rules are unchanged:
+
+| Boards | Boost | Filled pixels of13 | Approximate fill |
+|---|---|---|---|
+| 1 | +33% | 3 | 23% (quarter-full target, rounded) |
+| 2-13 | +50% | 8 | 62% |
+| 14 onward | +70% | 13 | 100% |
+
+Energizer duration reads loaded full4DBD, not a countdown. Native070E indexes
+record0796, selecting a word at0861 and storing it at0779. Board1's720 units
+are the reference, conventionally six seconds at two active timer updates per
+frame. Divide duration by45 and clamp to16. Native durations6/5/4/3/2/1/0
+seconds display16/13/10/8/5/2/0 pixels. Native no-blue value1 is empty.
+
+No extra RAM, gameplay writes or per-frame work is introduced. Difficulty
+setup0792 calls22FD, which retains native fruit history2BEA, then draws the
+meters for mode3. IX/IY survive; native history already clobbers AF/BC/DE/HL,
+and task return238D ignores those values.
+
+### Opening READY and the stale credit zero
+
+The original credit writer2BC9 leaves its units digit at4033. Initial new-game
+setup0674 formerly queued maze-only clear (task00 parameter1), leaving that
+fixed-HUD digit intact. Native difficulty070E runs AFTER the opening READY
+pause, so hooking only0792 cannot show stats at first READY.
+
+The initial clear now uses parameter0 at0676, taking23F3's full video clear.
+Native score18/history1B/lives1A tasks redraw their own regions. Task1B vector
+23DE now targets22FD too. That call occurs in mode2 before0879/070E initializes
+difficulty, so it draws board1's speed3/13 and full energy16/16 without reading
+stale4DBD or modifying gameplay state. Mode3 uses actual loaded4DBD thereafter.
+Real coin/start tests cover every frame from the first READY through active
+play for both one- and two-player starts, including the blank lower meter row.
+
+## Space and code ownership
+
+All five spare-life slots keep their original16x16 artwork and life counts.
+Their quartet origin/color rectangle move from401A/4412 to401C/4414, shifting
+them sixteen pixels left. The user approved reducing history to the latest
+SIX stages; its origin4004 moves right16px to4002. There is no overlap even at five lives:
+
+| Region | Upright pixels | Video addresses |
+|---|---|---|
+| Five spare lives | x0..79,y272..287 | 4014..401D,4034..403D |
+| Ghost speed | x80..100,y272..279 | 4011..4013; last3px blank |
+| Six-pixel gap | x101..106,y272..279 | padding inside11/24 |
+| Energizer duration | x104..127,y272..279 | 400E..4010 |
+| Six fruit icons | x128..223,y272..287 | 4002..400D,4022..402D |
+
+Colors use the same offsets plus0400. The maze's bottom outline at y271 and
+the score remain unchanged. U5 history selector8033 draws at most6, using
+oldest overall stage n-5, and periodic pairs8070..77 still cycle correctly.
+B=6/C=6 preserve all native bounded drawing and blank clears. Extra-life and
+player-switch paths use the same shifted life writer; no life-rule changes.
+
+Space is tight, so helpers use only padding inside already audited inactive
+Pac-Man bodies and the existing unpatched6J mirror:
+
+| Address | Purpose |
+|---|---|
+| 0676 / 23DE | Whole initial screen clear / initial history-task hook |
+| 0792 | Difficulty-complete hook to22FD |
+| 22FD..230A | Original history call and mode>=2 gate |
+| 166D..1686 | Select tier fill3/8/13; energy target at1680 |
+| 2110..211F | Ghost meter parameters |
+| 2128..212F | Eight-entry glyph lookup |
+| 216B..2194 | Shared bounded two-cell bar renderer |
+| 21CA..21CF | Energizer icon/palette parameters |
+| 21F7..21FE | Draw one video/color cell |
+| 228A..2296 | Energizer meter setup |
+| BFE9..BFF9 | Count45-unit chunks of full duration |
+
+Enabled2108->3435 bypasses the first legacy cutscene body; the earlier
+reversal helper2130..216A is retained. The216B meter body returns separately
+and never falls into2195. Preserve the2120..2127 decoder trap, shared2195
+finish,1687 player data,2297 overlay entry and startup230B. The duration helper
+executes through HIGH BFE9..BFF9 (source6J3FE9..3FF9), avoiding the LOW
+3FF0..3FF7 decoder trap. Tests tap all seven decoder-trap ranges.
+The setup loops are bounded by native durations up to960 units (at most21
+subtractions) and two bar cells per meter. There is no I/O or interrupt change.
+Physical wait states and frame timing remain unverified.
+
+## Graphics evidence
+
+Assemble112 bytes from graphics/hud-meters.asm even in ROM-free CI, then emit a
+full4096-byte physical5E after local merging. Existing palettes01(red),
+05(cyan) and19(white/black) need no PROM changes. MAME's first bitplane is the
+HIGH pen bit; source rows and test fixture document every pixel.
+
+Slots1F/24/2F/77/8F were blank.15 was a pixel-identical alias of native
+energizer14; native energizer writers/saves use14 and flashing changes colors,
+not glyphs. A source trace found no immediate tile15 selector. An extended
+10000-frame attract audit plus93 real board starts/all five intermissions
+observed zero writes of the initial six allocated codes. B3 was considered and REJECTED:
+its blank attract-corner write at966F is live. B3, live14, blank6E/6F, every
+C0-FF maze/filler glyph, all sprites and all PROMs remain intact. Build guards
+reject nonblank allocations and require15 still equal native14 before patching.
+
+## Verification and physical outputs
+
+Run tools/test_hud_meters.py and --installed against the exact complete built
+and installed archives plus eight recorded overrides.526 cases cover all256
+boards/both players,0-5 lives, actual difficulty loading, tiny/zero/over-max
+durations, attract/service gates and initial mode2 handling, gameplay RAM/index registers/stack and decoder
+traps.24 screenshots compare every meter pixel against source artwork and
+actual native RGB colors.11 title/character-introduction rasters match the
+previous SOURCE-BUILT variation exactly.10000 attract frames must never write
+a newly allocated glyph; subsequent demo actor trajectories can differ with
+the original refresh-register-based randomness.
+
+Real one/two-player coin/start checks additionally require both meters on the
+first READY frame and every frame until play, with no stale4033 credit digit.
+The93 real board-start-color tests additionally require both icons at every
+start and reject these glyphs outside the meter rectangle. Existing bonus
+checks now validate all256 SIX-icon history windows and exact native fruit
+colors/artwork; border tests cover all four mazes/both orientations/five
+palettes without changing a maze pixel. Intermission, rotation, native death,
+reversal/warning and ghost-speed regressions remain required. Native death
+raster comparisons exclude the intentionally changed bottom16px HUD, while
+all220 death state/bitmap frames and224x272 playfield rasters remain exact.
+
+This feature changes full physical CPU6E/6F/6H/6J, scrambled U5, and graphics5E.
+U6/U7, graphics5F and every PROM stay identical to the previous build. Other
+previously modified chips are still required for the complete variation.
+Intermediate96-byte strips and flat decoded CPU views are NOT programmer
+images. Reports live in build/hud-meters[-installed]-report.json and
+build/hud-meters-final-verification.json. These are seeded MAME/source-build
+checks; interactive play, board revision, chip types/pinouts, programmer
+settings and real hardware timing remain unverified before installation.
+
+### Curled trails and six-pixel separation
+
+The user approved shortening the progress bar. Speed now uses13px instead of
+16px, preserving its quarter/~63%/full target fills as3/8/13 pixels after
+rounding. Energizer remains16px, including its full720-unit reference and
+native duration lengths. All life/fruit slots keep their exact artwork,
+colors, addresses and counts.
+
+After the shared renderer returns HL4010, new211A INC L / LD(HL),11 writes
+only final speed glyph4011. Its palette was already selected from remaining
+speed fill: empty for boards1-13, red when full from board14. New glyph11 has
+five columns of rails/fill and three black trailing columns. Combined with
+energizer24's three black leading columns, x101..106 is a SIX-pixel gap.
+This fills existing2110..211F padding exactly and never enters2120's decoder
+trap. No additional RAM, per-frame code or hardware I/O is introduced.
+
+11 is a pixel-identical duplicate of live dot10 in the supplied graphics.
+Native2463 writes10, not11. Before allocation, the previous SOURCE-BUILT
+variation ran10000 attract frames and93 real board transitions, including
+all five intermissions, with zero video writes of11. Evidence is retained in
+build/hud-endcap-allocation-audit.json and its audit.lua. The local merge now
+requires11==10 as well as15==14 and five blank glyphs. CI assembles112 bytes
+from source without reading ROM inputs. All native10/14 pixels remain exact.
+
+Ghost1F's two white trails bend upward at their left tips.77 now fills three
+columns for the quarter-speed stage; energy uses only2/5/full8 partials and
+is unaffected. Seven total glyphs15/1F/24/2F/77/8F/11 are owned exclusively
+by the fixed HUD. Real93-board tests and10000 attract frames guard ownership.
+The focused raster test independently requires all six gap columns black
+on every sampled board, alongside exact emitted art and both real opening
+READY paths. Only physical6F,6H and5E change relative to the previous HUD.

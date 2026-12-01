@@ -688,8 +688,26 @@ GHOST_BLINK_DONE:
     POP BC
     POP AF
     RET
+    ASSERT $ <= $166D
+    DS $166D-$,0
+; Board setup only, entered by22FD after native history. Native task070E's
+; final history call already clobbers AF/BC/DE/HL; IX/IY stay untouched.
+HUD_SPEED_SELECT:
+    LD C,3 ; quarter-full13px speed bar, rounded; actual boost stays33%
+    LD A,($4E13)
+    OR A
+    JR Z,HUD_SPEED_READY
+    LD C,8 ; preserve roughly63% fill on the narrower13px bar
+    CP $0D
+    JR C,HUD_SPEED_READY
+    LD C,13 ; full13px bar at70% boost; Blinky does not change this stat
+HUD_SPEED_READY:
+    JP $2110
+HUD_ENERGY_DRAW:
+    LD HL,$4010 ; second horizontal meter, upright(104,272)
+    JP $21CA
     ASSERT $ <= $1687
-    DS $1687-$,$00
+    DS $1687-$,0
     DB $DD,$36,$0D,$1E ; $1687 | reference: ld      (ix+#0d),#1e
     DB $C9 ; $168B | reference: ret
     DB $3A,$09,$4D ; $168C

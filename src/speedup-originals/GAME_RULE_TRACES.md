@@ -183,3 +183,34 @@ sets phase1 after either request, rather than advancing through the later
 unused Pac-Man thresholds. A variation can choose only the second loaded RAM
 threshold without changing the scheduler or the initial random/chase AI phase.
 Keep this canonical assembly and native tables unchanged.
+
+
+## Difficulty and fixed-bottom HUD ownership
+
+070E selects difficulty record0796+6*index. Byte4 selects word0861+2*n;
+0779 stores the full frightened duration4DBD. Normal board1 is720 units,
+conventionally6sec at two active timer updates per game frame. Late no-blue
+boards store1, not literal0.0792 calls native history2BEA after all fields
+load. Foreground23A3 pushes238D before RST20 task dispatch;238D loads the next
+task without consuming final AF/BC/DE/HL. IX/IY survive the history writer.
+
+Native life writer2B4A uses quartet origin401A and up to five original16x16
+icons.2B6A colors two10-cell rows from4412 and reuses the writer;2B41 handles
+extra-life counts4E14/4E15 before entering it. Native seven-fruit writer2BFD
+usesC7 and starts4004, then advancesHL by2; its quartet order is top-right,
+top-left,bottom-right,bottom-left. Native video layout maps lives to x16..95
+and seven fruit icons to x96..207 at y272..287. Geometry and colors must move
+together in a variation. Instruction evidence is reproduced by the existing
+AnnotateMsPacManGhostMovement.java script; canonical assembly stays native.
+
+Native new-game display setup0674 queues task00 parameter1, taking2400's
+maze-only clear; it preserves fixed-bottom credit units4033 from2BC9. The
+same setup queues walls/pellets/PLAYER1/READY, score task18, history1B and
+lives1A, setting4E13=0 before foreground tasks execute. Task1B vector23DE
+normally targets2BEA. The opening pause remains mode2;0879/070E initializes
+real difficulty afterward in mode3. Therefore a stat drawn only from070E
+cannot appear on first READY, and reading4DBD in initial mode2 can use stale
+attract data. A variation can use full clear task00 parameter0 (23F3) plus
+the initial history task to remove the digit and draw board1 defaults, while
+native score/history/lives redraw themselves. Canonical assembly remains
+unchanged; comments are reproducible through the Ghidra annotation script.

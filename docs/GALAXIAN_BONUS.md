@@ -15,7 +15,7 @@ its value then stays fixed until collected or expired.
 
 The first question-mark board is board9 (apple), then board10 pear, board11
 banana, board12 Galaxian, board13 apple, and so on. The HUD scrolls the last
-seven board stages. Four distinct question-mark/fruit icons show the stage's
+six board stages. Four distinct question-mark/fruit icons show the stage's
 maximum, regardless of which fruit was earned. Lives remain at the bottom,
 and the HUD stays upright when the maze rotates.
 
@@ -43,7 +43,7 @@ matching banana5000's15x14 diagonal.5F38/3E replace verified duplicate aliases
 34/36, preserving original sack07,baby0F,blank1F and every other sprite.
 
 8793 jumps8033, using zero-based4E13 directly, including board256. Boards1-7
-draw a prefix;81B0 starts a seven-icon window at level-6. Table8060 has eight
+draw a prefix;81B0 starts a six-icon window at level-5. Table8060 has eight
 fixed pairs and four periodic pairs8070..77.2C13 CALL80B0 wraps DE8078->8070
 and advances HUD HL by2.2C03 CALL80F0 maps risk codes7C..7F to the native quartet basesA0/A4/A8/78
 through table81EC. It draws the original quartet, then replaces only top-left
@@ -96,7 +96,7 @@ do not simulate full maze play or validate physical-board timing/audio playback.
 Existing intermission, rotation/READY, maze, inverted ghost-speed and
 board-start color tests cover related regressions. Maze tests check emitted
 glyphs against HUD allocations and compare all wall/filler graphics, including
-blankFD. All93 real board starts check HUD glyphs stay in the seven history
+blankFD. All93 real board starts check HUD glyphs stay in the six history
 slots. This catches visible corruption even when tile RAM itself is correct. ROM-free tests validate
 blank/duplicate guards, source paths and real -SkipPackaging builds.
 
@@ -120,3 +120,7 @@ This visual update changes6H,U5,5E and4A relative to the shared-glyph version.
 The full programmer image assets/82s126.4a (256 bytes) must include BOTH02 and13
 changes; the four-byte risk-palette.bin is only an intermediate strip. Existing
 chip/programmer/board and timing limitations still apply.
+
+The board-stat HUD update uses the user-approved six-icon history and moves
+all five life slots left. See [HUD_METERS.md](HUD_METERS.md) for layout and
+verification; fruit art, colors, risk rules and awards are unchanged.

@@ -116,6 +116,29 @@ class SourceValidationTests(unittest.TestCase):
             self.assertEqual(grid[12][15],pen)
             self.assertEqual(sum(v!=0 for row in grid for v in row),1)
 
+    def test_hud_meter_graphics_guard_live_energizer_and_blank_slots(self):
+        data=bytes(range(112));original=bytearray(4096)
+        original[0x140:0x150]=bytes(range(16));original[0x150:0x160]=bytes(range(16))
+        result=project.apply_hud_meter_graphics(bytes(original),data)
+        self.assertEqual(result[0x140:0x150],bytes(range(16)))
+        allowed={i for g in project.HUD_METER_GLYPHS for i in range(g*16,g*16+16)}
+        self.assertTrue(all(a==b for i,(a,b) in enumerate(zip(original,result)) if i not in allowed))
+        original[0x240]=1
+        with self.assertRaises(ValueError):project.apply_hud_meter_graphics(bytes(original),data)
+        original[0x240]=0;original[0x110]=1
+        with self.assertRaises(ValueError):project.apply_hud_meter_graphics(bytes(original),data)
+        original[0x110]=0;original[0x150]=99
+        with self.assertRaises(ValueError):project.apply_hud_meter_graphics(bytes(original),data)
+
+    def test_hud_meter_graphics_paths_and_allocations_are_pinned(self):
+        for source in ('../../roms/5e','/tmp/graphics.asm'):
+            manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+            manifest['hud_meter_graphics']['source']=source
+            with self.assertRaises(ValueError):project.check_layout(manifest)
+        manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+        manifest['hud_meter_graphics']['glyphs'][-1]=0xfd
+        with self.assertRaises(ValueError):project.check_layout(manifest)
+
     def test_ghost_blink_cannot_overlap_other_sprite_or_escape_source_tree(self):
         for source in ('../../roms/5f','graphics/blink.bin'):
             manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())

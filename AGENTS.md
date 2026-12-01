@@ -224,14 +224,14 @@ that whole set except the six earlier rotated copiesC2-C7. Emit full4096-byte
 5E/5F outputs; run emitted-glyph and wall-bitmap regressions.
 Primary7F and sound PROMs stay unchanged;4A includes palette02 and13 patches.
 
-History uses the last seven board-stage icons, showing maximum bonus via four
+History uses the last six board-stage icons, showing maximum bonus via four
 question-mark/fruit icons, independent of actual earned fruit.8033 uses raw
 zero-based4E13, including board256.8060 has eight fixed pairs then four
 periodic pairs8070..77;2C13 CALL80B0 wraps DE8078->8070 and advances HL by2.
 2C03 CALL80F0 draws native A0/A4/A8/78 then substitutes only top-left7C..7F.
 2C0C CALL8108 paints native colors;8077 alone selects palette13 for the risk
 Galaxian corner. Preserve HL/BC/DE; the corner dispatcher may clobber A/flags.
-Never draw an eighth icon into lives. HUD2B8F order is top-right,top-left,
+Never draw a seventh history icon into the meter area. HUD2B8F order is top-right,top-left,
 bottom-right,bottom-left. Keep HUD fixed/upright during maze rotation.
 
 Helper8030/8170 maps score-index to popup without changing queued award.
@@ -251,8 +251,8 @@ not complete gameplay or board timing validation. See docs/GALAXIAN_BONUS.md.
 
 Regression requirement for HUD art: test actual full-board glyph usage and
 unchanged wall/filler bitmaps; isolated icons or unchanged tile RAM are not
-sufficient. Real board-start tests must reject HUD glyphs outside4004-4011/
-4024-4031 on all93 starts, including rotations and intermission handoffs.
+sufficient. Real board-start tests must reject HUD glyphs outside4002-400D/
+4022-402D on all93 starts, including rotations and intermission handoffs.
 
 Risk-icon visual requirement: normal fruit artwork must match pixel-for-pixel
 at native size and RGB colors. Only the six white pixels of a3x5? may be added,
@@ -323,3 +323,49 @@ this interval adjustment; the earlier6E event hook stays in use. Run tools/test_
 on each of two lives on boards14/30 and actual board-completion handoffs.
 Also run existing eye/intermission/bonus/rotation/maze/color/speed regressions.
 See docs/GHOST_REVERSAL_WARNING.md for exact semantics and hardware limits.
+
+
+## Fixed board-stat meters
+
+The user chose normal board ghost speed (exclude Blinky boosts/blue/eyes) and
+approved SIX fruit-history icons to make room. Preserve all five full-sized
+life icons/counts; shift origin401A->401C and colors4412->4414, x0..79.
+History origin4004->4002, latest6 with n-5/B6/C6, x128..223. Meters sit SIDE
+BY SIDE at4013..4011 (speed,x80..103) and4010..400E (energy,x104..127),
+y272..279. Lower cells402E..4033 stay blank. HUD stays upright when rotated.
+User approved narrower bars for spacing. Speed now has a13px track and
+3/8/13 filled pixels for boosts33/50/70, rounding the quarter/~63%/full visual
+tiers. This is presentation only; actual movement rules stay unchanged.
+After shared drawing,211A INC L / LD(HL),11 replaces final speed cell4011
+with a five-column end cap, preserving its red/empty palette. Last three
+columns x101..103 plus energizer padding x104..106 form SIX black gap columns.
+Energy keeps its16px bar. Keep all five life and six fruit slots. Ghost1F
+speed trails curl upward at their left tips. Energy reads full4DBD,
+not countdown: floor(duration/45) clamped16; native6/5/4/3/2/1/0sec shows
+16/13/10/8/5/2/0px, no-blue value1 is empty. Ghost1F has three-pixel speed
+trails, palette01; plain white energizer24 uses05, empty white rails use19.
+0792->22FD retains history then mode>=2 draws stats. Initial READY is mode2
+BEFORE070E initializes difficulty. Task1B vector23DE->22FD draws initial
+board1 speed3/13 and energy16/16 without stale4DBD.0676 changes initial task00
+parameter1->0: full-screen clear23F3 removes credit units4033, then native
+score/history/life tasks redraw. Real one/two-player coin/start tests must
+require both meters from FIRST READY frame continuously until active play.
+No new RAM, gameplay writes or frame work. Helpers use prior padding166D,
+1680,2110,2128,216B,21CA,21F7,228A and mirroredBFE9. Preserve live1687/2195/
+2297/230B,2120 trap and2130 reversal code. Execute BFE9 HIGH mirror, never
+low3FF0 trap.
+Source graphics/hud-meters.asm emits112 bytes in CI; local build merges into
+full5E at15/1F/24/2F/77/8F/11. Guard duplicate15==native14 and duplicate11==
+native10 plus five blank slots.11 is an audited unused dot alias: native2463
+writes10;10000 attract frames and93 real transitions/all intermissions wrote
+11 zero times before allocation (build/hud-endcap-allocation-audit.json). Native energizers use14/color flashing; never alter live blankB3,
+6E/6F, wall/fillerC0-FF or sprites. Extended attract+93-board audit found zero
+allocated glyph writes before this patch. Keep meter glyphs strictly inside
+stats and risk icons strictly inside six history slots on real board starts.
+Run tools/test_hud_meters.py and --installed plus existing intermission,
+bonus, rotation, maze, board-start-color, border, death/eye/reversal and speed
+regressions. Native death bitmap/state comparisons remain exact; raster
+comparison excludes only the requested bottom16px HUD and checks224x272.
+Changed physical chips6E/6F/6H/6J/U5/5E. No PROM/U6/U7/5F change. Full capacities,
+startup sums and daughterboard scrambling remain required. See docs/HUD_METERS.md
+for exact helper ownership, baseline evidence and physical hardware limits.

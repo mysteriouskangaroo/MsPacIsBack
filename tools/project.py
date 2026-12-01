@@ -162,6 +162,20 @@ def apply_character_patch(original, data, offset):
     return original[:offset]+data+original[offset+len(data):]
 
 
+HUD_METER_GLYPHS=(0x15,0x1f,0x24,0x2f,0x77,0x8f,0x11)
+
+def apply_hud_meter_graphics(original,data):
+    """Five audited blanks plus duplicate energizer15 and duplicate dot11; live10/14 retained."""
+    if len(original)!=4096 or len(data)!=112:raise ValueError('HUD meters require full4096-byte5E and seven16-byte glyphs')
+    if original[0x150:0x160]!=original[0x140:0x150]:raise ValueError('HUD meter15 must be an exact duplicate of native energizer14')
+    if original[0x110:0x120]!=original[0x100:0x110]:raise ValueError('HUD endcap11 must be an exact duplicate of native dot10')
+    result=bytearray(original)
+    for i,code in enumerate(HUD_METER_GLYPHS):
+        if code not in (0x15,0x11) and any(original[16*code:16*(code+1)]):raise ValueError('HUD meter glyph must be blank before allocation')
+        result[16*code:16*(code+1)]=data[16*i:16*(i+1)]
+    return bytes(result)
+
+
 def apply_palette_patch(original, data):
     """Assign only the four blank palette02 entries in physical 256x4 PROM4A."""
     if len(original)!=256 or data!=bytes((0,5,7,9)):
@@ -311,15 +325,18 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
-            if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
+            if path.anchor or '..' in path.parts or path.suffix.lower()!='.asm':
                 raise ValueError('Character source must be assembly inside the assembly directory')
     if manifest.get('ghost_blink_graphics'):
         settings=manifest['ghost_blink_graphics']
         if (settings['offset'],settings['size'])!=(0xe40,128):
             raise ValueError('Ghost blink must use only reviewed5F aliases39/3A')
+    if manifest.get('hud_meter_graphics'):
+        settings=manifest['hud_meter_graphics']
+        if (settings['offset'],settings['size'])!=(0,112) or settings['glyphs']!=list(HUD_METER_GLYPHS):raise ValueError('HUD meters must use exactly the seven audited5E glyphs')
     bonus_settings=manifest.get('bonus_graphics',[])
     if bonus_settings:
         bonus_found={(entry['chip'],entry['offset']) for entry in bonus_settings}
@@ -723,6 +740,17 @@ def build(args):
             if assembled.returncode:raise ValueError('Ghost blink assembly failed: '+assembled.stdout+assembled.stderr)
             blink_patch=target.read_bytes()
             if len(blink_patch)!=128:raise ValueError('Ghost blink sprite strip must be128 bytes')
+        hud_patch=None
+        hud_settings=manifest.get('hud_meter_graphics')
+        if hud_settings:
+            source=asm/hud_settings['source'];check_source_layout(source,0)
+            target=output/'assets/hud-meters.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"hud-meters.lst"}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/'hud-meters.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('HUD meter assembly failed: '+assembled.stdout+assembled.stderr)
+            hud_patch=target.read_bytes()
+            if len(hud_patch)!=112:raise ValueError('HUD meter source must emit seven16-byte glyphs')
         bonus_patches=[]
         for settings in manifest.get('bonus_graphics',[]):
             source=asm/settings['source'];check_source_layout(source,settings['offset'])
@@ -745,6 +773,12 @@ def build(args):
             if enabled[0x2195:0x219e]!=bytes.fromhex('f745000021044e34c9'):
                 raise ValueError('Random reversal helper overlaps shared intermission finish2195')
             checks.append('Recurring reversal: sample physical Z80 R after each timed event on board14+;300..720-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new RAM;2120 trap/2195 finish retained')
+        if hud_patch is not None:
+            if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
+                raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
+            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e06') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or enabled[0x0676]!=0:
+                raise ValueError('HUD meters must keep five lives at left and six fruit icons at right')
+            checks.append('HUD meters: native board-speed tier and loaded4DBD duration; side-by-side80..127x272..279; 13px speed display3/8/13; quarter-full start;6px meter gap;70% boost full; initial READY task; five lives/six fruit; no new RAM or per-frame code; source-built seven5E glyphs with blank/alias guards; duration helper executes BFE9 mirror, never3FF0 trap')
         if blink_patch is not None:
             if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
                 raise ValueError('Ghost blink publication hook missing')
@@ -822,6 +856,8 @@ def build(args):
             for settings,data in bonus_patches:
                 assets[settings['chip']]=apply_bonus_graphic(assets[settings['chip']],data,settings)
             (output/'assets').mkdir(exist_ok=True)
+            if hud_patch is not None:
+                assets['5e']=apply_hud_meter_graphics(assets['5e'],hud_patch)
             if blink_patch is not None:
                 assets['5f']=apply_ghost_blink_graphics(assets['5f'],blink_patch)
             for asset_name,data in assets.items():

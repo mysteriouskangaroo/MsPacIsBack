@@ -724,7 +724,7 @@ RESET:
     DB $C9 ; $0673 | reference: ret     		; return (to #0195)
     DB $EF ; $0674 | reference: rst     #28		; set task #00, parameter #01 - clears the maze
     DB $00 ; $0675 | reference: 01
-    DB $01 ; $0676
+    DB $00 ; $0676: clear whole new-game screen, including old CREDIT0; scores/HUD redraw below.
     DB $EF ; $0677 | reference: rst     #28		; set task #01, parameter #01 - colors the maze
     DB $01 ; $0678 | reference: 01
     DB $01 ; $0679
@@ -846,7 +846,7 @@ RESET:
     DB $FD,$6E,$00 ; $0789 | reference: ld      l,(iy+#00)
     DB $FD,$66,$01 ; $078C | reference: ld      h,(iy+#01)	; load HL with data from table
     DB $22,$95,$4D ; $078F | reference: ld      (#4d95),hl	; store
-    DB $CD,$EA,$2B ; $0792 | reference: call    #2bea		; draw fruit at bottom of screen
+    CALL $22FD ; $0792: native rolling history, then board-stat meters; difficulty is loaded.
     DB $C9 ; $0795 | reference: ret			; return (to # 238D ?)
     DB $03 ; $0796 | reference: 01 01 00 02 00
     DB $01,$01,$00,$02,$00 ; $0797

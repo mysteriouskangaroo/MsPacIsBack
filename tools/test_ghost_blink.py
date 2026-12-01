@@ -97,11 +97,13 @@ def main():
     death_rasters=0
     for c in native['samples']:
         if c['elapsed']<91:continue # before this, ghosts have not all cleared.
-        assert png(native_dir/'snap'/c['name'])==png(modified_dir/'snap'/c['name']),c
+        nw,nh,nrows=png(native_dir/'snap'/c['name']);mw,mh,mrows=png(modified_dir/'snap'/c['name'])
+        assert (nw,nh)==(mw,mh)==(224,288) and nrows[:272]==mrows[:272],c # fixed HUD intentionally differs
         death_rasters+=1
     assert death_rasters==11,death_rasters
     r['native_death_frames_compared']=stop
     r['native_death_rasters_compared']=death_rasters
+    r['native_death_raster_region']='Full224x272 playfield/scores; user-requested bottom HUD tested separately by test_hud_meters.py'
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
         limits='RAM-seeded execution of packaged original scheduler/renderer, warning windows and exclusions; not full gameplay or physical timing.')
     (out/('ghost-blink-installed-report.json' if args.installed else 'ghost-blink-report.json')).write_text(json.dumps(r,indent=2)+'\n')
