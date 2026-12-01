@@ -85,6 +85,28 @@ class SourceValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'exactly'):
             project.encode_u6(decoded[:-1])
 
+    def test_u5_source_encoding_round_trips_all_bytes(self):
+        decoded=bytes(((i*73)^(i>>3)^(i>>7))&255 for i in range(0x800))
+        chips={name:bytes(size) for name,_,size in project.CHIPS}
+        chips['u5']=project.encode_u5(decoded)
+        self.assertEqual(project.decode(chips)[1][0x8000:0x8800],decoded)
+        self.assertNotEqual(chips['u5'],decoded)
+        with self.assertRaisesRegex(ValueError,'exactly'):
+            project.encode_u5(decoded[:-1])
+
+    def test_rotation_graphics_preserve_hud_and_rotate_an_asymmetric_pixel(self):
+        graphics=bytearray(4096)
+        graphics[0x100]=0xa5 # HUD glyph, outside the wall range.
+        for source in project.ROTATED_WALL_SPARES:
+            graphics[source*16]=0x80
+        patched=project.rotated_wall_graphics(graphics)
+        self.assertEqual(patched[0x100],0xa5)
+        for target in project.ROTATED_WALL_SPARES.values():
+            self.assertEqual(patched[target*16:target*16+16],bytes(15)+bytes([0x10]))
+        self.assertEqual(graphics[0xc20:0xc80],bytes(0x60))
+        with self.assertRaisesRegex(ValueError,'exactly'):
+            project.rotated_wall_graphics(bytes(4095))
+
     def test_source_encoding_is_restricted_to_reviewed_u6(self):
         manifest=self.manifest()
         manifest['chips'][0]['source_encoding']='u6-decoded'
@@ -171,9 +193,10 @@ class SourceValidationTests(unittest.TestCase):
                 project.build(SimpleNamespace(tree='mspac-is-back',assembler=None,skip_packaging=True))
             output=root/'src/mspac-is-back/build'
             result=json.loads((output/'verification.json').read_text())
-            checks=json.loads((output/'pacman.6f.checksum.json').read_text())
-            self.assertEqual(checks['passes'],2)
-            self.assertEqual((checks['even_sum'],checks['odd_sum']),(0,0))
+            for chip in ('pacman.6e','pacman.6f','pacman.6h'):
+                checks=json.loads((output/(chip+'.checksum.json')).read_text())
+                self.assertEqual(checks['passes'],2)
+                self.assertEqual((checks['even_sum'],checks['odd_sum']),(0,0))
             self.assertEqual(result['driver'],'mspacmnf')
             self.assertFalse(result['packaged'])
             self.assertFalse((output/'roms/mspacmnf.zip').exists())
@@ -239,21 +262,27 @@ class SourceValidationTests(unittest.TestCase):
             (target/'mspacman.7z').write_bytes(b'old archive')
             installed_u6=target/'mspacmnf/u6'
             installed_u6.write_bytes(b'old U6')
+            installed_u5=target/'mspacmnf/u5'
+            installed_u5.write_bytes(b'old U5')
             output=root/'out'
             archive=output/'merged-roms/mspacman.7z'
             override=archive.parent/'mspacmnf/u6'
             override.parent.mkdir(parents=True)
             archive.write_bytes(b'new archive')
             override.write_bytes(bytes([0xa5])*4096)
-            copyfile=shutil.copyfile
+            override5=override.with_name('u5')
+            override5.write_bytes(bytes([0x5a])*2048)
+            replace=project.os.replace
             def fail_archive(source,destination):
-                if Path(source)==archive:
-                    raise OSError('simulated archive-copy failure')
-                return copyfile(source,destination)
-            with patch.object(project,'ROOT',root), patch.object(project.shutil,'copyfile',side_effect=fail_archive):
+                if Path(destination)==target/'mspacman.7z':
+                    raise OSError('simulated archive-replacement failure')
+                return replace(source,destination)
+            with patch.object(project,'ROOT',root), patch.object(project.os,'replace',side_effect=fail_archive):
                 with self.assertRaisesRegex(OSError,'simulated'):
-                    project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override)
+                    project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override,[override5])
             self.assertEqual(installed_u6.read_bytes(),b'old U6')
+            self.assertEqual(installed_u5.read_bytes(),b'old U5')
+            self.assertFalse(list(target.rglob('*.deploying')))
             self.assertEqual((target/'mspacman.7z').read_bytes(),b'old archive')
 
     def test_merged_deployment_refuses_missing_original_backup(self):

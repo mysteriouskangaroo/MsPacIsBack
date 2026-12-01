@@ -9,7 +9,7 @@ import project
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--installed",action="store_true",help="Test the deployed archive and U6 in the configured MAME ROM directory")
+    parser.add_argument("--installed",action="store_true",help="Test the deployed archive and clone overrides in the configured MAME ROM directory")
     args=parser.parse_args()
     root=project.ROOT
     output=root/'src/mspac-is-back/build'
@@ -20,12 +20,12 @@ def main():
         raise ValueError('Rebuild the variation before testing its archive')
     if project.source_digest(root/'src/mspac-is-back/asm')!=verification['source_sha256']:
         raise ValueError('Source changed since build')
-    override=verification['deployment'].get('clone_override') if args.installed else verification.get('clone_override')
+    overrides=project.runtime_overrides(verification['deployment'] if args.installed else verification)
     def check_override():
-        if override:
+        for override in overrides:
             path=Path(override['path'])
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=override['sha256']:
-                raise ValueError('Required clone U6 is missing or changed')
+                raise ValueError('Required clone chip is missing or changed: '+str(path))
     check_override()
     runtime=output/'maze-cycle'
     runtime.mkdir(parents=True,exist_ok=True)
@@ -33,7 +33,7 @@ def main():
     evidence.unlink(missing_ok=True)
     command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig',
              '-rompath',str(archive.parent),'-window','-video','none','-sound','none',
-             '-nothrottle','-skip_gameinfo','-seconds_to_run','40','-autoboot_delay','0',
+             '-nothrottle','-skip_gameinfo','-seconds_to_run','120','-autoboot_delay','0',
              '-autoboot_script',str(root/'tests/maze-cycle.lua'),'-cfg_directory','cfg',
              '-nvram_directory','nvram','-state_directory','sta','-snapshot_directory','snap']
     run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=90)
@@ -44,12 +44,12 @@ def main():
         raise ValueError('Tested archive changed during execution')
     check_override()
     result=json.loads(evidence.read_text())
-    result.update(installed=args.installed,archive=str(archive),archive_sha256=digest,source_sha256=verification['source_sha256'],clone_override=override,
+    result.update(installed=args.installed,archive=str(archive),archive_sha256=digest,source_sha256=verification['source_sha256'],clone_overrides=overrides,
                   limits='RAM-call-stub execution cases; not interactive gameplay, audio or board timing validation.')
     (output/('maze-cycle-installed-report.json' if args.installed else 'maze-cycle-report.json')).write_text(json.dumps(result,indent=2)+'\n')
     if not result['passed']:
         raise ValueError('Maze checks failed: '+str(result['failures'][:8])+f' ({len(result["failures"])} failures total)')
-    print('PASS maze cycle: 256 levels x 7 tables; 61 rendered levels with partial dot/energizer restore, completion and difficulty advance; two-player exchange')
+    print('PASS maze cycle: 256 levels x 7 tables; 93 rendered levels with partial dot/energizer restore, completion and difficulty advance; two-player exchange')
     return 0
 
 

@@ -47,7 +47,10 @@ local function write16(address,value)
     mem:write_u8(address,value%256)
     mem:write_u8(address+1,math.floor(value/256)%256)
 end
+local seeded_level=tonumber(os.getenv("MSPAC_TEST_LEVEL") or "0")
 local function seed(test,first)
+    mem:write_u8(0x4e13,seeded_level)
+    mem:write_u8(0x4f00,0)
     measured=false
     mem:write_u8(0x4e00,3)
     mem:write_u8(0x4e04,3)

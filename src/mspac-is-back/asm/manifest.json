@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "target": "mspacmnf: stock opening, repeating four-of-each mazes; non-blue ghosts 150%, blue stock",
+  "target": "mspacmnf: repeating mazes, alternating playfield rotation from board 46, fixed HUD, 150% non-blue ghost speed",
   "imported_utc": "2026-12-01T01:45:25.397869+00:00",
   "status": "initial byte reconstruction; partial reference hints",
   "chips": [
@@ -32,7 +32,8 @@
       "name": "u5",
       "loader_origin": 32768,
       "size": 2048,
-      "source": "chips/u5.asm"
+      "source": "chips/u5.asm",
+      "source_encoding": "u5-decoded"
     },
     {
       "name": "u6",
@@ -59,6 +60,32 @@
         "CHECKSUM_EVEN",
         "CHECKSUM_ODD"
       ]
+    },
+    "pacman.6e": {
+      "offset": 4094,
+      "defines": [
+        "CHECKSUM_EVEN",
+        "CHECKSUM_ODD"
+      ]
+    },
+    "pacman.6h": {
+      "offset": 4094,
+      "defines": [
+        "CHECKSUM_EVEN",
+        "CHECKSUM_ODD"
+      ]
+    }
+  },
+  "playfield_rotation": {
+    "first_board": 30,
+    "cycle_length": 16,
+    "spare_wall_tiles": {
+      "ce": 194,
+      "cf": 195,
+      "f0": 196,
+      "f1": 197,
+      "fa": 198,
+      "fb": 199
     }
   }
 }

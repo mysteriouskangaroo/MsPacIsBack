@@ -132,7 +132,7 @@ level-transition and sound-clear paths remain in use (`0A7C`). The original
 current-player block exchange at `0AA6` carries `4E13` with the player's
 other state, so the geometry follows the incoming player.
 
-The variation replaces only decoded `94BD-94DE`, retaining the opening table
+The maze-selector change replaces decoded `94BD-94DE`, retaining the opening table
 and all callers. Unsigned `CP 0D / JR C` selects the opening for levels 0-12;
 otherwise `((level-13) & 0F) >> 2` selects layout index 0-3. Thus boards 14-17
 use layout 1, 18-21 layout 2, 22-25 layout 3, 26-29 layout 4, 30-33 layout 1,
@@ -143,7 +143,7 @@ not a general fix for the game's other high-level bugs or level-counter wrap.
 
 Variation U6 is commented assembly at decoded `8800-97FF`; the source build
 scrambles its address/data lines back to physical U6 and requires a complete
-decode round-trip. Other bytes match the unchanged **source-built** fast
+decode round-trip. Before the later rotation changes, other bytes matched the unchanged **source-built** fast
 reference; no original CPU files/hashes are used for that comparison. The
 reproducible Ghidra annotations are in `AnnotateMsPacManMazeCycle.java`.
 
@@ -153,3 +153,95 @@ archive alone does not override the parent's original `u6`. The approved
 build/deployment additionally supplies the identical chip as loose
 `mspacmnf/u6` next to the archive. The smoke test checks the *loaded decoded
 U6*, against the source-built view, as well as startup/coin/start.
+
+
+## Playfield-only rotation with a fixed HUD
+
+The requested first inverted cycle starts on board 30 (level 29), followed
+by sixteen normal boards, then alternating sixteen-board cycles. Entry 0F3C
+returns 0 before level 29; otherwise `1 XOR (((level-29)>>4)&1)`. It also
+requires mode `4E00=3` and original intermission indicator `4F00=0`. No new RAM
+is allocated. The current-player level exchange automatically selects the
+incoming player's orientation. Overall level and geometry selector are separate.
+
+Hardware flip latch 5003 would rotate the score and bottom icons. Instead,
+0F3F transforms the main tile addresses 4040-43BF and color addresses
+4440-47BF. The low five address bits represent 32 raster columns (upright rows).
+Row 0 is the blank margin: leave it fixed, reverse the 28 maze columns, and map
+occupied row r to 32-r for r=1..31. This preserves the original upright occupied
+bounds Y=24..271; a 32-row reversal had shifted them upward by eight pixels. HUD rows 4000-403F/43C0-43FF and their color ranges
+remain unchanged. Original score task 2AE0, lives 2B6A and fruit history 2BEA
+retain their addresses and unmodified glyphs. The six missing rotated wall
+glyphs are generated as exact 180-degree copies in unused 5e slots C2-C7;
+2FBA holds the full 64-entry wall lookup. Packaging verifies every glyph.
+
+The enabled bank overlays 2419/2448/248A from U5. Those U5 instructions now
+jump to renderer/save helpers at BE5C/BE5F/BE62 in the unoverlaid 6J mirror.
+Changing low physical 6H entry bytes alone would be masked by the daughterboard.
+The wall decoder retains its horizontal half-mirroring; each resulting write
+maps address and glyph. Dot helpers retain fixed 30*8 stream consumption and
+save logical dot bits, allowing death/2P redraws. U6 energizer draw/save/flash
+and the 2534 door-color path use the same address mapping. This includes the
+447E reference color used to choose energizer blink phase.
+
+The shared 0065 trampoline runs original logical tile conversion 202D and then
+maps the address. Player wall/dot reads and ghost wall/tunnel/AI reads therefore
+see the same geometry as the screen while retaining logical positions/routes.
+Sprite helper 1FEE combines `(4E72 AND 4E09) XOR rotation_phase`. Only the stock
+coordinate paths 141F/1490 consult that combined orientation. Finalizer BE7A
+adjusts all six actor coordinates by eight pixels to match the 31-row center,
+then resets B to cabinet-only orientation before original sprite artwork runs
+at 1501. Death/ghost-award art instead calls cabinet-only helper BE7D. Player
+facing calls at 1510/152E use BE80; four ghost frame encodings use BE83. During
+rotation, each logical direction XORs 2 before choosing its upright artwork,
+so bodies remain upright and face travel. Moving fruit retains its frame. Input port choice 1849
+stays original. Actual IN0/IN1 reads at 187D/1883/18BF/18C5 reverse only the
+low U/L/R/D nibble during inverted phases, preserving coin/start/service bits.
+
+U5 and U6 are assembled in decoded order and scrambled with validated inverse
+address/data permutations. Source-built 6E/6F/6H each retain zero even/odd
+startup sums through two-pass assembly. 6J helpers execute through BExx;
+low 3xxx remains decoded U7. Normal builds verify that actual loaded low CPU,
+U6, high 6J mirror and character graphics match the rebuilt sources/assets.
+See ../../docs/PLAYFIELD_ROTATION.md for focused tests and their limits.
+
+
+READY placement intercepts original text entry 2C5E with BE86. In rotated play,
+B low seven bits=06 selects a private string at offset 0254 instead of 0252,
+putting upright READY in the empty corridor immediately below the rotated
+house (Y=176). Both show 06 and timed clear 86 use that same address and the
+original text renderer at 2C62; other messages rejoin 2C61 with table 36A5.
+No new runtime RAM is allocated. Seeded tests confirm the six target cells are
+empty in every layout and that showing/clearing does not alter maze walls.
+
+
+## Actor colors after intermissions and rotated mouth phase
+
+Observed December 1, 2026: isolated palette/actor tasks passed, but live
+transitions could start with script colors such as 09/03/09/16/16. The write
+trace identified vblank's 9796 intermission path: while 4F00 remained nonzero,
+LDIR copied 4F50-4F5B into actor image/color shadows 4C02-4C0D (writer PC 97A9).
+The enlarged maze renderer moved task 04 (253D) and READY (95E3 -> 963C) into
+separate frames. A vblank between them overwrote the newly initialized colors.
+The unchanged source-built fast reference completed that handoff in one frame.
+
+The variation's 253D entry calls BEGIN_BOARD_SPRITES in the verified 93DC-93F8
+padding after the fixed 240-byte final dot stream. It recreates LD IX,4C00 and
+clears 4F00 only for mode 3 / state 24 next-board setup, before any actor-color
+store. A/flags at entry are disposable until 2571/2572; BC/DE/HL remain intact.
+A vblank before this helper still precedes all initialization stores; a later
+one no longer performs the script copy. Attract and actual intermission state
+20 retain their flag. No new RAM is allocated and the script colors themselves
+are left unchanged. Real-transition tests verify all 93 starts, 92 next-board
+handoffs and all three shadow/buffer/hardware color sets.
+
+Selecting the opposite-facing animation routine alone had changed mouth
+opening at the same logical coordinate. The paired stock algorithms differ:
+869C east complements the two-bit X index, while 86C5 west does not; 86B1
+south uses Y directly, while 86D9 north complements it. New U5 calls to BE89
+(X) and BE8C (Y) return the original coordinate XOR 06 only during rotation,
+then the stock AND 07/SRL arithmetic continues. This reflects the animation
+index while leaving position RAM untouched. Equal-opening direction pairs are
+37/35 (horizontal half), 2D/AD (closed), 2F/AF (wide), 34/36 (vertical half),
+31/F1 (closed) and 33/F3 (wide). Tests exhaust every direction and all 64 X/Y
+subpixel combinations; the starting half-open mouth stays half-open.

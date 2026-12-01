@@ -17,6 +17,20 @@ emu.register_frame_done(function()
         local checksum = 0
         for address=0x18800,0x197ff do checksum=(checksum*33+region:read_u8(address))%2147483647 end
         samples.loaded_u6_checksum = checksum
+        checksum=0
+        for address=0x18000,0x187ff do checksum=(checksum*33+region:read_u8(address))%2147483647 end
+        samples.loaded_u5=checksum
+        checksum=0
+        for address=0x10000,0x13fff do checksum=(checksum*33+region:read_u8(address))%2147483647 end
+        samples.loaded_base_cpu=checksum
+        checksum=0
+        for address=0x1b000,0x1bfff do checksum=(checksum*33+region:read_u8(address))%2147483647 end
+        samples.loaded_6j_mirror=checksum
+        checksum=0
+        local graphics=manager.machine.memory.regions[":gfx1"]
+        for address=0,4095 do checksum=(checksum*33+graphics:read_u8(address))%2147483647 end
+        samples.loaded_character_graphics=checksum
+
         samples.attract_pc = cpu.state["PC"].value
         samples.attract_ram = digest(0x4c00, 0x400)
         samples.attract_video = digest(0x4000, 0x400)

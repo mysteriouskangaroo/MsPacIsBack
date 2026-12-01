@@ -193,9 +193,26 @@ CHIP_U6_DECODED_START:
     DB $01,$01,$01,$03,$04,$04,$03,$03,$07,$05,$03,$03,$04,$01,$01,$01 ; $93A0
     DB $01,$03,$03,$07,$05,$03,$01,$01,$01,$04,$07,$01,$01,$01,$07,$01 ; $93B0
     DB $01,$01,$01,$01,$06,$04,$07,$0F,$06,$04,$01,$02,$01,$01,$01,$01 ; $93C0
-    DB $0F,$01,$01,$01,$02,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $93D0
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $93E0
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$EE,$64,$40,$7C,$40,$84,$43 ; $93F0
+    DB $0F,$01,$01,$01,$02,$01,$00,$00,$00,$00,$00,$00 ; $93D0
+    ASSERT $ == $93DC
+; The 240-entry final dot stream ends at 93DB; this 29-byte gap is unused.
+; Retire intermission sprite copying BEFORE the post-intermission actor reset.
+; Extra maze-render time can otherwise let vblank 9796 copy stale 4F50 colors
+; between task 04 initialization and READY's later 963C flag clear.
+BEGIN_BOARD_SPRITES:
+    LD IX,$4C00                ; replaced first instruction at 253D.
+    LD A,($4E00)
+    CP $03
+    RET NZ                     ; retain attract and cutscene initialization.
+    LD A,($4E04)
+    CP $24                     ; post-intermission board setup only.
+    RET NZ
+    XOR A
+    LD ($4F00),A               ; no more 4F50 -> 4C02 script copies this board.
+    RET
+    ASSERT $ <= $93F9
+    DS $93F9-$,$FF
+    DB $EE,$64,$40,$7C,$40,$84,$43 ; $93F9
     DB $9C,$43,$1D,$22,$40,$20,$1D,$39,$40,$3B,$1E,$94,$14,$8C,$0C,$23 ; $9400
     DB $94,$1D,$8C,$F4,$2B,$94,$2A,$74,$F4,$36,$94,$15,$74,$0C,$80,$AA ; $9410
     DB $BE,$FA,$AA,$00,$50,$FD,$55,$F5,$D5,$57,$55,$EA,$FF,$57,$D5,$5F ; $9420
@@ -240,13 +257,24 @@ MAZE_POINTER:
 OPENING_MAZE_ORDER:
     DB 0,0,1,1,1,2,2,2,2,3,3,3,3
     ASSERT $ == $94EC
-    DB $21,$1C,$95,$CD,$BD,$94,$11,$34,$4E,$69,$60,$4E,$23,$46,$23,$1A ; $94EC
-    DB $02,$13,$3E,$03,$A3,$20,$F4,$C9,$21,$1C,$95,$CD,$BD,$94,$11,$34 ; $94FC
-    DB $4E,$69,$60,$4E,$23,$46,$23,$0A,$12,$13,$3E,$03,$A3,$20,$F4,$C9 ; $950C
+    DB $21,$1C,$95,$CD,$BD,$94,$11,$34,$4E,$69,$60,$4E,$23,$46,$23 ; $94EC
+    CALL $BE65 ; map the energizer access while retaining logical table pointers.
+    DB $3E,$03,$A3,$20,$F4,$C9,$21,$1C,$95,$CD,$BD,$94,$11,$34 ; $94FE
+    DB $4E,$69,$60,$4E,$23,$46,$23 ; $950C
+    CALL $BE68 ; map the energizer access while retaining logical table pointers.
+    DB $3E,$03,$A3,$20,$F4,$C9 ; $9516
     DB $35,$8B,$20,$8E,$12,$91,$FA,$93,$C5,$D5,$21,$1C,$95,$CD,$BD,$94 ; $951C
-    DB $60,$69,$5E,$23,$56,$EB,$CB,$D4,$3A,$7E,$44,$BE,$20,$02,$3E,$00 ; $952C
-    DB $77,$EB,$23,$5E,$23,$56,$CB,$D2,$12,$23,$5E,$23,$56,$CB,$D2,$12 ; $953C
-    DB $23,$5E,$23,$56,$CB,$D2,$12,$D1,$C1,$3E,$10,$BE,$C9,$3A,$2E,$4D ; $954C
+    DB $60,$69,$5E,$23,$56 ; $952C
+    CALL $BE6B ; map the energizer access while retaining logical table pointers.
+    CALL $BE6E ; map the energizer access while retaining logical table pointers.
+    DB $BE,$20,$02,$3E,$00 ; $9537
+    DB $77,$EB,$23,$5E,$23,$56 ; $953C
+    CALL $BE71 ; map the energizer access while retaining logical table pointers.
+    DB $23,$5E,$23,$56 ; $9545
+    CALL $BE71 ; map the energizer access while retaining logical table pointers.
+    DB $23,$5E,$23,$56 ; $954C
+    CALL $BE71 ; map the energizer access while retaining logical table pointers.
+    DB $D1,$C1,$3E,$10,$BE,$C9,$3A,$2E,$4D ; $9553
     DB $18,$03,$3A,$2F,$4D,$F5,$C5,$E5,$21,$78,$95,$CD,$BD,$94,$69,$60 ; $955C
     DB $ED,$5F,$E6,$06,$D7,$5F,$23,$56,$E1,$C1,$F1,$C9,$2D,$8B,$18,$8E ; $956C
     DB $0A,$91,$02,$94,$CA,$E1,$24,$3A,$02,$4E,$A7,$28,$07,$FE,$10,$3E ; $957C
@@ -283,8 +311,10 @@ OPENING_MAZE_ORDER:
     DB $91,$70,$8A,$68,$71,$FF,$F1,$02,$F2,$03,$F3,$0A,$F4,$02,$65,$90 ; $976C
     DB $68,$70,$68,$67,$66,$65,$90,$61,$70,$61,$65,$68,$66,$90,$63,$90 ; $977C
     DB $86,$90,$85,$90,$85,$70,$86,$68,$65,$FF,$FF,$3A,$00,$4F,$FE,$00 ; $978C
-    DB $28,$0B,$11,$02,$4C,$21,$50,$4F,$01,$0C,$00,$ED,$B0,$3A,$09,$4E ; $979C
-    DB $21,$72,$4E,$A6,$28,$0C,$3A,$0A,$4C,$FE,$3F,$20,$05,$3E,$FF,$32 ; $97AC
+    DB $28,$0B,$11,$02,$4C,$21,$50,$4F,$01,$0C,$00,$ED,$B0 ; $979C
+    CALL $BE7D ; last death sprite retains upright cabinet artwork.
+    DS 4,$00
+    DB $28,$0C,$3A,$0A,$4C,$FE,$3F,$20,$05,$3E,$FF,$32 ; $97B0
     DB $0A,$4C,$21,$85,$96,$C3,$C4,$2C,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $97BC
     DB $FF,$FF,$FF,$FF,$47,$45,$4E,$45,$52,$41,$4C,$20,$43,$4F,$4D,$50 ; $97CC
     DB $55,$54,$45,$52,$20,$20,$43,$4F,$52,$50,$4F,$52,$41,$54,$49,$4F ; $97DC

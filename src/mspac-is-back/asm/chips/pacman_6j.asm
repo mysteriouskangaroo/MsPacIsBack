@@ -1054,142 +1054,256 @@ CHECKSUM_FAILURE:
     DB $47,$47,$47,$47,$47,$47,$47,$3B,$2F,$87,$2F,$80,$6E,$01,$26,$48 ; $3E34
     DB $48,$48,$48,$48,$48,$48,$26,$2F,$87,$2F,$80,$0C,$03,$50,$41,$43 ; $3E44
     DB $3B,$4D,$41,$4E,$2F,$8F,$2F,$80 ; $3E54
-    DB $00,$00,$00 ; $3E5C
-    DB $00,$00 ; $3E5F
-    DB $00,$00,$00 ; $3E61
-    DB $00,$00,$00 ; $3E64
-    DB $00 ; $3E67
-    DB $00,$00 ; $3E68
-    DB $00,$00 ; $3E6A
-    DB $00,$00 ; $3E6C
-    DB $00,$00 ; $3E6E
-    DB $00,$00 ; $3E70
-    DB $00,$00 ; $3E72
-    DB $00,$00 ; $3E74
-    DB $00,$00 ; $3E76
-    DB $00,$00 ; $3E78
-    DB $00,$00 ; $3E7A
-    DB $00,$00 ; $3E7C
-    DB $00,$00 ; $3E7E
-    DB $00,$00 ; $3E80
-    DB $00,$00 ; $3E82
-    DB $00,$00 ; $3E84
-    DB $00,$00 ; $3E86
-    DB $00,$00,$00 ; $3E88
-    DB $00 ; $3E8B
-    DB $00,$00 ; $3E8C
-    DB $00,$00 ; $3E8E
-    DB $00,$00,$00 ; $3E90
-    DB $00,$00,$00 ; $3E93
-    DB $00,$00,$00 ; $3E96
-    DB $00,$00,$00 ; $3E99
-    DB $00 ; $3E9C
-    DB $00,$00 ; $3E9D
-    DB $00,$00,$00 ; $3E9F
-    DB $00 ; $3EA2
-    DB $00 ; $3EA3
-    DB $00,$00 ; $3EA4
-    DB $00,$00 ; $3EA6
-    DB $00,$00,$00 ; $3EA8
-    DB $00 ; $3EAB
-    DB $00,$00 ; $3EAC
-    DB $00,$00,$00 ; $3EAE
-    DB $00 ; $3EB1
-    DB $00,$00 ; $3EB2
-    DB $00,$00,$00 ; $3EB4
-    DB $00 ; $3EB7
-    DB $00,$00 ; $3EB8
-    DB $00,$00,$00 ; $3EBA
-    DB $00 ; $3EBD
-    DB $00 ; $3EBE
-    DB $00,$00,$00,$00 ; $3EBF
-    DB $00 ; $3EC3
-    DB $00,$00 ; $3EC4
-    DB $00,$00,$00 ; $3EC6
-    DB $00 ; $3EC9
-    DB $00,$00,$00 ; $3ECA
-    DB $00,$00,$00 ; $3ECD
-    DB $00,$00,$00 ; $3ED0
-    DB $00 ; $3ED3
-    DB $00,$00 ; $3ED4
-    DB $00,$00,$00 ; $3ED6
-    DB $00 ; $3ED9
-    DB $00,$00 ; $3EDA
-    DB $00,$00 ; $3EDC
-    DB $00,$00,$00,$00 ; $3EDE
-    DB $00,$00 ; $3EE2
-    DB $00,$00 ; $3EE4
-    DB $00,$00 ; $3EE6
-    DB $00,$00,$00 ; $3EE8
-    DB $00,$00,$00 ; $3EEB
-    DB $00,$00 ; $3EEE
-    DB $00,$00,$00 ; $3EF0
-    DB $00,$00,$00 ; $3EF3
-    DB $00,$00 ; $3EF6
-    DB $00,$00,$00 ; $3EF8
-    DB $00,$00,$00 ; $3EFB
-    DB $00,$00 ; $3EFE
-    DB $00,$00,$00 ; $3F00
-    DB $00,$00,$00 ; $3F03
-    DB $00,$00 ; $3F06
-    DB $00,$00,$00 ; $3F08
-    DB $00,$00,$00 ; $3F0B
-    DB $00,$00 ; $3F0E
-    DB $00,$00,$00 ; $3F10
-    DB $00,$00,$00 ; $3F13
-    DB $00,$00 ; $3F16
-    DB $00 ; $3F18
-    DB $00 ; $3F19
-    DB $00 ; $3F1A
-    DB $00 ; $3F1B
-    DB $00,$00,$00 ; $3F1C
-    DB $00,$00 ; $3F1F
-    DB $00 ; $3F21
-    DB $00,$00 ; $3F22
-    DB $00,$00,$00 ; $3F24
-    DB $00,$00,$00 ; $3F27
-    DB $00 ; $3F2A
-    DB $00,$00,$00 ; $3F2B
-    DB $00,$00,$00 ; $3F2E
-    DB $00,$00 ; $3F31
-    DB $00,$00,$00 ; $3F33
-    DB $00,$00,$00 ; $3F36
-    DB $00 ; $3F39
-    DB $00,$00,$00 ; $3F3A
-    DB $00,$00,$00 ; $3F3D
-    DB $00,$00 ; $3F40
-    DB $00,$00,$00 ; $3F42
-    DB $00,$00,$00 ; $3F45
-    DB $00 ; $3F48
-    DB $00,$00,$00 ; $3F49
-    DB $00,$00,$00 ; $3F4C
-    DB $00,$00 ; $3F4F
-    DB $00,$00,$00 ; $3F51
-    DB $00,$00,$00 ; $3F54
-    DB $00 ; $3F57
-    DB $00,$00,$00 ; $3F58
-    DB $00,$00,$00 ; $3F5B
-    DB $00,$00 ; $3F5E
-    DB $00,$00,$00 ; $3F60
-    DB $00,$00,$00 ; $3F63
-    DB $00 ; $3F66
-    DB $00,$00,$00 ; $3F67
-    DB $00,$00,$00 ; $3F6A
-    DB $00,$00 ; $3F6D
-    DB $00,$00,$00 ; $3F6F
-    DB $00,$00,$00 ; $3F72
-    DB $00 ; $3F75
-    DB $00,$00,$00 ; $3F76
-    DB $00,$00,$00 ; $3F79
-    DB $00,$00 ; $3F7C
-    DB $00 ; $3F7E
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3F7F
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3F8F
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3F9F
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3FAF
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3FBF
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3FCF
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3FDF
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$30,$8D,$00,$75 ; $3FEF
+    ASSERT $ == $3E5C
+; Source-built 6J mirror at BE5C. Raw 3E5C-3FF9 was unused zero padding.
+; No ORG/DISP or hidden binary patching: callable symbols explicitly add 8000.
+    JP ROTATED_WALLS           ; BE5C
+    JP ROTATED_DOTS_DRAW       ; BE5F
+    JP ROTATED_DOTS_SAVE       ; BE62
+    JP POWER_DRAW              ; BE65
+    JP POWER_SAVE              ; BE68
+    JP FLASH_FIRST             ; BE6B
+    JP FLASH_REFERENCE         ; BE6E
+    JP FLASH_REMAINING         ; BE71
+    JP GHOST_HOUSE_DOOR_COLOR   ; BE74
+    JP CONVERT_MAP_POSITION    ; BE77
+    JP FINALIZE_SPRITES         ; BE7A: positions rotate; artwork stays upright.
+    JP CABINET_ART_ORIENTATION  ; BE7D: no playfield flip in death/award graphics.
+    JP PLAYER_SCREEN_FACING     ; BE80: logical direction -> visible direction.
+    JP GHOST_SCREEN_FRAME       ; BE83: original ghost frame, upright body.
+    JP READY_PLACEMENT         ; BE86: upright READY below the rotated house.
+    JP PLAYER_ANIMATION_X      ; BE89: retain mouth phase while facing opposite.
+    JP PLAYER_ANIMATION_Y      ; BE8C.
+ROTATED_WALLS EQU $+$8000
+    CALL $946A                 ; BC=maze wall stream, HL=4000.
+WALL_STREAM_LOOP:
+    LD A,(BC)
+    AND A
+    RET Z
+    JP M,WALL_STREAM_TILE+$8000
+    LD E,A
+    LD D,$00
+    ADD HL,DE
+    DEC HL
+    INC BC
+    LD A,(BC)
+WALL_STREAM_TILE:
+    INC HL
+    CALL $0F48                 ; rotated address + exact rotated wall glyph.
+    PUSH AF
+    PUSH HL
+    LD DE,$83E0
+    LD A,L
+    AND $1F
+    ADD A,A
+    LD H,$00
+    LD L,A
+    ADD HL,DE
+    POP DE
+    AND A
+    SBC HL,DE
+    POP AF
+    XOR $01
+    CALL $0F48
+    EX DE,HL
+    INC BC
+    JR WALL_STREAM_LOOP
+ROTATED_DOTS_DRAW EQU $+$8000
+    LD HL,$9499
+    CALL $94BD
+    PUSH BC
+    POP IY
+    LD IX,$4E16
+    LD HL,$4000
+    LD D,$00
+    LD B,$1E
+DOT_DRAW_ROW:
+    LD C,$08
+    LD A,(IX+$00)
+DOT_DRAW_BIT:
+    LD E,(IY+$00)
+    ADD HL,DE
+    RLCA
+    JR NC,DOT_DRAW_SKIP
+    PUSH AF
+    LD A,$10
+    CALL $0F45
+    POP AF
+DOT_DRAW_SKIP:
+    INC IY
+    DEC C
+    JR NZ,DOT_DRAW_BIT
+    INC IX
+    DJNZ DOT_DRAW_ROW
+    JP $94EC                   ; modified original energizer writer.
+ROTATED_DOTS_SAVE EQU $+$8000
+    LD HL,$9499
+    CALL $94BD
+    PUSH BC
+    POP IY
+    LD IX,$4E16
+    LD HL,$4000
+    LD D,$00
+    LD B,$1E
+DOT_SAVE_ROW:
+    LD C,$08
+DOT_SAVE_BIT:
+    LD E,(IY+$00)
+    ADD HL,DE
+    CALL $0F42
+    CP $10
+    SCF
+    JR Z,DOT_SAVE_SET
+    CCF
+DOT_SAVE_SET:
+    RL (IX+$00)
+    INC IY
+    DEC C
+    JR NZ,DOT_SAVE_BIT
+    INC IX
+    DJNZ DOT_SAVE_ROW
+    JP $9504                   ; modified original energizer reader.
+POWER_DRAW EQU $+$8000
+    LD A,(DE)
+    PUSH HL
+    LD H,B
+    LD L,C
+    CALL $0F45
+    POP HL
+    INC DE
+    RET
+POWER_SAVE EQU $+$8000
+    PUSH HL
+    LD H,B
+    LD L,C
+    CALL $0F42
+    POP HL
+    LD (DE),A
+    INC DE
+    RET
+FLASH_FIRST EQU $+$8000
+    EX DE,HL
+    SET 2,H
+    JP $0F3F
+FLASH_REFERENCE EQU $+$8000
+    PUSH HL
+    LD HL,$447E
+    CALL $0F42
+    POP HL
+    RET
+FLASH_REMAINING EQU $+$8000
+    SET 2,D
+    PUSH HL
+    EX DE,HL
+    CALL $0F45
+    EX DE,HL
+    POP HL
+    RET
+GHOST_HOUSE_DOOR_COLOR EQU $+$8000
+    PUSH HL
+    LD A,$18
+    LD HL,$45ED
+    CALL $0F45
+    LD HL,$460D
+    CALL $0F45
+    POP HL
+    RET
+CONVERT_MAP_POSITION EQU $+$8000
+    CALL $202D                 ; original logical tile-to-video conversion.
+    JP $0F3F                   ; same geometry for collision, dot and ghost AI.
+; Coordinate presentation rotates about the 31-row maze center, not the
+; surrounding 32-row RAM rectangle. The original cabinet transform remains.
+FINALIZE_SPRITES EQU $+$8000
+    CALL $0F3C
+    JR Z,ART_ORIENTATION
+    LD C,$08
+    LD A,B                     ; effective coordinate orientation from 141F/1490.
+    OR A
+    JR Z,SPRITE_SHIFT_READY
+    LD C,$F8
+SPRITE_SHIFT_READY:
+    LD HL,$4C13
+    LD B,$06
+SPRITE_SHIFT_LOOP:
+    LD A,(HL)
+    ADD A,C
+    LD (HL),A
+    INC HL
+    INC HL
+    DJNZ SPRITE_SHIFT_LOOP
+ART_ORIENTATION:
+    LD A,($4E72)
+    LD B,A
+    LD A,($4E09)
+    AND B
+    LD B,A                     ; art uses cabinet orientation only.
+    LD A,($4DA5)               ; replaced first instruction at 14FE.
+    JP $1501
+CABINET_ART_ORIENTATION EQU $+$8000
+    PUSH BC
+    LD A,($4E72)
+    LD B,A
+    LD A,($4E09)
+    AND B
+    POP BC
+    RET
+PLAYER_SCREEN_FACING EQU $+$8000
+    LD A,($4D30)
+SCREEN_DIRECTION EQU $+$8000
+    PUSH AF
+    CALL $0F3C
+    JR Z,DIRECTION_NORMAL
+    POP AF
+    XOR $02                    ; opposite facing, without rotating the body.
+    RET
+DIRECTION_NORMAL:
+    POP AF
+    RET
+GHOST_SCREEN_FRAME EQU $+$8000
+    CALL SCREEN_DIRECTION
+    ADD A,A                    ; replaced original three frame-encoding instructions.
+    ADD A,D
+    ADD A,C
+    RET
+; READY uses the open corridor below the rotated house, rather than the
+; stock row that intersects it. Both B=06 show and B=86 clear select the same
+; string/address. No snapshot RAM and no maze/collision writes are needed.
+READY_PLACEMENT EQU $+$8000
+    LD A,B
+    AND $7F
+    CP $06
+    JR NZ,TEXT_NORMAL
+    CALL $0F3C
+    JR Z,TEXT_NORMAL
+    LD HL,ROTATED_READY_TEXT
+    JP $2C62                   ; original renderer, after pointer-table lookup.
+TEXT_NORMAL:
+    LD HL,$36A5                ; original first instruction at 2C5E.
+    JP $2C61
+ROTATED_READY_TEXT EQU $+$8000
+    DW $0254                   ; original column, two tile rows lower (Y=176).
+    DB "READY[",$2F,$89,$2F,$90
+; Opposite-facing stock animation routines use opposite subpixel phases.
+; Reflect bits 1-2 before their AND 07 / SRL index, without changing position
+; RAM. This maps closed/half/wide mouth frames to equal openings in the new
+; direction; in particular the initial left-facing half-open frame stays half.
+PLAYER_ANIMATION_X EQU $+$8000
+    LD A,($4D09)
+    JR PLAYER_ANIMATION_PHASE
+PLAYER_ANIMATION_Y EQU $+$8000
+    LD A,($4D08)
+PLAYER_ANIMATION_PHASE:
+    PUSH AF
+    CALL $0F3C
+    JR Z,PLAYER_ANIMATION_NORMAL
+    POP AF
+    XOR $06
+    RET
+PLAYER_ANIMATION_NORMAL:
+    POP AF
+    RET
+    ASSERT $ <= $3FFA
+    DS $3FFA-$,$00
+    DB $00,$30,$8D,$00,$75 ; $3FFA
     DB $73 ; $3FFF
     ASSERT $ == $4000

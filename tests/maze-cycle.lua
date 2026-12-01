@@ -3,6 +3,8 @@
 local cpu=manager.machine.devices[":maincpu"]
 local mem=cpu.spaces["program"]
 local frame=0
+local waiting_since=0
+local rotation={192,193,206,207,240,241,250,251,200,201,202,203,204,205,194,195,213,212,211,210,209,208,217,216,215,214,220,220,218,218,228,228,227,226,225,224,222,222,235,234,233,232,231,230,239,238,237,236,196,197,245,244,243,242,235,234,231,230,198,199,252,253,254,255}
 local cases={}
 local failures={}
 local tables={0x9474,0x9499,0x94b5,0x951c,0x9578,0x87f8,0x8800}
@@ -33,11 +35,12 @@ local function call(a,code)
     code[#code+1]=0xcd; code[#code+1]=a%256; code[#code+1]=math.floor(a/256)
 end
 local function run(code)
-    -- Interrupts disabled in the stub, with the watchdog serviced in its spin.
+    waiting_since=frame
+    table.insert(code,1,0x00) -- keep original intermission indicator 4F00 zero.
+    -- Interrupts disabled in the stub; the host services the watchdog.
     mem:write_u8(0x4faf,0)
     for _,b in ipairs({0x3e,0xa5,0x32,0xaf,0x4f}) do code[#code+1]=b end
-    local spin=0x4f00+#code
-    for _,b in ipairs({0x32,0xc0,0x50,0xc3,spin%256,math.floor(spin/256)}) do code[#code+1]=b end
+    code[#code+1]=0x76 -- HALT after DI: host resumes at a clean instruction boundary.
     assert(#code<0x80)
     for i,b in ipairs(code) do mem:write_u8(0x4eff+i,b) end
     mem:read_u8(0x3ff8) -- enable daughterboard before executing U6.
@@ -62,6 +65,7 @@ end
 local function render()
     for a=0x4c00,0x4eff do mem:write_u8(a,0) end
     mem:write_u8(0x4e13,level)
+    mem:write_u8(0x4e00,3)
     for a=0x4000,0x43ff do mem:write_u8(a,0x40) end
     local code={0xf3}
     for _,a in ipairs({0x2400,0x24c9,0x2419,0x2448}) do call(a,code) end
@@ -81,14 +85,22 @@ local function serialize(v)
 end
 local function finish()
     local f=assert(io.open("maze-cycle-result.json","w"))
-    f:write('{"passed":'..tostring(#failures==0)..',"lookup_levels":256,"tables_per_level":7,"rendered_levels":61,"cases":'..serialize(cases)..',"failures":'..serialize(failures)..'}\n')
+    f:write('{"passed":'..tostring(#failures==0)..',"lookup_levels":256,"tables_per_level":7,"rendered_levels":93,"cases":'..serialize(cases)..',"failures":'..serialize(failures)..'}\n')
     f:close(); manager.machine:exit()
 end
 emu.register_frame_done(function()
     frame=frame+1
+    mem:write_u8(0x50c0,0)
     if frame<1100 then return end
     if frame==1100 then lookup(); return end
-    if mem:read_u8(0x4faf)~=0xa5 then return end
+    if mem:read_u8(0x4faf)~=0xa5 or cpu.state["HALT"].value==0 then
+        if frame-waiting_since>30 then
+            print(string.format("STALLED phase=%s level=%d stage=%d PC=%04X SP=%04X HL=%04X BC=%04X",phase,level,render_stage,cpu.state["PC"].value,cpu.state["SP"].value,cpu.state["HL"].value,cpu.state["BC"].value))
+            failures[#failures+1]="routine did not return"
+            finish()
+        end
+        return
+    end
     if phase=="lookup" then
         local maze=layout(level)
         for i,address in ipairs(tables) do
@@ -115,7 +127,19 @@ emu.register_frame_done(function()
             check(#dots+ #energizers==totals[maze] and #energizers==4,"dot/energizer count")
             local screen=image()
             if not shapes[maze] then shapes[maze]=screen end
-            check(screen==shapes[maze],"rendered maze must match its first appearance")
+            local expected=shapes[maze]
+            if level>=29 and math.floor((level-29)/16)%2==0 then
+                local rotated={}
+                for i=1,#expected do
+                    local value=expected:byte(i)
+                    if i>=65 and i<=960 and (i-1)%32~=0 then
+                        if value>=0xc0 then value=rotation[value-0xbf] end
+                        rotated[1026-i]=string.char(value)
+                    else rotated[i]=string.char(value) end
+                end
+                expected=table.concat(rotated)
+            end
+            check(screen==expected,"rendered maze must match its orientation and first appearance")
             mem:write_u8(dots[1],0x40); mem:write_u8(energizers[1],0x40)
             expected_image=image()
             local code={0xf3}
@@ -139,7 +163,7 @@ emu.register_frame_done(function()
         check(mem:read_u8(0x4e04)==0x19,"next-board task handoff")
         cases[#cases+1]={"render_restore_complete_advance",level+1,maze}
         level=level+1; render_stage=0
-        if level<=60 then render(); return end
+        if level<=92 then render(); return end
         -- A stock 2P exchange must select the incoming player's maze.
         phase="two_player"; level=13
         mem:write_u8(0x4e13,13); mem:write_u8(0x4e41,42)

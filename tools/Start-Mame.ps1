@@ -9,9 +9,11 @@ if ($verification.status -ne 'passed' -or -not $verification.packaged) { throw "
 $archive = $verification.archive
 if (-not (Test-Path -LiteralPath $archive)) { throw "Built archive missing: $archive" }
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $verification.archive_sha256) { throw 'Built archive changed; rebuild before launching.' }
-if ($verification.PSObject.Properties.Name -contains 'clone_override') {
-    $override = $verification.clone_override
-    if (-not (Test-Path -LiteralPath $override.path) -or (Get-FileHash -LiteralPath $override.path -Algorithm SHA256).Hash -ne $override.sha256) { throw 'Clone-local U6 is missing or changed; rebuild before launching.' }
+$overrides = @()
+if ($verification.PSObject.Properties.Name -contains 'clone_override') { $overrides += $verification.clone_override }
+if ($verification.PSObject.Properties.Name -contains 'extra_clone_overrides') { $overrides += $verification.extra_clone_overrides }
+foreach ($override in $overrides) {
+    if (-not (Test-Path -LiteralPath $override.path) -or (Get-FileHash -LiteralPath $override.path -Algorithm SHA256).Hash -ne $override.sha256) { throw 'A clone-local chip is missing or changed; rebuild before launching.' }
 }
 $runtime = Join-Path $build 'interactive'
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null

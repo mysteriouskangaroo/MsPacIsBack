@@ -2,50 +2,49 @@
 
 Run `./build.ps1` from `C:/code/MsPacIsBack`.
 
-1. Assemble/validate all variation CPU chips, including two-pass startup checksums.
-2. Rebuild a clean `mspacman.7z` from the immutable project `roms/` set.
-3. Replace `mspacmnf/pacfast.6f` and add `mspacmnf/u6` from source-built chips.
-4. Verify archive integrity, all 78 output file entries, and preservation of
-   all 76 unrelated existing members against the supplied merged-set listing.
-   Stage the same U6 as a loose `mspacmnf/u6` beside the built archive.
-5. Run the exact archive plus its clone-local U6 in WolfMAME 0.256 for startup,
-   attract, coin/start, RAM and video checks. Verify loaded decoded U6 against
-   the source-built view so shared-ROM lookup cannot silently defeat the mod.
-6. Preserve the first installed archive and any pre-existing loose clone U6,
-   then deploy the tested archive and U6.
+1. Assemble/validate all seven CPU chips from source. Two-pass compensation
+   preserves startup even/odd checksums in 6E/6F/6H; the failure branch remains.
+2. Rebuild `mspacman.7z` from the immutable project's extracted merged template.
+3. Replace `mspacmnf/pacfast.6f`; add clone-local `u6`, `u5`, `pacman.6e`,
+   `pacman.6h`, `pacman.6j` and `5e`. CPU members come from assembly. Graphics
+   come from supplied 5e with six generated rotated wall glyphs in spare slots.
+4. Verify archive integrity, all 83 output file members, and exact preservation
+   of all 76 unrelated original members. Stage identical loose copies of the
+   six added members in `mspacmnf/` beside the archive.
+5. Run that archive plus those companions in WolfMAME 0.256 for startup,
+   attract, coin/start, RAM and video checks. Verify actual loaded decoded base
+   CPU, U5/U6, high 6J mirror and character graphics against built outputs.
+6. Preserve first installed archive/companion backups, stage every output,
+   then deploy. A failure replacing the archive restores prior companions.
 
-Destinations: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z` and
-`C:/games/mame/MAME 0.158 ROMs/mspacmnf/u6`. The user authorized the loose
-clone override. Keep it alongside the archive when moving the built game.
-MAME's archive search prefers CRC matches before a nested name, so an edited
-U6 inside the merged archive alone would leave the old parent U6 selected.
-Local output: `src/mspac-is-back/build/merged-roms/mspacman.7z`.
-First backup: `build/deployment-backup/mspacman.pre-build.7z`.
-Subsequent builds never replace that original backup. The project inputs
-remain untouched. No separate `mspacmnf.7z` is installed.
+Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
+Companions: the six added files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
+The user authorized rearranging this ROM set as needed. MAME prefers matching
+shared CRCs to nested clone names inside the merged archive, so the loose
+companions are required. Keep that folder alongside the archive when copying
+this game; no separate `mspacmnf.7z` is installed. Parent/other-clone members
+and immutable project inputs remain unchanged.
 
-`-SkipPackaging` only assembles/validates source. It does not read the merged
-template, run 7-Zip/MAME, read the installed archive or deploy either file.
-CI continues using that mode. Reference-tree builds retain local flat ZIPs.
+Local output: `src/mspac-is-back/build/merged-roms/`.
+First archive backup: `build/deployment-backup/mspacman.pre-build.7z`.
+First companion backup records: `build/deployment-backup/mspacmnf-*.first-deployment.json`.
+Later builds never overwrite the first backups.
 
-The supplied original archive has trailing metadata unsupported by 7-Zip's
-update operation. Rebuilding from its extracted project folder avoids that
-problem; archive membership/content checks preserve the other games.
+`-SkipPackaging` assembles/validates source only. It does not read graphics,
+merged templates, installed archives or other ROM inputs; it does not invoke
+7-Zip/MAME or deploy anything. CI uses that mode. Reference builds retain
+local flat ZIPs. The template's trailing metadata prevents an ordinary 7-Zip
+update; rebuilding from its extracted project folder avoids that issue.
 
-## Recorded verification
+November 30, 2026 (America/New_York): build, archive integrity, startup smoke,
+22 source/deployment regression tests, normal/inverted ghost scenarios and
+maze/rotation scenarios passed. The installed archive and companions passed
+the same maze/rotation scenarios and match their tested generated files.
+Reports under the variation build directory record exact digests, including
+`verification.json`, `merged-package.json`, `deployment.json`, `mame-smoke.json`,
+`maze-cycle[-installed]-report.json`, `playfield-rotation[-installed]-report.json`,
+and `ghost-speed[-inverted]-report.json`, and `board-start-colors[-installed]-report.json`.
 
-November 30, 2026 (America/New_York): build, archive integrity and startup
-smoke passed. All source/deployment regression tests and all 26 local
-ghost movement/collision scenarios passed. The installed file matches the
-exact generated and tested merged archive.
-
-Generated reports: `verification.json`, `merged-package.json`,
-`deployment.json`, `mame-smoke.json`, `maze-cycle-report.json`, and
-`ghost-speed-report.json` under
-`src/mspac-is-back/build/`.
-
-Current source/archive/override digests are recorded in the generated reports;
-see also [maze-cycle checks](MAZE_CYCLE_VALIDATION.md).
-
-These are the existing narrow automated smoke and RAM-seeded game scenarios;
-they do not establish complete gameplay, audio playback or hardware timing.
+See [rotation validation](PLAYFIELD_ROTATION.md) for scope and limits. Automated
+startup and seeded execution tests do not establish full interactive gameplay,
+audio playback or physical hardware timing.

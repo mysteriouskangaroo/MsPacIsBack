@@ -433,7 +433,7 @@ CHIP_PACMAN_6H_START:
     DB $0D ; $2415 | reference: dec     c		; loop done ?
     DB $20,$FC ; $2416 | reference: jr      nz,#2414        ; no, loop again
     DB $C9 ; $2418 | reference: ret    			; return
-    DB $21,$00,$40 ; $2419 | reference: ld      hl,#4000	; load HL with start of video ram
+    LD HL,$4000 ; original main-board entry; enabled hook is in U5 overlay storage.
     DB $01,$35,$34 ; $241C
     DB $0A ; $241F | reference: ld      a,(bc)		; get maze data
     DB $A7 ; $2420 | reference: and     a		; == #00 ?
@@ -465,7 +465,7 @@ CHIP_PACMAN_6H_START:
     DB $EB ; $2443 | reference: ex      de,hl		; DE <-> HL
     DB $03 ; $2444 | reference: inc     bc		; next data
     DB $C3,$1F,$24 ; $2445 | reference: jp      #241f		; loop again
-    DB $21,$00,$40 ; $2448 | reference: ld      hl,#4000	; load HL with start of video ram
+    LD HL,$4000 ; original main-board entry; enabled hook is in U5 overlay storage.
     DB $DD,$21,$16 ; $244B
     DB $4E ; $244E | reference: ; junk
     DB $FD,$21,$B5,$35 ; $244F | reference: ld      iy,#35b5	; points to pill data (pac-man only)
@@ -494,7 +494,7 @@ CHIP_PACMAN_6H_START:
     DB $11,$98,$43 ; $2481 | reference: ld      de,#4398	; power pellet address (lower left)
     DB $ED,$A0 ; $2484 | reference: ldi
     DB $C9 ; $2486 | reference: ret			; return
-    DB $21,$00,$40 ; $2487 | reference: ld      hl,#4000	; load HL with start of video ram
+    LD HL,$4000 ; original main-board entry; enabled hook is in U5 overlay storage.
     DB $DD,$21,$16 ; $248A
     DB $4E ; $248D | reference: ; junk
     DB $FD,$21,$B5,$35 ; $248E | reference: ld      iy,#35b5	; load IY with start of pill data table (pac-man only)
@@ -574,11 +574,10 @@ CHIP_PACMAN_6H_START:
     DB $DD,$77,$10 ; $252D | reference: ld      (ix+#10),a	; paint tunnel with slowdown color
     DB $DD,$19 ; $2530 | reference: add     ix,de		; add offset for next column
     DB $10,$F3 ; $2532 | reference: djnz    #2527           ; loop until done
-    DB $3E,$18 ; $2534 | reference: ld      a,#18		; A := #18 = code for pink color
-    DB $32,$ED,$45 ; $2536 | reference: ld      (#45ed),a	; store into ghost house door (right side) color
-    DB $32,$0D,$46 ; $2539 | reference: ld      (#460d),a	; store into ghost house door (left side) color
-    DB $C9 ; $253C | reference: ret     		; return
-    DB $DD,$21,$00,$4C ; $253D | reference: ld      ix,#4c00
+    JP $BE74 ; place the pink ghost-house door color with the maze.
+    DS 6,$00
+    CALL $93DC                 ; retire stale cutscene sprites before actor colors reset.
+    NOP
     DB $DD,$36,$02,$20 ; $2541 | reference: ld      (ix+#02),#20	; set red ghost sprite
     DB $DD,$36,$04,$20 ; $2545 | reference: ld      (ix+#04),#20	; set pink ghost sprite
     DB $DD,$36,$06,$20 ; $2549 | reference: ld      (ix+#06),#20	; set inky sprite
@@ -1414,7 +1413,7 @@ CHIP_PACMAN_6H_START:
     DB $23 ; $2C14 | reference: INC	HL 		;
     DB $23 ; $2C15 | reference: INC	HL 		; Next starting point is 2 bytes higher
     DB $0D ; $2C16 | reference: DEC	C 		; Count down how many clears to draw
-    DB $10,$E9 ; $2C17 | reference: DJNZ	#2C02 		; Next B Â– loop back and draw next fruit
+    DB $10,$E9 ; $2C17 | reference: DJNZ	#2C02 		; Next B ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ loop back and draw next fruit
     DB $0D ; $2C19 | reference: DEC	C 		; Count down C. Did C just turn negative?
     DB $F8 ; $2C1A | reference: RET	M 		; Yes, return to game, we are done
     DB $CD,$7E,$2B ; $2C1B | reference: CALL	#2B7E 		; No, call subroutine to draw a clear
@@ -1422,7 +1421,7 @@ CHIP_PACMAN_6H_START:
     DB $84 ; $2C20 | reference: ADD	A,H 		;
     DB $67 ; $2C21 | reference: LD	H,A 		; Increase HL by 400 for color value to be cleared
     DB $AF ; $2C22 | reference: XOR	A 		; Load A with 0, the code for black color
-    DB $CD,$80,$2B ; $2C23 | reference: CALL	#2B80 		; Draw color subroutine Â– draws black color
+    DB $CD,$80,$2B ; $2C23 | reference: CALL	#2B80 		; Draw color subroutine ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ draws black color
     DB $3E,$FC ; $2C26 | reference: LD	A,#FC 		;
     DB $84 ; $2C28 | reference: ADD	A,H 		; Subtract 4 from H
     DB $67 ; $2C29 | reference: LD	H,A 		; HL now points back to video memory
@@ -1461,7 +1460,7 @@ CHIP_PACMAN_6H_START:
     DB $81 ; $2C5B | reference: add     a,c
     DB $27 ; $2C5C | reference: daa
     DB $C9 ; $2C5D | reference: ret
-    DB $21,$A5,$36 ; $2C5E | reference: ld      hl,#36a5	; load HL with the text string lookup table
+    JP $BE86 ; place and clear READY below the rotated ghost house.
     DB $DF ; $2C61 | reference: rst     #18		; (hl+2*b) -> hl
     DB $5E ; $2C62 | reference: ld      e,(hl)		; load E with value from table
     DB $23 ; $2C63 | reference: inc     hl		; next table entry
@@ -1632,9 +1631,15 @@ CHIP_PACMAN_6H_START:
     DB $DD,$77,$04,$C9,$DD,$6E,$06,$DD,$66,$07,$7E,$23,$DD,$75,$06,$DD ; $2F85
     DB $74,$07,$DD,$77,$09,$C9,$DD,$6E,$06,$DD,$66,$07,$7E,$23,$DD,$75 ; $2F95
     DB $06,$DD,$74,$07,$DD,$77,$0B,$C9,$DD,$7E,$02,$2F,$DD,$A6,$00,$DD ; $2FA5
-    DB $77,$00,$C3,$F4,$2D,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $2FB5
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $2FC5
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $2FD5
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $2FE5
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$83,$4C ; $2FF5
+    DB $77,$00,$C3,$F4,$2D ; $2FB5
+    ASSERT $ == $2FBA
+; Exact 180-degree glyphs; missing originals use six clone-local spare tiles.
+    DB $C0,$C1,$CE,$CF,$F0,$F1,$FA,$FB,$C8,$C9,$CA,$CB,$CC,$CD,$C2,$C3
+    DB $D5,$D4,$D3,$D2,$D1,$D0,$D9,$D8,$D7,$D6,$DC,$DC,$DA,$DA,$E4,$E4
+    DB $E3,$E2,$E1,$E0,$DE,$DE,$EB,$EA,$E9,$E8,$E7,$E6,$EF,$EE,$ED,$EC
+    DB $C4,$C5,$F5,$F4,$F3,$F2,$EB,$EA,$E7,$E6,$C6,$C7,$FC,$FD,$FE,$FF
+    ASSERT $ == $2FFA
+    DS $2FFE-$,$00
+    DB CHECKSUM_EVEN,CHECKSUM_ODD
+    ASSERT $ == $3000
     ASSERT $ == $3000

@@ -238,10 +238,8 @@ GHOST_MOVEMENT_CALLSITE:
     DB $06,$27 ; $1253 | reference: ld      b,#27		; B := #27
     DB $80 ; $1255 | reference: add     a,b		; add together to choose correct sprite (200, 400, 800 or 1600)
     DB $47 ; $1256 | reference: ld      b,a		; store result into B
-    DB $3A,$72,$4E ; $1257 | reference: ld      a,(#4e72)	; load A with cocktail mode (0=no, 1=yes)
-    DB $4F ; $125A | reference: ld      c,a		; copy to C
-    DB $3A,$09,$4E ; $125B | reference: ld      a,(#4e09)	; load A with current player number (0=P1, 1=P2)
-    DB $A1 ; $125E | reference: and     c		; is this player 2 and cocktail mode ?
+    CALL $BE7D ; upright award/death art; preserve cabinet orientation.
+    DS 5,$00
     DB $28,$04 ; $125F | reference: jr      z,#1265         ; no, skip next 2 steps
     DB $CB,$F0 ; $1261 | reference: set     6,b		; set bit 6 of B
     DB $CB,$F8 ; $1263 | reference: set     7,b		; set bit 7 of B
@@ -275,10 +273,8 @@ GHOST_MOVEMENT_CALLSITE:
     DB $3E,$34 ; $12D1 | reference: ld      a,#34		; A := #34
     DB $11,$B4,$00 ; $12D3 | reference: ld      de,#00b4	; DE := #00B4
     DB $4F ; $12D6 | reference: ld      c,a		; Copy A into C
-    DB $3A,$72,$4E ; $12D7 | reference: ld      a,(#4e72)	; load A with cocktail mode (0=no, 1=yes)
-    DB $47 ; $12DA | reference: ld      b,a		; copy cocktail mode into B
-    DB $3A,$09,$4E ; $12DB | reference: ld      a,(#4e09)	; load A with current player number
-    DB $A0 ; $12DE | reference: and     b		; mix with cocktail mode.  Is this player 2 and cocktail mode ?
+    CALL $BE7D ; upright award/death art; preserve cabinet orientation.
+    DS 5,$00
     DB $28,$04 ; $12DF | reference: jr      z,#12e5         ; no, skip ahead
     DB $3E,$C0 ; $12E1 | reference: ld      a,#c0		; yes, A := #C0
     DB $B1 ; $12E3 | reference: or      c		; OR with C which has mspac sprite # in it
@@ -409,10 +405,8 @@ GHOST_MOVEMENT_CALLSITE:
     DB $A7 ; $141A | reference: and     a		; is orange ghost in the ghost house?
     DB $CC,$D1,$20 ; $141B | reference: call    z,#20d1		; yes, then call this sub which will release orange ghost
     DB $C9 ; $141E | reference: ret     		; return
-    DB $3A,$72,$4E ; $141F | reference: ld      a,(#4e72)	; load A with cocktail mode (0=no, 1=yes)
-    DB $47 ; $1422 | reference: ld      b,a		; copy to B
-    DB $3A,$09,$4E ; $1423 | reference: ld      a,(#4e09)	; load A with player #
-    DB $A0 ; $1426 | reference: and     b		; is cocktail mode on and and player 2 playing?
+    CALL $1FEE ; cabinet orientation XOR playfield phase, preserving BC.
+    DS 5,$00
     DB $C8 ; $1427 | reference: ret     z		; no, return
     DB $47 ; $1428 | reference: ld      b,a		; B := #01
     DB $DD,$21,$00,$4C ; $1429 | reference: ld      ix,#4c00	; load IX with start of sprite address
@@ -462,10 +456,8 @@ GHOST_MOVEMENT_CALLSITE:
     DB $81 ; $1489 | reference: add     a,c		; add #08
     DB $DD,$77,$1C ; $148A | reference: ld      (ix+#1c),a	; store into #4C1C (?)
     DB $C3,$FE,$14 ; $148D | reference: jp      #14fe		; jump ahead
-    DB $3A,$72,$4E ; $1490 | reference: ld      a,(#4e72)	; load A with cocktail mode
-    DB $47 ; $1493 | reference: ld      b,a		; store into B
-    DB $3A,$09,$4E ; $1494 | reference: ld      a,(#4e09)	; load A with player number
-    DB $A0 ; $1497 | reference: and     b		; is this player 2 and cocktail mode ?
+    CALL $1FEE ; cabinet orientation XOR playfield phase, preserving BC.
+    DS 5,$00
     DB $C0 ; $1498 | reference: ret     nz		; yes, return
     DB $47 ; $1499 | reference: ld      b,a		; B := #00
     DB $1E,$09 ; $149A | reference: ld      e,#09		; E := #09
@@ -514,7 +506,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $3A,$D3,$4D ; $14F7 | reference: ld      a,(#4dd3)	; load A with fruit X position
     DB $81 ; $14FA | reference: add     a,c		; add #07
     DB $DD,$77,$1C ; $14FB | reference: ld      (ix+#1c),a	; store into #4C1C (?)
-    DB $3A,$A5,$4D ; $14FE | reference: ld      a,(#4da5)	; load A with pacman dead animation state (0 if not dead)
+    JP $BE7A ; finalize centered positions and separate upright art orientation.
     DB $A7 ; $1501 | reference: and     a		; is pacman dead ?
     DB $C2,$4B,$15 ; $1502 | reference: jp      nz,#154b	; yes, jump ahead
     DB $3A,$A4,$4D ; $1505 | reference: ld      a,(#4da4)	; no, load A with # of ghost killed but no collision for yet
@@ -522,7 +514,8 @@ GHOST_MOVEMENT_CALLSITE:
     DB $C2,$B4,$15 ; $1509 | reference: jp      nz,#15b4	; yes, jump ahead
     DB $21,$1C,$15 ; $150C | reference: ld      hl,#151c	; no, load HL with return address
     DB $E5 ; $150F | reference: push    hl		; push return address to stack so RET comes back to #151C
-    DB $3A,$30,$4D,$E7,$8C,$16,$B1,$16,$D6,$16,$F7,$16,$78,$A7 ; $1510
+    CALL $BE80 ; choose screen-relative Ms. Pac-Man facing.
+    DB $E7,$8C,$16,$B1,$16,$D6,$16,$F7,$16,$78,$A7 ; $1513
     DB $28,$2B ; $151E | reference: jr      z,#154b         ; no, skip ahead
     DB $0E,$C0 ; $1520 | reference: ld      c,#c0		; yes, C := #C0
     DB $3A,$0A,$4C ; $1522 | reference: ld      a,(#4c0a)	; load A with mspac sprite number
@@ -532,7 +525,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $7A ; $1529 | reference: ld      a,d		; zero, load A with original value
     DB $B1 ; $152A | reference: or      c		; turn on bits 7 and 6
     DB $C3,$48,$15 ; $152B | reference: jp      #1548		; skip ahead
-    DB $3A,$30,$4D ; $152E | reference: ld      a,(#4d30)	; load A with pacman orientation
+    CALL $BE80 ; same facing for the original cabinet artwork correction.
     DB $FE,$02 ; $1531 | reference: cp      #02		; pacman facing left ?
     DB $20,$09 ; $1533 | reference: jr      nz,#153e        ; no, skip ahead
     DB $CB,$7A ; $1535 | reference: bit     7,d		; yes, turn on bit 7 of D
@@ -563,9 +556,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $A7 ; $1569 | reference: and     a		; is red ghost blue (edible) ?
     DB $20,$09 ; $156A | reference: jr      nz,#1575        ; yes, skip ahead and check next ghost
     DB $3A,$2C,$4D ; $156C | reference: ld      a,(#4d2c)	; no, load A with red ghost orientation
-    DB $87 ; $156F | reference: add     a,a		; A := A * 2
-    DB $82 ; $1570 | reference: add     a,d		; A := A + D
-    DB $81 ; $1571 | reference: add     a,c		; A := A + #20
+    CALL $BE83 ; upright ghost body with screen-relative eyes.
     DB $DD,$77,$02 ; $1572 | reference: ld      (ix+#02),a	; store into red ghost sprite
     DB $3A,$AD,$4D ; $1575 | reference: ld      a,(#4dad)	; load A with pink ghost state
     DB $A7 ; $1578 | reference: and     a		; is pink ghost alive ?
@@ -574,9 +565,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $A7 ; $157E | reference: and     a		; is pink ghost blue (edible) ?
     DB $20,$09 ; $157F | reference: jr      nz,#158a        ; yes, skip ahead and check next ghost
     DB $3A,$2D,$4D ; $1581 | reference: ld      a,(#4d2d)	; no, load A with pink ghost orientation
-    DB $87 ; $1584 | reference: add     a,a		; A := A * 2
-    DB $82 ; $1585 | reference: add     a,d		; A := A + D
-    DB $81 ; $1586 | reference: add     a,c		; A := A + #20
+    CALL $BE83 ; upright ghost body with screen-relative eyes.
     DB $DD,$77,$04 ; $1587 | reference: ld      (ix+#04),a	; store into pink ghost sprite
     DB $3A,$AE,$4D ; $158A | reference: ld      a,(#4dae)	; load A with inky state
     DB $A7 ; $158D | reference: and     a		; is inky alive ?
@@ -585,9 +574,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $A7 ; $1593 | reference: and     a		; is inky edible ?
     DB $20,$09 ; $1594 | reference: jr      nz,#159f        ; yes, skip ahead and check next ghost
     DB $3A,$2E,$4D ; $1596 | reference: ld      a,(#4d2e)	; no, load A with inky orientation
-    DB $87 ; $1599 | reference: add     a,a		; A := A * 2
-    DB $82 ; $159A | reference: add     a,d		; A := A + D
-    DB $81 ; $159B | reference: add     a,c		; A := A + #20
+    CALL $BE83 ; upright ghost body with screen-relative eyes.
     DB $DD,$77,$06 ; $159C | reference: ld      (ix+#06),a	; store into inky sprite
     DB $3A,$AF,$4D ; $159F | reference: ld      a,(#4daf)	; load A with orange ghost state
     DB $A7 ; $15A2 | reference: and     a		; is orange ghost alive ?
@@ -596,9 +583,7 @@ GHOST_MOVEMENT_CALLSITE:
     DB $A7 ; $15A8 | reference: and     a		; is orange ghost blue (edible) ?
     DB $20,$09 ; $15A9 | reference: jr      nz,#15b4        ; yes, skip ahead
     DB $3A,$2F,$4D ; $15AB | reference: ld      a,(#4d2f)	; load A with orange ghost orienation
-    DB $87 ; $15AE | reference: add     a,a		; A = A * 2
-    DB $82 ; $15AF | reference: add     a,d		; A = A + D
-    DB $81 ; $15B0 | reference: add     a,c		; A = A + #20
+    CALL $BE83 ; upright ghost body with screen-relative eyes.
     DB $DD,$77,$08 ; $15B1 | reference: ld      (ix+#08),a	; store into orange ghost sprite
     DB $CD,$E6,$15 ; $15B4 | reference: call    #15e6		; check for and handle big pac-man sprites in 1st cutscene (pac-man only)
     DB $CD,$2D,$16 ; $15B7 | reference: call    #162d		; check for and handle sprites in 2nd cutscene (pac-man only)
@@ -939,9 +924,9 @@ GHOST_MOVEMENT_CALLSITE:
     DB $79 ; $1879 | reference: ld      a,c		; load A with mix of cocktail mode and player number, created above at #1849-#1851
     DB $A7 ; $187A | reference: and     a		; is this player 2 and cocktail mode ?
     DB $28,$06 ; $187B | reference: jr      z,#1883         ; No, skip ahead and check IN0
-    DB $3A,$40,$50 ; $187D | reference: ld      a,(#5040)	; else load A with IN1 (player 2)
+    CALL $0F4E ; original input port, with phase-aware direction remap.
     DB $C3,$86,$18 ; $1880 | reference: jp      #1886		; skip ahead
-    DB $3A,$00,$50 ; $1883 | reference: ld      a,(#5000)	; load A with IN0 (player 1)
+    CALL $0F4B ; original input port, with phase-aware direction remap.
     DB $CB,$4F ; $1886 | reference: bit     1,a		; is joystick pushed to left?
     DB $C2,$99,$18 ; $1888 | reference: jp      nz,#1899	; no, skip ahead
     DB $2A,$03,$33 ; $188B | reference: ld      hl,(#3303)	; yes, load HL with move left tile change
@@ -965,9 +950,9 @@ GHOST_MOVEMENT_CALLSITE:
     DB $79 ; $18BB | reference: ld      a,c		; A := C
     DB $A7 ; $18BC | reference: and     a		; is this player 2 and cocktail mode ?
     DB $28,$06 ; $18BD | reference: jr      z,#18c5         ; yes, skip next 2 steps
-    DB $3A,$40,$50 ; $18BF | reference: ld      a,(#5040)	; load A with IN1
+    CALL $0F4E ; original input port, with phase-aware direction remap.
     DB $C3,$C8,$18 ; $18C2 | reference: jp      #18c8		; skip next step
-    DB $3A,$00,$50 ; $18C5 | reference: ld      a,(#5000)	; load A with IN0
+    CALL $0F4B ; original input port, with phase-aware direction remap.
     DB $CB,$4F ; $18C8 | reference: bit     1,a		; joystick pressed left?
     DB $CA,$C9,$1A ; $18CA | reference: jp      z,#1ac9		; yes, jump to process
     DB $CB,$57 ; $18CD | reference: bit     2,a		; joystick pressed right?
@@ -1719,7 +1704,19 @@ NON_BLUE_PASS:
 CHECK_GHOST_CONTACT:
     CALL $171D                 ; tile collision, death/ghost score and sound bit.
     JP $1789                   ; frightened pixel collision, same stock handler.
-    ASSERT $ <= $1FFD
+    ASSERT $ == $1FEE
+EFFECTIVE_SPRITE_ORIENTATION:
+    PUSH BC
+    CALL $0F3C
+    LD B,A
+    LD A,($4E72)
+    LD C,A
+    LD A,($4E09)
+    AND C
+    XOR B
+    POP BC
+    RET
+    ASSERT $ == $1FFE
     DS $1FFE-$,$00
 ; Generated independently for the two byte lanes by build.ps1's two passes.
 ; The startup JR NZ at $301A remains enabled; no post-assembly binary patching.

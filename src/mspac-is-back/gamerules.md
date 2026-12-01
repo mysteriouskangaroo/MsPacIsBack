@@ -12,6 +12,12 @@ Based on the original `mspacmnf` speedup-chip version.
 - The first thirteen boards retain the stock layouts: 2 on layout 1, 3 on
   layout 2, 4 on layout 3, and 4 on layout 4.
 - From board 14, repeat four boards each on layouts 1, 2, 3 and 4.
+- Boards 30-45 rotate the playfield 180 degrees; 46-61 are normal; alternate
+  each sixteen-board cycle thereafter. Scores stay at the top; fruit history
+  and remaining-life icons stay at the bottom, all upright. Moving fruit and
+  actor positions rotate; artwork stays upright and faces travel. Controls stay
+  screen-relative. The maze keeps its original center and READY sits below the
+  rotated ghost house. Attract/intermissions stay normal.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression
@@ -30,7 +36,12 @@ gameplay, service diagnostics, audio playback and board timing remain unverified
 
 The normal build now deploys the merged `mspacman.7z` to
 `C:/games/mame/MAME 0.158 ROMs/`. `mspacmnf/pacfast.6f` is replaced and `mspacmnf/u6` is added in
-that parent archive. The build also deploys the identical U6 as a required
-loose `mspacmnf/u6` beside the archive so MAME loads it ahead of shared U6. The current rule is 150% original speed while not blue and stock speed while blue.
+that parent archive. The build additionally supplies clone-local 6E/6H/6J,
+U5 and 5e, and deploys all six added chips as identical loose overrides under
+`mspacmnf/` beside the archive. Keep that folder when copying the game.
+The current speed rule remains 150% while not blue and stock while blue.
 
 Local maze tests: `python tools/test_maze_cycle.py` after a normal build.
+
+Rotation checks: `python tools/test_playfield_rotation.py` and
+`python tools/test_ghost_speed.py --inverted`. See `../../docs/PLAYFIELD_ROTATION.md`.

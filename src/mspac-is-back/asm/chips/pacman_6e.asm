@@ -1,4 +1,4 @@
-; Stock Ms. Pac-Man physical chip: pacman.6e
+; MsPacIsBack variation physical chip: pacman.6e
 ; Raw loader origin $0000; 4096 bytes. Z80; SjASMPlus.
 ; U5/U6/U7 are scrambled storage, not direct CPU addresses.
 ; Initial reconstruction: byte declarations with verified reference hints.
@@ -54,7 +54,7 @@ RESET:
     DB $C9 ; $0050 | reference: ret     		; return to program
     DB $1A,$A7,$28,$06,$1C,$1C,$1C,$10,$F7,$C9,$E1,$06,$03,$7E,$12,$23 ; $0051
     DB $1C,$10,$FA,$E9 ; $0061
-    DB $C3,$2D,$20 ; $0065 | reference: jp      #202d
+    JP $BE77 ; convert logical position, then map only playfield coordinates.
     DB $00 ; $0068 | reference: 01 02 03 04 05 06 07
     DB $01,$02,$03,$04,$05,$06,$07 ; $0069
     DB $08 ; $0070 | reference: 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14
@@ -1768,17 +1768,138 @@ RESET:
     DB $07 ; $0F36 | reference: 16 0D				; 8th key
     DB $16,$0D ; $0F37
     DB $07 ; $0F39 | reference: 16 0D				; 9th key
-    DB $16,$0D,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F3A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F4A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F5A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F6A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F7A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F8A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0F9A
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0FAA
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0FBA
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0FCA
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0FDA
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0FEA
-    DB $00,$00,$00,$00,$48,$36 ; $0FFA
+    DB $16,$0D ; $0F3A
+    ASSERT $ == $0F3C
+; Fixed ABI for mirrored-chip helpers and independent chip assembly.
+    JP ROTATION_PHASE          ; 0F3C: A=0/1, preserves BC/DE/HL.
+    JP MAP_PLAYFIELD_ADDRESS    ; 0F3F: transform HL, preserve AF/BC/DE.
+    JP READ_PLAYFIELD           ; 0F42: A=(mapped HL), logical HL retained.
+    JP WRITE_PLAYFIELD          ; 0F45: (mapped HL)=A, logical HL retained.
+    JP WRITE_MAZE_WALL          ; 0F48: also rotate the wall glyph; preserve AF.
+    JP READ_P1_DIRECTION        ; 0F4B: keep port selection separate from phase.
+    JP READ_P2_DIRECTION        ; 0F4E.
+ROTATION_PHASE:
+    LD A,($4E00)
+    CP $03
+    JR NZ,ROTATION_NORMAL
+    LD A,($4F00)                ; original intermission indicator, not new RAM.
+    OR A
+    JR NZ,ROTATION_NORMAL
+    LD A,($4E13)                ; current player's zero-based overall board.
+    SUB $1D                    ; board 30 starts loop three, the first rotated cycle.
+    JR C,ROTATION_NORMAL
+    RRCA
+    RRCA
+    RRCA
+    RRCA
+    AND $01
+    XOR $01                    ; first cycle inverted, then toggle every sixteen.
+    RET
+ROTATION_NORMAL:
+    XOR A
+    RET
+MAP_PLAYFIELD_ADDRESS:
+    PUSH AF
+    CALL ROTATION_PHASE
+    JR Z,ADDRESS_UNCHANGED
+    LD A,L
+    AND $1F                    ; row zero is the original blank top margin.
+    JR Z,ADDRESS_UNCHANGED
+    LD A,H
+    AND $FB                    ; same transform for video 40xx and color 44xx.
+    CP $40
+    JR C,ADDRESS_UNCHANGED
+    CP $44
+    JR NC,ADDRESS_UNCHANGED
+    LD A,H
+    AND $03
+    JR NZ,ADDRESS_CHECK_LAST
+    LD A,L
+    CP $40                     ; exclude bottom HUD: 4000-403F / 4400-443F.
+    JR C,ADDRESS_UNCHANGED
+ADDRESS_CHECK_LAST:
+    LD A,H
+    AND $03
+    CP $03
+    JR NZ,ADDRESS_ROTATE
+    LD A,L
+    CP $C0                     ; exclude top HUD: 43C0-43FF / 47C0-47FF.
+    JR NC,ADDRESS_UNCHANGED
+ADDRESS_ROTATE:
+    LD A,L
+    CPL
+    LD L,A
+    LD A,H
+    XOR $03                    ; reverse 28 columns.
+    LD H,A
+    INC L                      ; rotate rows 1..31 about the original maze center.
+ADDRESS_UNCHANGED:
+    POP AF
+    RET
+READ_PLAYFIELD:
+    PUSH HL
+    CALL MAP_PLAYFIELD_ADDRESS
+    LD A,(HL)
+    POP HL
+    RET
+WRITE_PLAYFIELD:
+    PUSH HL
+    CALL MAP_PLAYFIELD_ADDRESS
+    LD (HL),A
+    POP HL
+    RET
+WRITE_MAZE_WALL:
+    PUSH AF
+    PUSH BC
+    PUSH HL
+    LD B,A
+    CALL ROTATION_PHASE
+    JR Z,WALL_NORMAL
+    CALL MAP_PLAYFIELD_ADDRESS
+    LD A,B
+    CP $C0
+    JR C,WALL_STORE
+    SUB $C0
+    PUSH HL
+    LD HL,$2FBA                ; source-built 64-entry rotated wall glyph LUT.
+    RST $10
+    POP HL
+    JR WALL_STORE
+WALL_NORMAL:
+    LD A,B
+WALL_STORE:
+    LD (HL),A
+    POP HL
+    POP BC
+    POP AF
+    RET
+READ_P1_DIRECTION:
+    LD A,($5000)
+    JR REMAP_DIRECTION
+READ_P2_DIRECTION:
+    LD A,($5040)
+REMAP_DIRECTION:
+    PUSH BC
+    LD B,A
+    CALL ROTATION_PHASE
+    LD A,B
+    JR Z,DIRECTION_DONE
+    LD C,$00
+    RRCA
+    RL C
+    RRCA
+    RL C
+    RRCA
+    RL C
+    RRCA
+    RL C
+    LD A,B
+    AND $F0                    ; coin/start/service bits are unchanged.
+    OR C                       ; U,L,R,D low nibble reversed for 180 degrees.
+DIRECTION_DONE:
+    POP BC
+    RET
+    ASSERT $ <= $0FFE
+    DS $0FFE-$,$00
+    DB CHECKSUM_EVEN,CHECKSUM_ODD
     ASSERT $ == $1000
