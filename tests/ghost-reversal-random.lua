@@ -92,7 +92,7 @@ emu.register_frame_done(function()
   local next_deadline=rw(0x4d88)
   check(rw(0x4dc2)==(eligible and 0 or event_target),"event-only counter rebase")
   if eligible then
-   check(next_deadline>=600 and next_deadline<=1200 and next_deadline%60==0,"new10..20-second interval after each event")
+   check(next_deadline>=300 and next_deadline<=720 and next_deadline%60==0,"new5..12-second interval after each event")
    delays[#delays+1]=next_deadline
   end
   for g=0,3 do check(mem:read_u8(0x4db1+g)==1,"original reversal flags") end
@@ -117,7 +117,7 @@ emu.register_frame_done(function()
    check(mem:read_u8(0x4c02+2*g)==(closed and 0x39 or 0x20),"eye warning at chosen deadline")
   end
   if event then
-   local chosen=rw(0x4d88);check(chosen>=600 and chosen<=1200 and chosen%60==0,"boundary event did not rearm")
+   local chosen=rw(0x4d88);check(chosen>=300 and chosen<=720 and chosen%60==0,"boundary event did not rearm")
    for i,v in ipairs(table_after) do if i~=3 and i~=4 then check(mem:read_u8(0x4d85+i)==v,"event changed other threshold") end end
    table_after=bytes(0x4d86,14)
   else check(same(bytes(0x4d86,14),table_after),"deadline rerolled before reversal") end

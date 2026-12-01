@@ -744,7 +744,7 @@ def build(args):
                 raise ValueError('Random reversal helper must retain enabled ActI bypass and2120 decoder trap')
             if enabled[0x2195:0x219e]!=bytes.fromhex('f745000021044e34c9'):
                 raise ValueError('Random reversal helper overlaps shared intermission finish2195')
-            checks.append('Recurring reversal: sample physical Z80 R after each timed event on board14+;600..1200-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new RAM;2120 trap/2195 finish retained')
+            checks.append('Recurring reversal: sample physical Z80 R after each timed event on board14+;300..720-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new RAM;2120 trap/2195 finish retained')
         if blink_patch is not None:
             if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
                 raise ValueError('Ghost blink publication hook missing')

@@ -142,7 +142,7 @@ CHIP_PACMAN_6H_START:
 ; $2130-$2194 is bypassed legacy Pac-Man ActI (enabled $2108 -> $3435).
 ; Preserve decoder trap $2120-$2127 and shared intermission finish $2195.
 ; Native $0E36 has matched a deadline and stored phase1 BEFORE entering here.
-; Each timed event on gameplay boards14+ gets a NEW 10..20-second interval.
+; Each timed event on gameplay boards14+ gets a NEW 5..12-second interval.
 ; Rebase ONLY its private counter to zero so indefinite repetition cannot
 ; overflow16 bits. Never reset phase1: AI stays in its native chasing state.
 RANDOM_REVERSAL_REARM:
@@ -159,16 +159,11 @@ RANDOM_REVERSAL_REARM:
     CP $0D
     JR C,RANDOM_REVERSAL_DONE ; first thirteen boards keep the native schedule
 ; Physical Z80 refresh register: one sample per timed reversal, no new RAM.
-; Low7 modulo11 has small bias; bounded arithmetic, no unbounded RNG loop.
+; Low3 selects eight whole-second intervals directly, without modulo bias.
     LD A,R
-    AND $7F
-RANDOM_REVERSAL_MOD:
-    CP $0B
-    JR C,RANDOM_REVERSAL_SCALE
-    SUB $0B
-    JR RANDOM_REVERSAL_MOD
+    AND $07
 RANDOM_REVERSAL_SCALE:
-    LD HL,600
+    LD HL,300
     LD DE,60
     OR A
     JR Z,RANDOM_REVERSAL_STORE
@@ -177,7 +172,7 @@ RANDOM_REVERSAL_ADD:
     ADD HL,DE
     DJNZ RANDOM_REVERSAL_ADD
 RANDOM_REVERSAL_STORE:
-    LD ($4D88),HL ; phase1's next deadline:600..1200 ticks,60 ticks/game second
+    LD ($4D88),HL ; phase1's next deadline:300..720 ticks,60 ticks/game second
     LD HL,0
     LD ($4DC2),HL ; time since latest timed event; energizer pause stays native
 RANDOM_REVERSAL_DONE:

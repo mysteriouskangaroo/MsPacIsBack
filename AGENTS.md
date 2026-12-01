@@ -307,8 +307,8 @@ inverted-speed checks. Physical board/chip/timing review remains required.
 ## Recurring randomized later-board reversals
 
 Board14 begins loop2. Keep boards1-13 native. From board14 keep the initial
-300-tick/five-second reversal, then draw a fresh600..1200-tick interval in
-60-tick increments (10..20 seconds) AFTER EVERY timed reversal, continuing
+300-tick/five-second reversal, then draw a fresh300..720-tick interval in
+60-tick increments (5..12 seconds) AFTER EVERY timed reversal, continuing
 until board completion. A new life/board restores the native initial table.
 Rearm only at a timed match:0E62->2130 after native phase1 store; set4D88 and
 rebase the scheduler-only4DC2 counter to zero to prevent16-bit overflow.
@@ -316,9 +316,9 @@ Keep phase1 for native chase AI; never reset overall board or add a frame RNG.
 Preserve native energizer pause, immediate pellet reversals and180-tick eye
 warning. No new RAM.0837 remains native LDIR/RET. Save AF/BC/DE, restore original
 HL0101, and tail-jump0E65 to publish all four native reversal requests.
-Use physical Z80 R low7 modulo11. Legacy ActI2130-2194 is bypassed by2108->3435;
-preserve decoder2120-2127 and shared2195 finish. Only physical6E/6H change for
-this timing update. Run tools/test_ghost_reversal_random.py and --installed:
+Use physical Z80 R low3 directly. Legacy ActI2130-2194 is bypassed by2108->3435;
+preserve decoder2120-2127 and shared2195 finish. Only physical6H changes for
+this interval adjustment; the earlier6E event hook stays in use. Run tools/test_ghost_reversal_random.py and --installed:
 1047 loader/repeated-event cases, wrap/pause/warning checks, six real reversals
 on each of two lives on boards14/30 and actual board-completion handoffs.
 Also run existing eye/intermission/bonus/rotation/maze/color/speed regressions.

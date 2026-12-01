@@ -59,7 +59,7 @@ emu.register_frame_done(function()
   if requested>1 and changed then
    if #events~=seen_events+1 or word(0x4dc2)~=0 then failures[#failures+1]="timed event did not rebase once" end
    deadline=word(0x4d88);loads[#loads+1]=tostring(deadline)
-   if deadline<600 or deadline>1200 or deadline%60~=0 then failures[#failures+1]="chosen recurring interval out of range" end
+   if deadline<300 or deadline>720 or deadline%60~=0 then failures[#failures+1]="chosen recurring interval out of range" end
   elseif word(0x4d88)~=deadline then failures[#failures+1]="deadline changed without a timed event" end
   seen_events=#events
   local clock=word(0x4dc2);local slot=mem:read_u8(0x4dc1)
