@@ -1,0 +1,21 @@
+{
+  "origin": [
+    96,
+    206
+  ],
+  "rows": [
+    "..C.C...",
+    ".COCOC..",
+    "..CCC...",
+    ".CYYYC..",
+    "CCYYYCC.",
+    "CO.O.OC.",
+    "CO...OC.",
+    "CC...CC."
+  ],
+  "palette": {
+    "C": "cyan",
+    "O": "orange",
+    "Y": "yellow"
+  }
+}

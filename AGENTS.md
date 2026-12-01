@@ -44,11 +44,11 @@ authorized the named variation build to rebuild and deploy mspacman.7z into
 C:/games/mame/MAME 0.158 ROMs/. Use the immutable project roms/mspacman.7z
 and roms/mspacman/ as the merged-set packaging reference. Replace
 mspacmnf/pacfast.6f and add clone-local u6, u5, pacman.6e, pacman.6h,
-pacman.6j and 5e; preserve all parent and other clone entries. The user
+pacman.6j, 5e and 82s126.4a; preserve all parent and other clone entries. The user
 explicitly authorized rearranging the installed ROM set as needed. MAME
 prefers CRC matches over nested archive names, so deploy/test identical loose
-copies of all six added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
-Verify all loaded decoded CPU regions and the modified character graphics.
+copies of all seven added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
+Verify loaded decoded CPU regions, modified character graphics and lookup PROM.
 Do not deploy a separate mspacmnf.7z. Package under
 build/merged-roms/, test that exact merged archive, and preserve the first
 installed mspacman.7z under build/deployment-backup/ before atomic replacement.
@@ -137,7 +137,8 @@ focused rotation tests.
 ## Act IV Missy
 
 Only the second Act III appearance, after completed board 13 (4E13=0C), becomes
-ACT 4 MISSY. The appearances after boards 9 and 17 remain original Junior.
+ACT 4 MISSY. The third appearance after board17 (4E13=10) becomes ACT5
+SURPRISE, revealing a Galaga alien traced from the user image. Board9 stays Junior.
 Keep every original six-channel animation script, stork/sack/baby frame,
 position, color, music-command cadence and completion handoff unchanged.
 The boy faces the opposite direction from the native baby and waits close
@@ -147,15 +148,31 @@ sprite body and gains a tiny red bow via a background glyph.
 The canonical Ghidra trace establishes the enabled U5 jump at 21A1 to 344F;
 21A8-2296 is inactive Pac-Man-only cutscene-II body. The variation reuses
 that region for Missy helpers, preserving shared finish2195, overlay 21A0-21A7
-and entry 2297. Gate every title/decoration change by 4E00=3,4E04=20,
-4E13=0C and 4F00=1. Preserve BC/DE/HL and displaced A=(4F00) in the 9797
-publisher hook. Keep the original READY fallback and show/clear behavior.
+and entry 2297. The enabled229A ->3469 overlay also bypasses legacy
+22A7-230A, now used for Surprise data/shared scene gate. Preserve startup230B.
+Gate custom scenes by4E00=3,4E04=20,4F00=1, and board0C or10. The hook
+is at97A9 AFTER the original LDIR, preserves BC/DE/HL and tail-jumps original
+BE7D for cabinet-art A/flags. Keep9797 LD A,(4F00) and READY fallback intact.
+Require the sack pointer past84C2 (4F0A>=C5) and frame0F before alien reveal;
+initial stale0F is not a reveal. In Act V, both older children face right
+beside Ms. Pac-Man (boy56..62, girl64..70), using the horizontal reflection
+of the stock baby body; keep the approved Act IV artwork.
+Galaga is7x8 pixels at96..102,206..213. Hide only copied baby palette4C0B=0.
+Keep suppression while reserved alien tile4238=1A remains on screen, including
+closing state21 and the board increment in state23; the ordinary scene clear
+ends ownership. Never restrict this suppression to active animation state20;
+never alter script/animation state4F50..4F5B.
 
-Character slots 16-18 in 5E are reserved for two boy halves and the red bow.
-Assemble their48 bytes from asm/graphics/missy.asm even with -SkipPackaging;
+Character slots16-18 hold Act IV boy/bow;19/1A hold the tiny Galaga,1B/1C
+the outward-facing older boy, and1D/1E his sister including her red bow.
+Assemble their144 bytes from asm/graphics/missy.asm even with -SkipPackaging;
 CI must not read supplied graphics to build this patch. Normal packaging
 merges only into blank supplied glyphs, then emits the complete 4096-byte 5E.
-Keep5F and U7 unchanged. No extra RAM or sprite slot is allocated. The
+Assemble graphics/surprise-palette.asm even with -SkipPackaging. During
+normal packaging replace only four blank palette02 entries of PROM4A with
+00/05/07/09 and emit the full256-byte physical chip. Verify the actually loaded
+lookup PROM in MAME. A real board needs replacement4A as well as5E/CPU chips.
+Keep5F, primary7F and U7 unchanged. No extra RAM or sprite slot is allocated. The
 physical-ROM invariant applies to the new CPU helpers and character output.
 
 After intermission/title/character changes, run tools/test_missy_intermission.py
@@ -163,6 +180,8 @@ and --installed, rotation/READY checks, and board-start color tests. The Missy
 test exercises the five real intermissions with only board/dots seeding,
 compares all script/sprite/position/music-command frames against the
 source-built fast reference, verifies exact boy/bow pixels and limits all
-other raster differences to the requested title/number. Confirm clean
+other raster differences to the requested title/number and alien rectangle; verify all alien pixels and
+renderer-only suppression through the full closing pause, checking shadow,
+buffer, hardware color and pause raster samples. Confirm clean
 next-board colors and removal of all custom scene glyphs. This is emulator
 evidence, not physical-board or audio-playback validation.

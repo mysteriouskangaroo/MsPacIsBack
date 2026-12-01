@@ -91,6 +91,11 @@
   "character_patch": {
     "source": "graphics/missy.asm",
     "offset": 352,
-    "size": 48
+    "size": 144
+  },
+  "palette_patch": {
+    "source": "graphics/surprise-palette.asm",
+    "offset": 8,
+    "size": 4
   }
 }

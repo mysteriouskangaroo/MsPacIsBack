@@ -1,69 +1,90 @@
-# Act IV: Missy
+# Acts IV: Missy and V: Surprise
 
-The second Act III, after completing board 13, becomes **ACT 4 MISSY**. The
-boy waits beside his parents while the original stork brings the baby girl.
-The girl keeps the native baby's body and gains a tiny red bow. The Junior
-scenes after boards 9 and 17, and the earlier Acts I/II, remain original.
+After completing board13, the second ActIII becomes **ACT4 MISSY**. The
+boy faces the other way, close to his parents; the stork reveals a girl with
+a tiny red bow. After board17, the third ActIII becomes **ACT5 SURPRISE**,
+and the stork reveals a baby-sized Galaga based on the supplied image.
+Both older children stand just right of Ms. Pac-Man and face the delivery,
+using the horizontally mirrored stock baby body.
+Junior after board9 and the earlier ActsI/II stay original.
 
 ## Implementation
 
-All six original scripts, actor frames, positions, colors, stork flight,
-sack fall/bounces, music commands and scene durations are preserved.
-Only the targeted scene's title, act numeral and static family decorations
-change. It uses three formerly blank character glyphs in 5E, source-assembled
-from `src/mspac-is-back/asm/graphics/missy.asm`. Two reproduce the original
-boy's 36 yellow pixels beside the parents; one draws a seven-pixel red bow
-above the native baby when the sack script actually reveals frame 0F.
-No sprite graphic in 5F, animation script in U5, extra RAM or hardware sprite
-slot is required. The new U5 entry hook retains every original script byte.
+All six scripts, stork flight, sack drop/bounces, actor positions, music commands
+and scene durations remain original. Missy uses background glyphs16/17 for the
+boy and18 for the bow, retaining the native baby sprite. Surprise hides only
+the published baby sprite color when the sack actually reveals it, then draws
+two background glyphs19/1A. Glyphs1B/1C draw the outward-facing boy at
+x56..62;1D/1E draw his sister and red bow atx64..70. Logical sprite/script
+RAM is unchanged. The previously approved Act IV artwork stays intact.
 
-The CPU helpers reuse inactive Pac-Man cutscene-II body 21A8-2296, verified
-through the canonical U5 overlay and Ghidra trace. Live boundary code,
-shared completion 2195, startup checks, daughterboard wiring and decoder
-traps are preserved. The original READY show/clear handler remains the
-fallback for every other text task. `GAME_RULE_TRACES.md` and reproducible
-Ghidra comments carry the instruction-level evidence.
+The7x8 alien is reduced to about the native baby's7x7 size and adapted to the
+board's available
+cyan, orange and yellow primary colors. The supplied image's dark orange/teal
+are represented by the board's brighter orange/cyan. Its origin is96,206.
+Character art is reassemblable in `asm/graphics/missy.asm`. The pixel reference
+is `asm/graphics/surprise-pixels.json`; no Galaga ROM is needed.
 
-## Local verification
+Palette02 needs cyan/orange/yellow together. `graphics/surprise-palette.asm`
+assembles four entries00/05/07/09 at physical lookup PROM4A offsets0008-000B.
+Packaging requires that original region to be blank and preserves every other
+entry. The primary palette PROM7F is unchanged. This requires a **replacement
+82S126 color lookup PROM at4A** for physical hardware.
 
-- Source assembly, exact chip capacities/address coverage, two-pass startup
-  checksums, U5/U6 encoding round trips and exact-package startup smoke.
-- 25 ROM-free regression checks, including rejection of nonblank glyph
-  overwrites, out-of-chip patches and external/binary character sources.
-- Isolated `-SkipPackaging` build with no ROM inputs or MAME available:
-  identical seven physical CPU images and 48-byte source character strip.
-- Five real intermissions using only overall-board/dots seeding, compared
-  with the source-built fast reference: 3,140 unchanged animation frames.
-- Script pointers/counters, all actor frame/color/position data and music
-  commands match every frame. Measured durations are 590,1275,425,425,425
-  frames for boards 2,5,9,13,17 in both builds.
-- 25 sampled central rasters differ only in the second Act III title,
-  numeral, boy and bow rectangles. The boy mirrors the native baby horizontally
-  at x56..62,y207..213, eight pixels closer to his parents than the first version. The reveal changes exactly43 pixels:36 for the
-  added boy and 7 red bow pixels; the original girl body is untouched.
-- Five clean returns to gameplay: original sprite colors1/3/5/7/9 and no
-  leftover custom glyphs. The separate93-board color test checks all later
-  transition handoffs as well.
+CPU helpers reuse canonical-analysis-confirmed inactive Pac-Man cutscene
+bodies21A8-2296 and22A7-230A. Shared completion2195, entry2297/U5 overlay,
+startup230B, daughterboard decoding and startup checks are retained.
+Post-copy hook97A9->2200 preserves registers and the original cabinet-art
+helper's flags. Surprise requires the sack pointer past84C2 and frame0F;
+a stale baby frame during initial setup cannot trigger the reveal.
+Once revealed, reserved tile4238=1A keeps the native baby hidden through
+the closing pause and board-number increment, until the scene clears.
+The prior state20-only gate stopped too early while the publisher kept
+copying baby color16; the corrected gate follows the visible artwork lifetime.
+See `src/mspac-is-back/GAME_RULE_TRACES.md` and the reproducible Ghidra comments.
 
-Run `python tools/test_missy_intermission.py` and `--installed` after the
-normal build. Reports and snapshots are under
-`src/mspac-is-back/build/missy*/`; source-only evidence is in
-`missy-source-only-report.json`. Tests do not patch program ROMs, animation
-scripts, sprites or palette RAM. Pixel comparisons exclude the fixed HUD
-because later fruit-history selections may depend on the CPU refresh counter.
-These checks do not validate audio playback, full interactive gameplay or
-physical-board timing.
+## Verification
 
-## Output chips
+- Successful assembly, exact CPU capacities/address coverage, two-pass startup
+  checksums, U5/U6 encoding round trips and exact-package startup/coin/start.
+- 27 ROM-free build/deployment checks, including reserved PROM bounds/blank
+  protection and real source-only CPU/144-byte graphics/four-byte palette builds
+  with no ROM inputs, packaging, MAME or deployment.
+- Five real intermissions, seeded only with board/dots counters, compared with
+  the source-built fast reference:3,140 identical animation/script/position and
+  music-command frames; durations590,1275,425,425,425 for boards2,5,9,13,17.
+- 29 sampled central rasters restrict changes to the requested titles/numerals,
+  boy/bow, both outward-facing siblings and alien. Every pixel/color is checked;
+  31 closing-pause frames verify shadow, buffer and hardware colors, with
+  four extra raster samples. The native baby remains hidden
+  only in ActV's renderer copy after actual reveal. Missy's36 boy pixels and
+  seven red bow pixels remain exact.
+- Five clean gameplay handoffs,93-board color/transition checks, rotation/READY,
+  installed maze progression and inverted-board ghost scenarios pass.
+- The exact installed archive and all seven companions match the tested files.
+  Startup smoke verifies actual loaded CPU regions,5E graphics and lookup4A.
 
-The normal build deploys the complete `mspacman.7z` and its six clone overrides.
-This change updates physical CPU chips 6H,6J,U5,U6 and graphics5E. For the
-complete current variation, earlier changes also require 6E and 6F. U7,5F
-and all PROMs stay unchanged. Programmer images are the full-size files in
-`src/mspac-is-back/build/chips/`, plus the complete 4096-byte
-`src/mspac-is-back/build/assets/5e`. The48-byte `missy-glyphs.bin` is an
-intermediate patch strip, not a chip programming image.
+Run `python tools/test_missy_intermission.py` and `--installed` after the normal
+build. Reports/snapshots are under `src/mspac-is-back/build/missy*/`.
+Title preview: `missy-installed/snap/case-5-frame-40.png`; alien reveal:
+`missy-installed/snap/case-5-frame-400.png`.
+Tests exclude the fixed HUD because random fruit history may differ; they do
+not patch program ROMs, scripts, sprites or palettes. These checks do not prove
+audio playback, complete interactive gameplay or physical-board timing.
 
-The physical-ROM invariant remains in force. Intended-board revision,
-chip types/pinouts/programmer settings and hardware/interrupt timing still
-need confirmation before these are called ready to burn/install.
+## Physical chip outputs
+
+The build deploys complete `mspacman.7z` and seven clone companions. Relative
+to the previous Missy version, Surprise changes CPU6H/U6, graphics5E and lookup
+PROM4A. The complete variation also needs earlier changes in6E/6F/6J/U5.
+U7,5F, primary palette7F and sound PROMs remain unchanged.
+
+Full physical programming images are `src/mspac-is-back/build/chips/*`, plus
+`src/mspac-is-back/build/assets/5e` (4096 bytes) and
+`src/mspac-is-back/build/assets/82s126.4a` (256 bytes,256x4 lookup PROM).
+`missy-glyphs.bin` (144 bytes) and `surprise-palette.bin` (four bytes) are
+intermediate strips, not chip-programming images. Decoded CPU/Ghidra views
+and MAME archives are also not programmer images.
+
+Board revision, compatible replacement chip types/pinouts, programmer settings
+and interrupt/hardware timing must still be confirmed before physical installation.

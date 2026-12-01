@@ -119,7 +119,7 @@ def encode_u5(decoded):
 
 WALL_ROTATION = (192, 193, 206, 207, 240, 241, 250, 251, 200, 201, 202, 203, 204, 205, 194, 195, 213, 212, 211, 210, 209, 208, 217, 216, 215, 214, 220, 220, 218, 218, 228, 228, 227, 226, 225, 224, 222, 222, 235, 234, 233, 232, 231, 230, 239, 238, 237, 236, 196, 197, 245, 244, 243, 242, 235, 234, 231, 230, 198, 199, 252, 253, 254, 255)
 ROTATED_WALL_SPARES = {0xce:0xc2,0xcf:0xc3,0xf0:0xc4,0xf1:0xc5,0xfa:0xc6,0xfb:0xc7}
-CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e')
+CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a')
 
 
 def runtime_overrides(verification):
@@ -160,6 +160,15 @@ def apply_character_patch(original, data, offset):
     if any(original[offset:offset+len(data)]):
         raise ValueError('Character patch would overwrite nonblank supplied artwork')
     return original[:offset]+data+original[offset+len(data):]
+
+
+def apply_palette_patch(original, data):
+    """Assign only the four blank palette02 entries in physical 256x4 PROM4A."""
+    if len(original)!=256 or data!=bytes((0,5,7,9)):
+        raise ValueError('Palette02 requires a 256-byte chip and four reviewed lookup entries')
+    if any(original[8:12]):
+        raise ValueError('Palette02 would overwrite a nonblank original color lookup')
+    return original[:8]+data+original[12:]
 
 
 def reference_hints():
@@ -246,10 +255,11 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    if manifest.get('character_patch'):
-        path=Path(manifest['character_patch']['source'])
-        if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
-            raise ValueError('Character source must be assembly inside the assembly directory')
+    for key in ('character_patch','palette_patch'):
+        if manifest.get(key):
+            path=Path(manifest[key]['source'])
+            if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
+                raise ValueError('Character source must be assembly inside the assembly directory')
     regions=sorted((origin,origin+size,name) for name,(origin,size) in found.items())
     for a,b in zip(regions,regions[1:]):
         if a[1]>b[0]:
@@ -330,7 +340,7 @@ def make_merged_archive(chips, settings, output, assets):
         raise ValueError('Merged output must not overwrite the supplied template')
     before=archive_entries(source,output,'merged-template-list.log')
     entry='mspacmnf/pacfast.6f'
-    replacements={entry:chips['pacman.6f'],**{'mspacmnf/'+name:(assets[name] if name=='5e' else chips[name]) for name in CLONE_OVERRIDE_NAMES}}
+    replacements={entry:chips['pacman.6f'],**{'mspacmnf/'+name:(assets[name] if name in assets else chips[name]) for name in CLONE_OVERRIDE_NAMES}}
     if entry not in before:
         raise ValueError('Local merged template is missing '+entry)
     temporary=archive.with_name('mspacman.packaging.7z')
@@ -454,7 +464,7 @@ def deploy_merged_archive(archive, settings, output, clone_override=None, extra_
             if record_before['existed'] and not Path(record_before['backup']).is_file():
                 raise ValueError('First clone chip backup is missing')
         data=override_source.read_bytes()
-        if len(data)!=(2048 if name=='u5' else 4096):
+        if len(data)!=(256 if name=='82s126.4a' else 2048 if name=='u5' else 4096):
             raise ValueError('Clone override must match its reviewed chip size')
         override_records.append({'path':str(clone_destination),'sha256':hashlib.sha256(data).hexdigest(),
                                  'first_deployment_record':str(override_state)})
@@ -584,8 +594,8 @@ def build(args):
         if character_settings:
             offset=character_settings['offset']
             expected_size=character_settings['size']
-            if (offset,expected_size)!=(0x160,48):
-                raise ValueError('Only reviewed blank glyphs 16-18 are assigned to Missy')
+            if (offset,expected_size)!=(0x160,144):
+                raise ValueError('Only reviewed blank glyphs 16-1E are assigned to custom intermissions')
             source=asm/character_settings['source']
             check_source_layout(source,offset)
             target=output/'assets/missy-glyphs.bin'
@@ -599,16 +609,37 @@ def build(args):
                 raise ValueError('Missy character assembly failed: '+assembled.stdout+assembled.stderr)
             character_patch=target.read_bytes()
             if len(character_patch)!=expected_size:
-                raise ValueError('Character source must assemble to exactly three 16-byte glyphs')
+                raise ValueError('Character source must assemble to exactly nine 16-byte glyphs')
+        palette_patch=None
+        palette_settings=manifest.get('palette_patch')
+        if palette_settings:
+            if (palette_settings['offset'],palette_settings['size'])!=(8,4):
+                raise ValueError('Only unused palette02 is assigned to Surprise')
+            source=asm/palette_settings['source']
+            check_source_layout(source,8)
+            target=output/'assets/surprise-palette.bin'
+            target.parent.mkdir(exist_ok=True)
+            target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',
+                     f'--lst={output/"surprise-palette.lst"}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/'surprise-palette.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:
+                raise ValueError('Surprise palette assembly failed: '+assembled.stdout+assembled.stderr)
+            palette_patch=target.read_bytes()
+            if palette_patch!=bytes((0,5,7,9)):
+                raise ValueError('Surprise palette must retain transparent0 and existing cyan/orange/yellow colors')
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:
                 if enabled[address:address+3]!=bytes([0xc3,target&255,target>>8]):
                     raise ValueError(f'Missing Missy intermission/title hook at {address:04X}')
-            if enabled[0x9797:0x979a]!=bytes([0xcd,0x00,0x22]):
+            if enabled[0x9797:0x979a]!=bytes([0x3a,0x00,0x4f]) or enabled[0x97a9:0x97ac]!=bytes([0xcd,0x00,0x22]):
                 raise ValueError('Missing Missy decoration publisher hook')
-            checks.append('Missy: source-assembled 48-byte character patch; physical slots 16-18 only; enabled-bank hooks retained')
+            checks.append('Custom intermissions: source-assembled 144-byte character patch; physical slots 16-1E only; post-copy publisher hook retained')
+        if palette_patch is not None:
+            checks.append('Surprise: source-assembled palette02 lookup; four entries only; transparent pen0 retained')
         if manifest.get('playfield_rotation'):
             if tuple(enabled[0x2fba:0x2ffa])!=WALL_ROTATION:
                 raise ValueError('Assembled rotated-wall glyph table differs from reviewed graphics mapping')
@@ -652,8 +683,11 @@ def build(args):
                 assets['5e']=rotated_wall_graphics(assets['5e'])
             if character_patch is not None:
                 assets['5e']=apply_character_patch(assets['5e'],character_patch,character_settings['offset'])
+            if palette_patch is not None:
+                assets['82s126.4a']=apply_palette_patch(assets['82s126.4a'],palette_patch)
             (output/'assets').mkdir(exist_ok=True)
-            (output/'assets/5e').write_bytes(assets['5e'])
+            for asset_name,data in assets.items():
+                (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)
             temporary=archive.with_suffix('.packaging')
             try:
@@ -756,7 +790,8 @@ def smoke(args):
         result['clone_overrides']=overrides
         enabled=(output/'cpu-enabled.bin').read_bytes()
         for label,data in [('loaded_base_cpu',enabled[:0x4000]),('loaded_u5',enabled[0x8000:0x8800]),('loaded_6j_mirror',enabled[0xb000:0xc000]),
-                           ('loaded_character_graphics',(output/'assets/5e').read_bytes())]:
+                           ('loaded_character_graphics',(output/'assets/5e').read_bytes()),
+                           ('loaded_color_lookup',(output/'assets/82s126.4a').read_bytes())]:
             expected=0
             for byte in data: expected=(expected*33+byte)%2147483647
             result['checks'][label]=result['samples'].get(label)==expected

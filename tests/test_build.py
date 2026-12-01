@@ -127,10 +127,32 @@ class SourceValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'nonblank'):
             project.apply_character_patch(graphics,bytes(48),0x160)
 
+    def test_surprise_palette_changes_only_blank_reserved_entries(self):
+        original=bytearray((i*7)&15 for i in range(256))
+        original[8:12]=bytes(4)
+        result=project.apply_palette_patch(original,bytes((0,5,7,9)))
+        self.assertEqual(result[:8],original[:8])
+        self.assertEqual(result[8:12],bytes((0,5,7,9)))
+        self.assertEqual(result[12:],original[12:])
+        self.assertEqual(original[8:12],bytes(4))
+        original[9]=1
+        with self.assertRaisesRegex(ValueError,'nonblank'):
+            project.apply_palette_patch(original,bytes((0,5,7,9)))
+        for chip,data in ((bytes(255),bytes((0,5,7,9))),(bytes(256),bytes((1,5,7,9))),(bytes(256),bytes(3))):
+            with self.assertRaisesRegex(ValueError,'four reviewed'):
+                project.apply_palette_patch(chip,data)
+
     def test_character_source_cannot_escape_into_rom_inputs(self):
         for source in ('../../roms/5e','graphics/missy.bin'):
             manifest=self.manifest()
-            manifest['character_patch']={'source':source,'offset':0x160,'size':48}
+            manifest['character_patch']={'source':source,'offset':0x160,'size':144}
+            with self.assertRaisesRegex(ValueError,'Character source'):
+                project.check_layout(manifest)
+
+    def test_palette_source_cannot_escape_into_rom_inputs(self):
+        for source in ('../../roms/82s126.4a','graphics/palette.bin'):
+            manifest=self.manifest()
+            manifest['palette_patch']={'source':source,'offset':8,'size':4}
             with self.assertRaisesRegex(ValueError,'Character source'):
                 project.check_layout(manifest)
 
@@ -224,6 +246,8 @@ class SourceValidationTests(unittest.TestCase):
                 checks=json.loads((output/(chip+'.checksum.json')).read_text())
                 self.assertEqual(checks['passes'],2)
                 self.assertEqual((checks['even_sum'],checks['odd_sum']),(0,0))
+            self.assertEqual((output/'assets/missy-glyphs.bin').stat().st_size,144)
+            self.assertEqual((output/'assets/surprise-palette.bin').read_bytes(),bytes((0,5,7,9)))
             self.assertEqual(result['driver'],'mspacmnf')
             self.assertFalse(result['packaged'])
             self.assertFalse((output/'roms/mspacmnf.zip').exists())

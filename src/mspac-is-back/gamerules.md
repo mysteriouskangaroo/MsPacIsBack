@@ -23,7 +23,12 @@ Based on the original `mspacmnf` speedup-chip version.
   rotated ghost house. Attract/intermissions stay unrotated.
 - After board 13, the second Act III becomes ACT 4 MISSY. Junior waits beside
   his parents; the stork reveals a baby girl with a tiny red bow. Original
-  animation/timing remain, and the Junior scenes after boards 9/17 are unchanged.
+  animation/timing remain.
+- After board 17, the third Act III becomes ACT 5 SURPRISE. The same stork
+  delivery reveals a baby-sized Galaga alien, with cyan/orange/yellow art.
+  Both older children face outward beside Ms. Pac-Man. The delivered native
+  baby stays hidden through the closing pause until the scene clears.
+  Junior after board 9 stays original.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression
@@ -43,7 +48,7 @@ gameplay, service diagnostics, audio playback and board timing remain unverified
 The normal build now deploys the merged `mspacman.7z` to
 `C:/games/mame/MAME 0.158 ROMs/`. `mspacmnf/pacfast.6f` is replaced and `mspacmnf/u6` is added in
 that parent archive. The build additionally supplies clone-local 6E/6H/6J,
-U5 and 5e, and deploys all six added chips as identical loose overrides under
+U5, 5e and lookup PROM82s126.4a, and deploys all seven added chips as identical loose overrides under
 `mspacmnf/` beside the archive. Keep that folder when copying the game.
 The speed tiers use the overall board number; maze loops never reset them.
 Blue ghosts keep their stock speed.

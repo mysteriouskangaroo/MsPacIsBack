@@ -311,10 +311,10 @@ OPENING_MAZE_ORDER:
     DB $91,$70,$8A,$68,$71,$FF,$F1,$02,$F2,$03,$F3,$0A,$F4,$02,$65,$90 ; $976C
     DB $68,$70,$68,$67,$66,$65,$90,$61,$70,$61,$65,$68,$66,$90,$63,$90 ; $977C
     DB $86,$90,$85,$90,$85,$70,$86,$68,$65,$FF,$FF ; $978C
-    CALL $2200                 ; $9797: static Junior and bow only in Missy's scene.
+    LD A,($4F00)               ; $9797: original intermission publication gate.
     DB $FE,$00                 ; original CP00; helper returns original A=(4F00).
     DB $28,$0B,$11,$02,$4C,$21,$50,$4F,$01,$0C,$00,$ED,$B0 ; $979C
-    CALL $BE7D ; last death sprite retains upright cabinet artwork.
+    CALL $2200 ; after LDIR: custom decorations, then original BE7D/flags.
     DS 4,$00
     DB $28,$0C,$3A,$0A,$4C,$FE,$3F,$20,$05,$3E,$FF,$32 ; $97B0
     DB $0A,$4C,$21,$85,$96,$C3,$C4,$2C ; $97BC: ends with JP $2CC4 at $97C1.

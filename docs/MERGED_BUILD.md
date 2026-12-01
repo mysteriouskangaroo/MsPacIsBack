@@ -6,20 +6,21 @@ Run `./build.ps1` from `C:/code/MsPacIsBack`.
    preserves startup even/odd checksums in 6E/6F/6H; the failure branch remains.
 2. Rebuild `mspacman.7z` from the immutable project's extracted merged template.
 3. Replace `mspacmnf/pacfast.6f`; add clone-local `u6`, `u5`, `pacman.6e`,
-   `pacman.6h`, `pacman.6j` and `5e`. CPU members come from assembly. Graphics
-   come from supplied 5e with six generated rotated wall glyphs and three
-   source-assembled Missy glyphs in previously blank slots 16-18. 5F stays unchanged.
-4. Verify archive integrity, all 83 output file members, and exact preservation
+   `pacman.6h`, `pacman.6j`, `5e` and `82s126.4a`. CPU members come from assembly. Graphics
+   come from supplied 5e with six generated rotated wall glyphs and nine
+   source-assembled scene glyphs in blank slots 16-1E. Lookup PROM4A changes
+   only palette02 to cyan/orange/yellow for Surprise; 5F/7F stay unchanged.
+4. Verify archive integrity, all 84 output file members, and exact preservation
    of all 76 unrelated original members. Stage identical loose copies of the
-   six added members in `mspacmnf/` beside the archive.
+   seven added members in `mspacmnf/` beside the archive.
 5. Run that archive plus those companions in WolfMAME 0.256 for startup,
    attract, coin/start, RAM and video checks. Verify actual loaded decoded base
-   CPU, U5/U6, high 6J mirror and character graphics against built outputs.
+   CPU, U5/U6, high 6J mirror character graphics and lookup PROM against built outputs.
 6. Preserve first installed archive/companion backups, stage every output,
    then deploy. A failure replacing the archive restores prior companions.
 
 Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
-Companions: the six added files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
+Companions: the seven added files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
 The user authorized rearranging this ROM set as needed. MAME prefers matching
 shared CRCs to nested clone names inside the merged archive, so the loose
 companions are required. Keep that folder alongside the archive when copying
@@ -31,8 +32,8 @@ First archive backup: `build/deployment-backup/mspacman.pre-build.7z`.
 First companion backup records: `build/deployment-backup/mspacmnf-*.first-deployment.json`.
 Later builds never overwrite the first backups.
 
-`-SkipPackaging` assembles/validates CPU source and the 48-byte Missy character
-patch strip without reading graphics inputs. It does not read graphics,
+`-SkipPackaging` assembles/validates CPU source and the 144-byte scene character
+patch strip plus the four-byte Surprise color lookup strip without reading graphics inputs. It does not read graphics,
 merged templates, installed archives or other ROM inputs; it does not invoke
 7-Zip/MAME or deploy anything. CI uses that mode. Reference builds retain
 local flat ZIPs. The template's trailing metadata prevents an ordinary 7-Zip

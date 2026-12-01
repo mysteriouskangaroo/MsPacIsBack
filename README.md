@@ -28,10 +28,13 @@ on loop three: boards 1-13 form the first loop, 14-29 the second, and 30-45
 the third. The maze keeps its original center; READY appears just above the
 rotated ghost house and clears without erasing walls.
 
-After board **13**, the second Act III becomes **ACT 4 ? MISSY**. Junior waits
+After board **13**, the second Act III becomes **ACT 4 MISSY**. Junior waits
 beside his parents, and the stork reveals a baby girl with a tiny red bow.
-The stork, drop/bounce animation and timing stay original. The Junior scenes
-after boards 9 and 17 remain unchanged. See [Missy implementation and checks](docs/MISSY_INTERMISSION.md).
+The stork, drop/bounce animation and timing stay original. After board **17**,
+the third Act III becomes **ACT 5 SURPRISE**: the stork reveals a baby-sized Galaga
+alien while both older children face outward beside Ms. Pac-Man. The alien
+is based on the supplied image. Junior after board 9 stays original.
+See [intermission implementation and checks](docs/MISSY_INTERMISSION.md).
 
 ## Build and deploy
 
@@ -41,13 +44,15 @@ after boards 9 and 17 remain unchanged. See [Missy implementation and checks](do
 clone-local files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
 
 The merged template and extracted files come from the project's immutable
-`roms/`. **mspacmnf/pacfast.6f** is replaced and six clone members are added:
-**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e**. All 76 unrelated existing
-members are preserved (83 output members). MAME prefers matching shared CRCs
+`roms/`. **mspacmnf/pacfast.6f** is replaced and seven clone members are added:
+**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e, 82s126.4a**. All 76 unrelated existing
+members are preserved (84 output members). MAME prefers matching shared CRCs
 inside a merged archive, so the build also tests/deploys identical loose copies
-of those six files. Keep the `mspacmnf/` folder beside the archive when copying
-this game. 5E changes six unused wall glyphs and three formerly blank Missy
-glyphs; HUD graphics stay intact. 5F is unchanged.
+of those seven files. Keep the `mspacmnf/` folder beside the archive when copying
+this game. 5E changes six unused wall glyphs and nine formerly blank intermission
+glyphs; HUD graphics stay intact. 5F is unchanged. The complete 256-byte
+`src/mspac-is-back/build/assets/82s126.4a` output is also required on real
+hardware: its spare palette02 supplies the alien colors.
 The original installed archive is
 kept at `build/deployment-backup/mspacman.pre-build.7z`, and subsequent builds
 never overwrite that first backup. Source-only `-SkipPackaging` builds do
@@ -78,7 +83,7 @@ python tools/test_maze_cycle.py                # maze draw/restore/progression
 python tools/test_playfield_rotation.py         # orientation, HUD, controls and mouth phases
 python tools/test_board_start_colors.py         # 93 real board transitions and sprite colors
 python tools/test_ghost_speed.py --inverted      # movement on inverted board 30
-python tools/test_missy_intermission.py --installed # Act IV and unchanged original scenes
+python tools/test_missy_intermission.py --installed # Acts IV/V and original scenes
 ./src/mspac-is-back/asm/test-mame.ps1           # narrow startup/coin/start smoke
 ```
 

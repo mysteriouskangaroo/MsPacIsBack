@@ -190,7 +190,7 @@ CHIP_PACMAN_6H_START:
 ; The canonical U5 overlay jumps from $21A1 to $344F, leaving $21A8-$2296
 ; unreachable legacy Pac-Man cutscene-II code/data. Reuse only this body;
 ; retain shared finish $2195, overlay $21A0-$21A7 and entry $2297.
-; All new behavior is limited to completed board 13 (second Act III).
+; Custom scenes are board13 Missy and board17 Surprise; board9 stays Junior.
 MISSY_TEXT_GATE:
     LD A,B
     AND $7F
@@ -199,6 +199,11 @@ MISSY_TEXT_GATE:
     CALL MISSY_ACTIVE
     JR NZ,MISSY_TEXT_FALLBACK
     LD HL,MISSY_TITLE
+    LD A,($4E13)
+    CP $10
+    JR NZ,CUSTOM_TITLE_SELECTED
+    LD HL,SURPRISE_TITLE
+CUSTOM_TITLE_SELECTED:
     JP $2C62                   ; original text renderer, with B/clear bit intact.
 MISSY_TEXT_FALLBACK:
     LD A,B
@@ -213,8 +218,11 @@ MISSY_ACT_ENTRY:
     LD A,($42AC)
     CP $03
     RET NZ                     ; respect original F8 clear; never redraw after it.
-    LD A,$04
-    LD ($42AC),A               ; only this Act III appearance says ACT 4.
+    LD A,($4E13)
+    RRCA
+    RRCA
+    INC A                      ; board0C -> ACT4; board10 -> ACT5.
+    LD ($42AC),A
     RET
 MISSY_TITLE:
     DW $026B                   ; original JUNIOR title location and ten-cell width.
@@ -224,73 +232,70 @@ MISSY_TITLE:
 MISSY_DECORATIONS:
     PUSH BC
     PUSH DE
-    PUSH HL                    ; replacement for LD A,(4F00) at $9797.
+    PUSH HL                    ; post-copy hook at97A9, not script state.
+; The background's reserved lower alien tile owns the replacement lifetime.
+; Main state advances20->21->23 and board increments BEFORE the scene clears.
+; Keep hiding the copied native baby through that closing pause; no RAM flag.
+    LD A,($4E00)
+    CP $03
+    JR NZ,SURPRISE_LIFETIME_DONE
+    LD A,($4238)
+    CP $1A
+    JR NZ,SURPRISE_LIFETIME_DONE
+    XOR A
+    LD ($4C0B),A
+SURPRISE_LIFETIME_DONE:
     CALL MISSY_ACTIVE
     JR NZ,MISSY_DECORATIONS_DONE
     LD A,($4F54)
     AND $3F
-    CP $37                     ; parent artwork, after the ACT placard animation.
+    CP $37
     JR NZ,MISSY_DECORATIONS_DONE
     LD A,($4D04)
     CP $C0
     JR NZ,MISSY_DECORATIONS_DONE
     LD A,($4D05)
     CP $C0
-    JR NZ,MISSY_DECORATIONS_DONE ; wait until the parents reach their original pose.
+    JR NZ,MISSY_DECORATIONS_DONE ; both custom scenes wait for the settled parents.
+    LD A,($4E13)
+    CP $10
+    JR Z,SURPRISE_FAMILY
     LD HL,MISSY_BOY_TILES
-    LD BC,$0216                ; two characters, original baby's color16.
+    LD BC,$0216                ; ActIV boy remains exactly as approved.
     CALL DRAW_MISSY_TILES
     LD A,($4F58)
     AND $3F
-    CP $0F                     ; sack script has actually revealed the baby.
+    CP $0F
     JR NZ,MISSY_DECORATIONS_DONE
     LD HL,MISSY_BOW_TILE
-    LD BC,$0109                ; red bow palette; body remains the original sprite.
+    LD BC,$0109
+    CALL DRAW_MISSY_TILES
+    JR MISSY_DECORATIONS_DONE
+SURPRISE_FAMILY:
+    LD HL,SURPRISE_BOY_TILES
+    LD BC,$0216                ; right-facing older boy at56..62,207..213.
+    CALL DRAW_MISSY_TILES
+    LD HL,SURPRISE_GIRL_TILES
+    LD BC,$0209                ; right-facing sister at64..70, with red bow.
+    CALL DRAW_MISSY_TILES
+SURPRISE_REVEAL:
+    LD A,($4F0A)
+    CP $C5                     ; past actual sack-script reveal84C2, not stale0F.
+    JR C,MISSY_DECORATIONS_DONE
+    LD A,($4F58)
+    AND $3F
+    CP $0F
+    JR NZ,MISSY_DECORATIONS_DONE
+    XOR A
+    LD ($4C0B),A               ; first reveal; later closing frames use tile lifetime.
+    LD HL,SURPRISE_ALIEN_TILES
+    LD BC,$0202                ; two tiles spanning seven-by-eight baby-sized pixels.
     CALL DRAW_MISSY_TILES
 MISSY_DECORATIONS_DONE:
     POP HL
     POP DE
     POP BC
-    LD A,($4F00)               ; displaced instruction, before original CP 00.
-    RET
-DRAW_MISSY_TILES:
-    LD E,(HL)
-    INC HL
-    LD D,(HL)
-    INC HL
-    LD A,(HL)
-    INC HL
-    LD (DE),A
-    PUSH HL
-    LD HL,$0400
-    ADD HL,DE
-    LD (HL),C                  ; corresponding color cell; no extra sprite slot/RAM.
-    POP HL
-    DJNZ DRAW_MISSY_TILES
-    RET
-MISSY_BOY_TILES:
-    DW $42D7                   ; upright x56,y200; mirrored boy at56..62,207.
-    DB $16
-    DW $42D8                   ; x56,y208; pixels finish at y213, close to parents.
-    DB $17
-MISSY_BOW_TILE:
-    DW $4237                   ; x96,y200; tiny bow at98..100,204..206 above baby.
-    DB $18
-    ASSERT $ <= $2270
-    DS $2270-$,$00
-MISSY_ACTIVE:
-    LD A,($4E00)
-    CP $03
-    RET NZ
-    LD A,($4E04)
-    CP $20                     ; live Ms. Pac-Man intermission state, not legacy16.
-    RET NZ
-    LD A,($4E13)
-    CP $0C                     ; completed board13, before normal board increment.
-    RET NZ
-    LD A,($4F00)
-    CP $01
-    RET
+    JP $BE7D                   ; retain original cabinet-art A/flags.
     ASSERT $ <= $2297
     DS $2297-$,$00
     DB $3A,$08,$4E ; $2297 | reference: ld      a,(#4e08)	; load A with 3rd cutscene subroutine number (pac-man only)
@@ -303,52 +308,67 @@ MISSY_ACTIVE:
     DB $22 ; $22A4
     DB $FE ; $22A5 | reference: 22		; #22FE
     DB $22 ; $22A6
-    DB $3A,$3A,$4D ; $22A7 | reference: ld	a,(#4d3a)
-    DB $D6,$25 ; $22AA | reference: sub 	#25
-    DB $C2,$30,$21 ; $22AC | reference: jp      nz,#2130
-    DB $3C ; $22AF | reference: inc     a
-    DB $32,$A0,$4D ; $22B0 | reference: ld      (#4da0),a
-    DB $32,$B7,$4D ; $22B3 | reference: ld      (#4db7),a
-    DB $CD,$06,$05 ; $22B6 | reference: call    #0506
-    DB $21,$08,$4E ; $22B9 | reference: ld      hl,#4e08	; load HL with state in third cutscene
-    DB $34 ; $22BC | reference: inc     (hl)		; increase
-    DB $C9 ; $22BD | reference: ret     		; return
-    DB $3A,$01,$4D ; $22BE | reference: ld      a,(#4d01)
-    DB $FE,$FF ; $22C1 | reference: cp      #ff
-    DB $28,$05 ; $22C3 | reference: jr      z,#22ca         ; (5)
-    DB $FE,$FE ; $22C5 | reference: cp      #fe
-    DB $C2,$30,$21 ; $22C7 | reference: jp      nz,#2130
-    DB $3C ; $22CA | reference: inc     a
-    DB $3C ; $22CB | reference: inc     a
-    DB $32,$01,$4D ; $22CC | reference: ld      (#4d01),a
-    DB $3E,$01 ; $22CF | reference: ld      a,#01
-    DB $32,$B1,$4D ; $22D1 | reference: ld      (#4db1),a
-    DB $CD,$FE,$1E ; $22D4 | reference: call    #1efe
-    DB $F7 ; $22D7 | reference: rst     #30		; set timed task to increase state in 3rd cutscene (#4E08)
-    DB $4A ; $22D8 | reference: 09 00				; task timer = #4A, task = 9, parameter = 0
-    DB $09,$00 ; $22D9
-    DB $18,$DC ; $22DB | reference: jr      #22b9           ; jump back and return
-    DB $3A,$32,$4D ; $22DD | reference: ld      a,(#4d32)
-    DB $D6,$2D ; $22E0 | reference: sub     #2d
-    DB $28,$D5 ; $22E2 | reference: jr      z,#22b9         ; (-43)
-    DB $3A,$00,$4D ; $22E4 | reference: ld      a,(#4d00)
-    DB $32,$D2,$4D ; $22E7 | reference: ld      (#4dd2),a
-    DB $3A,$01,$4D ; $22EA | reference: ld      a,(#4d01)
-    DB $D6,$08 ; $22ED | reference: sub     #08
-    DB $32,$D3,$4D ; $22EF | reference: ld      (#4dd3),a
-    DB $C3,$30,$21 ; $22F2 | reference: jp      #2130
-    DB $3A,$32,$4D ; $22F5 | reference: ld      a,(#4d32)
-    DB $D6,$1E ; $22F8 | reference: sub     #1e
-    DB $28,$BD ; $22FA | reference: jr      z,#22b9         ; (-67)
-    DB $18,$E6 ; $22FC | reference: jr      #22e4           ; (-26)
-    DB $AF ; $22FE | reference: xor     a		; A := #00
-    DB $32,$08,$4E ; $22FF | reference: ld      (#4e08),a	; clear state in third cutscene
-    DB $F7 ; $2302 | reference: rst     #30		; set timed task to increase main subroutine number (#4E04)
-    DB $45 ; $2303 | reference: 00 00				; task timer = #45, task = #00, parameter = #00
-    DB $00,$00 ; $2304
-    DB $21,$04,$4E ; $2306 | reference: ld      hl,#4e04	; load HL with level state subroutine #
-    DB $34 ; $2309 | reference: inc     (hl)		; increment
-    DB $C9 ; $230A | reference: ret     		; return
+    ASSERT $ == $22A7
+; Enabled U5 overlay at229A jumps3469; this legacy Pac-Man ActIII body
+; is not entered. Keep2297/overlay and startup230B intact. No decoder traps.
+SURPRISE_TITLE:
+    DW $026B
+    DB "SURPRISE@@",$2F,$8F,$2F,$80
+SURPRISE_ALIEN_TILES:
+    DW $4237                   ; x96,y200: first alien pixels at96..102,206.
+    DB $19
+    DW $4238                   ; x96,y208: finish at y213; lifetime sentinel1A.
+    DB $1A
+SURPRISE_BOY_TILES:
+    DW $42D7
+    DB $1B
+    DW $42D8
+    DB $1C
+SURPRISE_GIRL_TILES:
+    DW $42B7
+    DB $1D
+    DW $42B8
+    DB $1E
+MISSY_ACTIVE:
+    LD A,($4E00)
+    CP $03
+    RET NZ
+    LD A,($4E04)
+    CP $20
+    RET NZ
+    LD A,($4F00)
+    DEC A
+    RET NZ
+    LD A,($4E13)
+    CP $0C                     ; second Act III: Missy.
+    RET Z
+    CP $10                     ; third Act III: Surprise.
+    RET
+DRAW_MISSY_TILES:
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    LD A,(HL)
+    INC HL
+    LD (DE),A
+    PUSH HL
+    LD HL,$0400
+    ADD HL,DE
+    LD (HL),C
+    POP HL
+    DJNZ DRAW_MISSY_TILES
+    RET
+MISSY_BOY_TILES:
+    DW $42D7
+    DB $16
+    DW $42D8
+    DB $17
+MISSY_BOW_TILE:
+    DW $4237
+    DB $18
+    ASSERT $ <= $230B
+    DS $230B-$,$00
     DB $21,$00,$50 ; $230B | reference: ld      hl,#5000	; load HL with starting memory address
     DB $06,$08 ; $230E | reference: ld      b,#08		; For B = 1 to 8
     DB $AF ; $2310 | reference: xor     a		; A := #00

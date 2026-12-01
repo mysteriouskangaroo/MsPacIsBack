@@ -72,7 +72,9 @@ Completed boards 2 and 5 call Acts I and II; boards 9, 13 and 17 call Act III.
 The overall board at 4E13 is zero-based and advances after the scene. U5
 patches route 2108 to 3435, 21A1 to 344F and 229A to 3469. Thus legacy Pac-Man
 cutscene-II tables/body 21A8-2296 are unreachable in Ms. Pac-Man, while shared
-completion helper 2195 remains live. These are separate from six-channel
+completion helper 2195 remains live. The unconditional229A ->3469 overlay
+also bypasses legacy Pac-Man ActIII table/body22A7-230A; startup230B is the
+next live boundary. These are separate from six-channel
 scripts at 81F0+ and the interpreter349C. Live mode/state are4E00=3,4E04=20
 hex,4F00=1; inherited state-16 comments are not the active patched dispatcher.
 
