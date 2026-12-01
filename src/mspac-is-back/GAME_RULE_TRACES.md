@@ -341,48 +341,63 @@ These checks do not validate full interactive gameplay, audio playback or
 physical-board timing. Board revision, chip/pinout/programmer settings and
 hardware timing remain unresolved for physical installation.
 
-## Galaxian7650 and the last seven stage icons
+## Galaxian and energizer risk/reward bonuses
 
-Canonical initial analysis lives in src/originals/ghidra, reproduced by
-AnnotateMsPacManBonus.java. The original refresh selector875F picked seven
-types, while eighth triple87B2 and packed-BCD index0D were unused. The
-variation changes only the fixed-stage cutoff and random divisor to8.
-Boards1-7 retain their original fruit; board8 is Galaxian. Board9+ uses
-(R&31)%8 independently at both dot-threshold releases. Fruit route selection
-87CD and logical collision8818 stay independent of type/score and maze cycling.
+Boards1-8 retain cherry through Galaxian7650. At875F,4E13<8 indexes879D;
+otherwise JP8128 calls original9504 to refresh live energizer tiles into
+current-player4E34..37.9504 uses the shared maze selector94BD/address list951C
+and rotation-aware readerBE68. Count glyph14, ignoring flash colors and stale
+saved values.8150 computes index=(zero-based overall level&3)+remaining0..4:
+question stages cycle max apple,pear,banana,Galaxian; each eaten pellet lowers
+one rank. Both40/B0 releases independently sample; active fruit is unchanged.
+Routes87CD still use R; bonus type no longer does. No new RAM counter is added.
 
-New type triple38/09/0D selects Galaxian sprite38, red/blue/yellow palette09
-and score index0D. Packed-BCD50/76 encodes7650 at base6H2B31/32 AND enabled
-U5 overlay8111/8112 (8110 is copied to2B30). Editing only6H is insufficient.
-The collection continuation at8833 calls8030 ->8170. It preserves the index
-in C, returns popup3E for0D or original index+2 otherwise, stores4C0C, then
-restores A=C before19B2 enqueues the unchanged task19 award. The task dispatcher
-passes the queued parameter in B to2A5A, retaining BCD carry, score display,
-high score and extra-life logic. The original54/task05 popup timer still runs.
+Triple87B2 remains38/09/0D. PackedBCD50/76 at base6H2B31/32 AND U5overlay8111/12
+awards7650.8833 CALL8030->8170 returns3E for0D, otherwise original index+2,
+restores score index from C, then enqueues original task19. BCD carry/high
+score/extra life and54/task05 popup expiry remain original.5F38/3E replace
+reviewed duplicate aliases34/36; original sack07,baby0F,blank1F remain intact.
 
-Sack07, baby0F and blank1F are used by the original intermissions. None is
-replaced. Physical5F38/3E were exact duplicate aliases of34/36, unused by live
-player/death/intermission selectors. Packaging verifies those original graphic
-relationships, then inserts source-assembled Galaxian and7650 artwork into
-those two64-byte slots. All other5F artwork stays exact. CI assembles the
-patches without supplied graphics. The existing palette needs no bonus change.
+8793 JP8033 uses raw zero-based4E13, avoiding the one-based board256 wrap.
+Boards1-7 draw a prefix;81B0 starts a seven-icon window at level-6.8060 has
+eight fixed pairs then four periodic pairs8070..77:7C/14,7D/17,7E/16,7F/09.
+2C13 CALL80B0 advances DE, wraps8078->8070 and advances HUDHL2.2C03 CALL80F0
+uses native quartet bases81EC=A0/A4/A8/78 and changes only top-left to7C..7F.
+Each custom corner retains every original fruit pixel plus a3x5 white? in six
+previously empty pixels(x0..2,y0..4). Normal fruit size/shape/RGB remain exact.
+2C0C CALL8108 paints native14/17/16/09, then8769/817A changes only risk Galaxian
+color pair8077's top-left to13. Physical4A004C-004F=00/01/09/0F supplies its
+native red/yellow plus white; other quadrants/fixed Galaxian remain09. Palette13
+was black and had zero writes in the93-board/five-intermission baseline audit.
+No normal palette is changed.6E/6F stay original blanks; FD remains invisible.
+Helpers8078/80BB/8159/81E8 draw the native icon and substitute its corner,
+preserving HL/BC/DE. Additional reviewed padding8108..810F and81E8..81EF lies
+outside all overlay windows;8769..876F reuses skipped bonus-random code.
 
-HUD2BEA still obtains the one-based board count;8793 caps it at15, and8033
-handles count0 at the eight-bit wrap as15. Helpers803A/80B0 draw at most seven
-pairs from8060: eight fixed-stage types then seven question marks. The last
-seven board stages scroll; random stages each add a question mark, independent
-of the actual selected bonus. Board8 shows strawberry..Galaxian, board9
-orange..Galaxian,?, and board15+ shows seven marks. Blank5E78-7B becomes the
-Galaxian icon and7C-7F the red/gold question. Bottom-row character address order
-makes2B8F's four writes top-right,top-left,bottom-right,bottom-left. Neither
-lives cells nor playfield rotation are part of this history window.
+HUD quadrant order is top-right,top-left,bottom-right,bottom-left; icons show
+stage maximum, remain fixed/upright, and never enter the lives area.
 
-8030-8047,8060-807F,80B0-80BF and8170-817F were FF padding outside all40
-U5 overlay source windows. Live boundaries8048/8058/8082/80A8/80C0/8180 remain
-intact. New helpers avoid all daughterboard disable traps, including fetches.
-No runtime RAM or hardware sprite slot is added. Local reports document250
-isolated calls and six real main-loop scenarios covering both players and
-normal/rotated boards:7650 added to2350 produces10000, high score updates,
-one extra life is awarded and the point sprite clears on its original timer.
-All four new bitmap images are checked pixel-for-pixel. These seeded emulator
-checks do not establish physical-board timing or complete interactive gameplay.
+Helpers/data use reviewed U5 padding8030-8047,8060-807F,80B0-80BF,80F0-80FF,
+8128-813F,8150-815F,8170-817F,81B0-81BF, outside all40 source overlay windows
+and all decoder traps. Adjacent live overlay bytes remain intact. Graphics
+and CPU chips keep exact physical capacities/scrambling/startup checks.
+
+Focused MAME tests cover3588 isolated cases: every later8-bit board/all five
+remaining counts, all16 spatial masks/both players/both releases across all
+maze/orientation/phase combinations, within-board4->0 transitions, all256
+history windows, ten exact bitmaps and all awards.62 real main-loop cases
+verify deterministic selection, score carry/high score/extra life/popup expiry.
+These are seeded emulator checks, not full gameplay or physical-board timing.
+
+The original risk artwork incorrectly reused blankFD, which the maze stream
+emits as invisible filler (43 cells on layout1). RAM tile values were correct;
+the new bitmap made those cells visible question marks. The regression now
+checks emitted glyph usage and every wall bitmap, and93 real gameplay starts
+reject any HUD glyph outside the fixed seven-slot history rectangle. Current7C-7F corner substitutions preserve native fruit artwork without any
+wall glyph reuse.
+
+The risk-icon bitmap tests render original apple/pear/banana icons and compare
+question variants against those actual pixels and fixed Galaxian. Removing only
+six white mark pixels must leave identical native fruit RGB/shape/size. Four64-
+byte graphics strips and a four-byte palette13 strip assemble in ROM-free CI;
+normal packaging emits complete5E/5F/4A physical images.

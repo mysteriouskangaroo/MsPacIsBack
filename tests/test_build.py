@@ -159,6 +159,28 @@ class SourceValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'reviewed 64-byte slots'):
             project.apply_bonus_graphic(bytes(4096),bytes(63),hud)
 
+    def test_risk_palette_preserves_all_original_entries_except_spare13(self):
+        original=bytearray((i*3)&15 for i in range(256));original[0x4c:0x50]=bytes(4)
+        result=project.apply_risk_palette_patch(original,bytes((0,1,9,15)))
+        self.assertEqual(result[:0x4c],original[:0x4c]);self.assertEqual(result[0x50:],original[0x50:])
+        self.assertEqual(result[0x4c:0x50],bytes((0,1,9,15)))
+        original[0x4c]=1
+        with self.assertRaisesRegex(ValueError,'nonblank'):
+            project.apply_risk_palette_patch(original,bytes((0,1,9,15)))
+        with self.assertRaisesRegex(ValueError,'four reviewed'):
+            project.apply_risk_palette_patch(bytes(256),bytes((0,1,9,14)))
+
+    def test_blank_maze_wall_glyphs_are_never_bonus_slots(self):
+        # FD is blank artwork but the real maze renderer emits it as filler.
+        # C8..CD and FC..FF must stay out of bonus allocation altogether.
+        for offset in (0xc80,0xcc0,0xfc0):
+            with self.assertRaisesRegex(ValueError,'reviewed'):
+                project.apply_bonus_graphic(bytes(4096),bytes(64),{'chip':'5e','offset':offset,'size':64})
+        manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+        next(entry for entry in manifest['bonus_graphics'] if entry['name']=='risk-corners')['offset']=0xfc0
+        with self.assertRaisesRegex(ValueError,'four reviewed slots'):
+            project.check_layout(manifest)
+
     def test_bonus_sources_must_be_assembly_and_all_slots_are_required(self):
         manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
         manifest['bonus_graphics'][0]['source']='../../roms/5f'
@@ -167,6 +189,13 @@ class SourceValidationTests(unittest.TestCase):
         manifest['bonus_graphics'].pop()
         with self.assertRaisesRegex(ValueError,'four reviewed slots'):
             project.check_layout(manifest)
+
+    def test_risk_palette_source_cannot_escape_into_rom_inputs(self):
+        for source in ('../../roms/82s126.4a','graphics/risk-palette.bin'):
+            manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+            manifest['risk_palette_patch']['source']=source
+            with self.assertRaisesRegex(ValueError,'Character source'):
+                project.check_layout(manifest)
 
     def test_character_source_cannot_escape_into_rom_inputs(self):
         for source in ('../../roms/5e','graphics/missy.bin'):
@@ -274,7 +303,8 @@ class SourceValidationTests(unittest.TestCase):
                 self.assertEqual((checks['even_sum'],checks['odd_sum']),(0,0))
             self.assertEqual((output/'assets/missy-glyphs.bin').stat().st_size,144)
             self.assertEqual((output/'assets/surprise-palette.bin').read_bytes(),bytes((0,5,7,9)))
-            for name in ('galaxian-history','galaxian-sprite','7650-sprite','random-history'):
+            self.assertEqual((output/'assets/risk-palette.bin').read_bytes(),bytes((0,1,9,15)))
+            for name in ('galaxian-history','galaxian-sprite','7650-sprite','risk-corners'):
                 self.assertEqual((output/'assets'/(name+'.bin')).stat().st_size,64)
             self.assertFalse((output/'assets/5f').exists())
             self.assertEqual(result['driver'],'mspacmnf')

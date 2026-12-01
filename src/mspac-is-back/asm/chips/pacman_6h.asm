@@ -1440,19 +1440,18 @@ MISSY_BOW_TILE:
     DB $0E,$07 ; $2BFD | reference: LD	C,#07 		; C is 7 = the total number of locations to draw
     DB $21,$04,$40 ; $2BFF | reference: LD	HL,#4004 	; Load HL with the start of video memory
     DB $1A ; $2C02 | reference: LD	A,(DE) 		; Load A with value from fruit table
-    DB $CD,$8F,$2B ; $2C03 | reference: CALL	#2B8F 		; Draw fruit subroutine
+    CALL $80F0 ; $2C03: risk-icon quadrant mapper; ordinary icons use2B8F.
+; | reference: CALL	#2B8F 		; Draw fruit subroutine
     DB $3E,$04 ; $2C06 | reference: LD	A,#04 		;
     DB $84 ; $2C08 | reference: ADD	A,H 		; Add 400 to HL
     DB $67 ; $2C09 | reference: LD	H,A 		; HL now points to color memory
     DB $13 ; $2C0A | reference: INC	DE 		; DE now points to color code in fruit table
     DB $1A ; $2C0B | reference: LD	A,(DE) 		; Load A with color code from fruit table
-    DB $CD,$80,$2B ; $2C0C | reference: CALL	#2B80 		; Draw color subroutine
+    CALL $8108 ; $2C0C: native fruit colors, Galaxian question corner palette13.
     DB $3E,$FC ; $2C0F | reference: LD	A,#FC 		;
     DB $84 ; $2C11 | reference: ADD	A,H 		; Subtract 4 from H
     DB $67 ; $2C12 | reference: LD	H,A 		; HL now points back to video memory
-    DB $13 ; $2C13 | reference: INC	DE 		; Increase pointer to next fruit in table
-    DB $23 ; $2C14 | reference: INC	HL 		;
-    DB $23 ; $2C15 | reference: INC	HL 		; Next starting point is 2 bytes higher
+    CALL $80B0 ; $2C13: advance pair, wrap four risk stages, advance HUD by2.
     DB $0D ; $2C16 | reference: DEC	C 		; Count down how many clears to draw
     DB $10,$E9 ; $2C17 | reference: DJNZ	#2C02 		; Next B ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ loop back and draw next fruit
     DB $0D ; $2C19 | reference: DEC	C 		; Count down C. Did C just turn negative?

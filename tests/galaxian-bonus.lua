@@ -33,8 +33,23 @@ local function clear()
  for a=0x5060,0x506f do mem:write_u8(a,0) end
  word(0x4c80,0x4cc0);word(0x4c82,0x4cc0)
 end
--- Random test path: LD R,seed; CALL875F. Seven M1 cycles through LD A,R
--- give sampledR=(seed+7)&7F, exhausting all32 masked inputs with32 seeds.
+local function maze(level)
+ if level<2 then return 0 elseif level<5 then return 1 elseif level<9 then return 2 elseif level<13 then return 3 end
+ return ((level-13)//4)%4
+end
+local function energizers(level,mask)
+ local table=mem:read_u16(0x951c+2*maze(level));local cells={}
+ local rotated=level>=29 and ((level-29)//16)%2==0
+ for i=0,3 do
+  local a=mem:read_u16(table+2*i)
+  if rotated then a=0x8400-a end
+  cells[#cells+1]=a
+  mem:write_u8(a,(mask&(1<<i))~=0 and 0x14 or 0x40)
+  mem:write_u8(a+0x400,(i%2)==0 and 0 or 9) -- flashing/dark color is irrelevant.
+  mem:write_u8(0x4e34+i,(mask&(1<<i))~=0 and 0x40 or 0x14) -- deliberately stale save.
+ end
+ return cells
+end
 local function run(code)
  local program={0,0xf3} --4F00 stays zero; original intermission flag.
  for _,v in ipairs(code) do program[#program+1]=v end
@@ -51,21 +66,36 @@ end
 for _,range in ipairs({{0x0038,0x003f},{0x03b0,0x03b7},{0x1600,0x1607},{0x2120,0x2127},{0x3ff0,0x3ff7},{0x8000,0x8007},{0x97f0,0x97f7}}) do
  taps[#taps+1]=mem:install_read_tap(range[1],range[2],"bonus_bank_"..range[1],function()if measured then bank_reads=bank_reads+1 end end)
 end
-for level=0,7 do for _,dots in ipairs({0x40,0xb0}) do cases[#cases+1]={kind="spawn",level=level,dots=dots} end end
-for _,level in ipairs({8,13,29,45,61,254}) do for seed=0,31 do cases[#cases+1]={kind="random",level=level,seed=seed} end end
+for level=0,7 do for _,dots in ipairs({0x40,0xb0}) do cases[#cases+1]={kind="spawn",level=level,dots=dots,mask=0} end end
+-- Every representable later board, all five remaining counts, regardless of R.
+for level=8,255 do for n=0,4 do cases[#cases+1]={kind="risk",level=level,mask=(1<<n)-1,seed=level%32} end end
+-- All16 spatial masks, both release thresholds, both players, every maze/orientation/phase.
+for level=14,45 do for mask=0,15 do for player=0,1 do for _,dots in ipairs({0x40,0xb0}) do
+ cases[#cases+1]={kind="risk",level=level,mask=mask,player=player,dots=dots,seed=(mask*13+level)%128}
+end end end end
+for _,level in ipairs({8,9,10,11,31,47}) do for player=0,1 do cases[#cases+1]={kind="pair",level=level,player=player} end end
 for player=0,1 do for fruit=0,7 do cases[#cases+1]={kind="collect",player=player,fruit=fruit} end end
-for level=0,20 do cases[#cases+1]={kind="history",level=level} end
-for _,level in ipairs({29,45,61,254,255}) do cases[#cases+1]={kind="history",level=level} end
-for _,name in ipairs({"sprite-galaxian","sprite-7650","icon-galaxian","icon-random"}) do cases[#cases+1]={kind="art",name=name} end
+for level=0,255 do cases[#cases+1]={kind="history",level=level} end
+for _,name in ipairs({"sprite-galaxian","sprite-7650","icon-galaxian","icon-risk-apple","icon-risk-pear","icon-risk-banana","icon-risk-galaxian","icon-native-apple","icon-native-pear","icon-native-banana"}) do cases[#cases+1]={kind="art",name=name} end
 local function begin()
  index=index+1
  if index>#cases then
   local f=assert(io.open("galaxian-result.json","w"));f:write('{"cases":['..table.concat(results,",")..'],"samples":['..table.concat(samples,",")..']}\n');f:close();manager.machine:exit();return
  end
  current=cases[index];clear();local c=current;local code={}
- if c.kind=="spawn" or c.kind=="random" then
+ if c.kind=="spawn" or c.kind=="risk" or c.kind=="pair" then
   mem:write_u8(0x4e13,c.level);mem:write_u8(0x4e0e,c.dots or 0x40)
-  byte(code,0x3e,c.seed or 0,0xed,0x4f);call(code,c.kind=="random" and 0x875f or 0x86ee)
+  mem:write_u8(0x4e09,c.player or 0)
+  local cells=energizers(c.level,c.kind=="pair" and 15 or c.mask)
+  for a=0x4e38,0x4e65 do mem:write_u8(a,0x5a) end -- inactive player's saved state.
+  byte(code,0x3e,c.seed or 0,0xed,0x4f);call(code,0x86ee)
+  if c.kind=="pair" then
+   byte(code,0x3a,0xd4,0x4d,0x32,0xa0,0x4f)
+   for _,a in ipairs(cells) do byte(code,0x21,a&255,a>>8,0x36,0x40) end
+   call(code,0x86ee) -- an existing live fruit must keep its first sampled value.
+   byte(code,0x3a,0xd4,0x4d,0x32,0xa1,0x4f,0xaf,0x32,0xd4,0x4d,0x32,0x0d,0x4c,0x3e,0xb0,0x32,0x0e,0x4e)
+   call(code,0x86ee)
+  end
  elseif c.kind=="collect" then
   local types={{0,0x14,6},{1,15,7},{2,0x15,8},{3,7,9},{4,0x14,10},{5,0x15,11},{6,0x16,12},{0x38,9,13}}
   local t=types[c.fruit+1]
@@ -85,8 +115,10 @@ local function begin()
    mem:write_u8(0x4ffc,((shape<<2)|(shape>>6))&255);mem:write_u8(0x4ffd,shape==0x38 and 9 or 1)
    mem:write_u8(0x506c,130);mem:write_u8(0x506d,130)
   else
-   byte(code,0x21,4,0x40,0x3e,c.name=="icon-galaxian" and 0x78 or 0x7c);call(code,0x2b8f)
-   byte(code,0x21,4,0x44,0x3e,9);call(code,0x2b80)
+   local codes={['icon-galaxian']=0x78,['icon-risk-apple']=0x7c,['icon-risk-pear']=0x7d,['icon-risk-banana']=0x7e,['icon-risk-galaxian']=0x7f,['icon-native-apple']=0xa0,['icon-native-pear']=0xa4,['icon-native-banana']=0xa8}
+   byte(code,0x21,4,0x40,0x3e,codes[c.name]);call(code,0x80f0)
+   local palettes={['icon-galaxian']=9,['icon-risk-apple']=0x14,['icon-risk-pear']=0x17,['icon-risk-banana']=0x16,['icon-risk-galaxian']=9,['icon-native-apple']=0x14,['icon-native-pear']=0x17,['icon-native-banana']=0x16}
+   byte(code,0x11,c.name=='icon-risk-galaxian' and 0x77 or 0x71,0x80,0x21,4,0x44,0x3e,palettes[c.name]);call(code,0x8108)
   end
  end
  run(code)
@@ -100,15 +132,15 @@ emu.register_frame_done(function()
  end
  if frame-waiting<2 then return end -- let exact physical graphics reach a complete frame.
  measured=false;local c=current
- if c.kind=="spawn" or c.kind=="random" then
-  results[#results+1]=string.format('{"kind":"%s","level":%d,"seed":%d,"dots":%d,"r":%d,"selected":%d,"sprite":%d,"color":%d,"score":%d,"flags":"%s","path":"%s","bank_reads":%d}',c.kind,c.level,c.seed or 0,c.dots or 64,c.kind=="random" and ((c.seed+7)&0x7f) or -1,mem:read_u8(0x4dd4)-6,mem:read_u8(0x4c0c),mem:read_u8(0x4c0d),mem:read_u8(0x4dd4),hex(0x4e0c,2),hex(0x4c42,2),bank_reads)
+ if c.kind=="spawn" or c.kind=="risk" or c.kind=="pair" then
+  results[#results+1]=string.format('{"kind":"%s","level":%d,"mask":%d,"player":%d,"seed":%d,"dots":%d,"selected":%d,"first":%d,"held":%d,"sprite":%d,"color":%d,"score":%d,"flags":"%s","saved":"%s","inactive":"%s","bank_reads":%d}',c.kind,c.level,c.mask or 0,c.player or 0,c.seed or 0,c.dots or 64,mem:read_u8(0x4dd4)-6,mem:read_u8(0x4fa0)-6,mem:read_u8(0x4fa1)-6,mem:read_u8(0x4c0c),mem:read_u8(0x4c0d),mem:read_u8(0x4dd4),hex(0x4e0c,2),hex(0x4e34,4),hex(0x4e38,46),bank_reads)
  elseif c.kind=="collect" then
   results[#results+1]=string.format('{"kind":"collect","player":%d,"fruit":%d,"popup":%d,"color":%d,"active":%d,"queue":"%s","p1":"%s","p2":"%s","high":"%s","bank_reads":%d}',c.player,c.fruit,mem:read_u8(0x4c0c),mem:read_u8(0x4c0d),mem:read_u8(0x4dd4),hex(0x4cc0,2),hex(0x4e80,3),hex(0x4e84,3),hex(0x4e88,3),bank_reads)
  elseif c.kind=="history" then
   local tiles,colors={},{}
   for slot=0,6 do local a=0x4004+slot*2;tiles[#tiles+1]=hex(a,2)..hex(a+0x20,2);colors[#colors+1]=hex(a+0x400,2)..hex(a+0x420,2) end
   results[#results+1]=string.format('{"kind":"history","level":%d,"tiles":"%s","colors":"%s","lives":"%s","bank_reads":%d}',c.level,table.concat(tiles),table.concat(colors),hex(0x4012,10)..hex(0x4032,10),bank_reads)
-  if c.level==7 or c.level==8 or c.level==14 then pixels("history-board-"..(c.level+1)) end
+  if c.level>=7 and c.level<=15 then pixels("history-board-"..(c.level+1)) end
  elseif c.kind=="art" then pixels(c.name) end
  begin()
 end,"frame")

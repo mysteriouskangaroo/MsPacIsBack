@@ -29,11 +29,12 @@ Based on the original `mspacmnf` speedup-chip version.
   Both older children face outward beside Ms. Pac-Man. The delivered native
   baby stays hidden through the closing pause until the scene clears.
   Junior after board 9 stays original.
-- Galaxian follows banana: board8 awards7650 points; board9+ randomly selects
-  from all eight bonuses independently at each release. Original fruit paths,
-  scoring/high-score/extra-life behavior and popup expiry remain.
-- Bottom history scrolls the last seven stage icons. Galaxian has its own icon;
-  every random stage adds a stylized question mark. Board15+ shows seven marks.
+- Galaxian follows banana: board8 awards7650 points. From board9, maximum
+  bonuses cycle apple, pear, banana, Galaxian. Each eaten energizer lowers the
+  next release by one rank; remaining pellets are sampled separately at each
+  appearance. Original fruit paths, awards and popup expiry remain.
+- Bottom history scrolls the last seven stage icons. Each later stage has its
+  own question-mark/maximum-fruit icon, independent of the bonus actually earned.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression

@@ -33,7 +33,7 @@ First companion backup records: `build/deployment-backup/mspacmnf-*.first-deploy
 Later builds never overwrite the first backups.
 
 `-SkipPackaging` assembles/validates CPU source and the 144-byte scene character
-patch strip, four new64-byte bonus/HUD strips, and the four-byte Surprise color lookup strip without reading graphics inputs. It does not read graphics,
+patch strip, four64-byte bonus/HUD strips and a four-byte palette13 strip, and the four-byte Surprise color lookup strip without reading graphics inputs. It does not read graphics,
 merged templates, installed archives or other ROM inputs; it does not invoke
 7-Zip/MAME or deploy anything. CI uses that mode. Reference builds retain
 local flat ZIPs. The template's trailing metadata prevents an ordinary 7-Zip

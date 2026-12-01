@@ -189,9 +189,15 @@ evidence, not physical-board or audio-playback validation.
 
 ## Galaxian bonus and rolling history
 
-Board8 is Galaxian,7650 points, after banana on board7. Board9 onward uses
-(R&31)%8 with all original seven bonuses plus Galaxian. Retain both release
-thresholds40/B0, fruit paths and collision radius. Never reset overall4E13.
+Board8 is Galaxian,7650 points, after banana on board7. Board9 onward is
+energizer risk/reward: maximum bonuses repeat apple,pear,banana,Galaxian.
+Each eaten energizer lowers the next released bonus by one rank. At each
+release, call9504 to refresh live mapped tiles4E34..37, then count glyph14.
+Saved tiles can be stale and flashing changes only color. Index is
+(zero-based overall4E13&3)+remaining0..4. Never use frightened state, an
+extra counter, or the cycling maze index. Keep the active bonus fixed;
+each of the two40/B0 releases samples separately. Original route randomness
+at87CD remains. Never reset overall4E13 or alter inactive-player4E38..65.
 Use index0D in the original packed-BCD award table:2B31/32 must be50/76 in
 BOTH base6H and enabled U5 overlay8111/8112. Keep the original task19 award,
 score carry, high score, extra life and timed popup clear paths.
@@ -203,24 +209,53 @@ sack07,baby0F,blank1F are used by scenes and must remain exact. Frames38/3E
 were duplicate aliases of34/36, absent from live player/death/intermission
 selectors. Normal packaging verifies those duplicates before replacement;
 CI assembles all new assets from source without reading graphics inputs.
-5E78-7B is the Galaxian history icon,7C-7F a stylized question mark. Both
-ranges must be blank before patching. Emit complete4096-byte5E AND5F chips;
-all256-byte color/sound PROMs are unchanged by this bonus addition.
+5E78-7B is fixed Galaxian. Risk7C..7F are exact native top-left fruit corners
+plus a3x5 white? atx0..2,y0..4 (six previously empty pixels). Other three
+quadrants reuse native A0/A4/A8/78 quartets; no fruit pixels/size/colors change.
+Use native palettes14/17/16/09. Only risk Galaxian's top-left uses palette13,
+00/01/09/0F at physical4A004C-004F: native red/yellow plus white. Palette13 was
+black and had zero writes during the recorded93-board baseline audit, including
+all five intermissions. Keep Surprise palette02 unchanged and emit the full
+256-byte4A. CI assembles graphics/risk-palette.asm without ROM inputs.
+Risk corners7C..7F must be blank before patching and absent from live maze
+output.6E/6F stay original blanks. Blank data does not imply a free glyph:
+FD is live invisible maze filler. Never allocate HUD artwork inC0-FF; preserve
+that whole set except the six earlier rotated copiesC2-C7. Emit full4096-byte
+5E/5F outputs; run emitted-glyph and wall-bitmap regressions.
+Primary7F and sound PROMs stay unchanged;4A includes palette02 and13 patches.
 
-History uses the last seven board-stage icons, with Galaxian on board8 and
-question marks on every random stage9+. Board15+ shows seven question marks.
-Never draw an eighth icon into the lives region. Treat the board256
-one-based-count wrap to0 as a full seven-question-mark window, never B=0. Bottom-HUD2B8F quadrant order
-is top-right,top-left,bottom-right,bottom-left, different from a central maze
-block's address order. Keep HUD upright/fixed during playfield rotation.
+History uses the last seven board-stage icons, showing maximum bonus via four
+question-mark/fruit icons, independent of actual earned fruit.8033 uses raw
+zero-based4E13, including board256.8060 has eight fixed pairs then four
+periodic pairs8070..77;2C13 CALL80B0 wraps DE8078->8070 and advances HL by2.
+2C03 CALL80F0 draws native A0/A4/A8/78 then substitutes only top-left7C..7F.
+2C0C CALL8108 paints native colors;8077 alone selects palette13 for the risk
+Galaxian corner. Preserve HL/BC/DE; the corner dispatcher may clobber A/flags.
+Never draw an eighth icon into lives. HUD2B8F order is top-right,top-left,
+bottom-right,bottom-left. Keep HUD fixed/upright during maze rotation.
 
-Helper8030/8170 maps original score-index to its popup without changing queued
-award. History803A/80B0 and table8060 reuse only reviewed U5 padding, preserving
-overlay boundaries8048/8058/8082/80A8/80C0 and avoiding decoder traps.
+Helper8030/8170 maps score-index to popup without changing queued award.
+Risk/history helpers use only reviewed U5 padding8030-8047,8060-807F,
+80B0-80BF,80F0-80FF,8108-810F,8128-813F,8150-815F,8170-817F,81B0-81BF,
+81E8-81EF, all outside
+40 overlay source windows and decoder traps. Preserve adjacent live bytes.
+CI source-builds four64-byte bonus strips and the four-byte palette13 strip
+with no ROM inputs.8769-876F reuses the skipped old bonus-random body.
 Run tools/test_galaxian_bonus.py and --installed, existing intermission,
-rotation/READY and board-color tests. The bonus test covers32 controlled
-refresh inputs on six later boards, both releases on fixed stages, all eight
-awards for both players, scrolling icons/lives protection, four bitmap
-checks, and six real main-loop spawn/7650/high-score/extra-life/clear cases.
-This remains seeded emulator evidence, not complete gameplay or board timing
-validation. See docs/GALAXIAN_BONUS.md for outputs and test limits.
+rotation/READY, maze, inverted ghost-speed and board-color tests. Bonus checks
+cover all248 later board values/all remaining counts, all16 spatial masks,
+both releases/players/all maze/orientation/phase combinations, within-board
+4->0 changes, all256 history windows, ten exact bitmaps and62 main-loop
+award/high-score/extra-life/clear scenarios. This is seeded emulator evidence,
+not complete gameplay or board timing validation. See docs/GALAXIAN_BONUS.md.
+
+Regression requirement for HUD art: test actual full-board glyph usage and
+unchanged wall/filler bitmaps; isolated icons or unchanged tile RAM are not
+sufficient. Real board-start tests must reject HUD glyphs outside4004-4011/
+4024-4031 on all93 starts, including rotations and intermission handoffs.
+
+Risk-icon visual requirement: normal fruit artwork must match pixel-for-pixel
+at native size and RGB colors. Only the six white pixels of a3x5? may be added,
+in empty upper-left space. Compare against the actual normal icons rendered
+from the packaged5E/4A, not only a hand-authored fixture. Never approximate the
+fruit silhouettes or force all four into a shared palette.

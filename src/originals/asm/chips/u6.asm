@@ -1,3 +1,7 @@
+; Canonical energizer trace:9504 uses maze-address table951C and selector94BD
+; to copy four LIVE tile values into current-player4E34..4E37. Saved values
+; update at dot-save/life handoff, not continuously. Glyph14 is present;
+; eaten cells40. Energizer flashing9530 changes color RAM, not tile presence.
 ; Canonical decoded U6 bonus trace:8818 COLLECT_MOVING_BONUS; collision
 ; selects palette01 and score-index+2 popup, then queued task19/2A5A.
 ; Offsets here remain physical scrambled chip bytes; see canonical Ghidra.

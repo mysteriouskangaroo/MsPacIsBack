@@ -12,17 +12,19 @@ CHIP_U5_DECODED_START:
     ASSERT $ == $8030
 BONUS_POINTS_FRAME:
     JP BONUS_POINTS_FRAME_BODY
-HISTORY_NONZERO_COUNT:
-    OR A
-    JR NZ,GALAXIAN_HISTORY
-    LD A,$0F                   ; one-based board256 wraps to0; keep seven marks.
-    JR GALAXIAN_HISTORY
-GALAXIAN_HISTORY:
-    CP $08
+RISK_HISTORY:
+    LD A,($4E13)               ; zero-based overall board, including board256.
+    CP $07
+    JP NC,HISTORY_LAST_SEVEN
+    INC A
+    LD B,A                     ; opening boards1-7 draw that many icons.
+    XOR A                      ; first fixed-stage pair.
+HISTORY_POINTER:
     LD DE,GALAXIAN_HISTORY_TABLE
-    JP C,$2BFC                 ; boards1-7: original prefix, B=count.
-    SUB $07                    ; first of the last seven stage icons.
-    JP HISTORY_WINDOW
+    ADD A,A                    ; index at most11; low-byte addition cannot carry.
+    ADD A,E
+    LD E,A
+    JP $2BFD                   ; stock bounded draw/clear loop.
     DS $8048-$,$FF
     DB $4E,$36,$00,$3E,$3E,$11,$59,$01 ; original overlay8048-804F.
     DB $3A,$2C,$4D,$CD,$61,$95,$CD,$66 ; $8050
@@ -33,8 +35,14 @@ GALAXIAN_HISTORY:
 GALAXIAN_HISTORY_TABLE:
     DB $90,$14,$94,$0F,$98,$15,$9C,$07
     DB $A0,$14,$A4,$17,$A8,$16,$78,$09
-    DB $7C,$09,$7C,$09,$7C,$09,$7C,$09
-    DB $7C,$09,$7C,$09,$7C,$09
+RISK_HISTORY_PAIRS:
+    DB $7C,$14,$7D,$17,$7E,$16,$7F,$09 ; ?apple,?pear,?banana,?Galaxian.
+    ASSERT $ == $8078
+RISK_ICON_LOOKUP:
+    AND $03                    ; custom top-left glyph7C..7F -> stage0..3.
+    PUSH HL
+    LD HL,RISK_NATIVE_BASES
+    JR RISK_ICON_INDEX_READ
     DS $8080-$,$FF
     DB $00,$40 ; $8080
 ; Overlay at 248A: save the current player's remaining dots.
@@ -45,25 +53,73 @@ GALAXIAN_HISTORY_TABLE:
     JP $21D0                   ; overlay $229A: ACT 4 wrapper for the second Act III.
     DB $BE,$22,$0C,$08,$4D,$11,$94,$80,$C3,$18,$88 ; $80A5
     ASSERT $ == $80B0
-HISTORY_WINDOW:
-    ADD A,A
-    LD L,A
-    LD H,$00
-    ADD HL,DE
-    EX DE,HL
-    LD B,$07
-    JP $2BFD                   ; never draw into the neighboring lives area.
+HISTORY_NEXT_PAIR:
+    INC DE
+    LD A,E
+    CP $78                     ; after the fourth risk-stage pair, wrap the cycle.
+    JR NZ,HISTORY_PAIR_READY
+    LD E,$70
+HISTORY_PAIR_READY:
+    INC HL
+    INC HL
+    RET
+    ASSERT $ == $80BB
+RISK_ICON_INDEX_READ:
+    RST $10                    ; native quartet base A0/A4/A8/78.
+    POP HL
+    JP RISK_ICON_NATIVE
     DS $80C0-$,$FF
     DB $78,$FE,$02,$3E,$1F,$C3,$80,$95,$4D,$C3,$C5,$86,$C9,$38,$08,$1E ; $80C0
     DB $D2,$C3,$97,$97,$DD,$21,$CC,$4E,$09,$07,$FD,$35,$00,$C9,$06,$19 ; $80D0
     DB $91,$4E,$21,$7D,$96,$DD,$21,$DC,$E3,$95,$A1,$2B,$75,$26,$B2,$26 ; $80E0
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $80F0
-    DB $08,$00,$16,$00,$01,$00,$02,$00,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8100
+    ASSERT $ == $80F0
+RISK_HISTORY_ICON:
+    CP $7C
+    JP C,$2B8F
+    CP $80
+    JP NC,$2B8F                ; all original fixed-stage icons unchanged.
+    PUSH BC
+    LD C,A                     ; requested top-left corner7C..7F.
+    JP RISK_ICON_LOOKUP
+    DS $8100-$,$FF
+    ASSERT $ == $8100
+    DB $08,$00,$16,$00,$01,$00,$02,$00 ; original8100-8107 overlay storage.
+    ASSERT $ == $8108
+RISK_HISTORY_COLOR:
+    CALL $2B80                 ; native palette for all four quadrants.
+    JP RISK_COLOR_CORNER
+    DS $8110-$,$FF
     DB $50,$50,$76,$13,$6B,$62,$1B,$CB,$32,$BC,$4E,$18,$06,$32,$CC,$4E ; $8110
-    DB $44,$C3,$24,$95,$20,$02,$3E,$00,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8120
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8130
+    DB $44,$C3,$24,$95,$20,$02,$3E,$00 ; original8120-8127 overlay storage.
+    ASSERT $ == $8128
+SELECT_ENERGIZER_BONUS:
+    CALL $9504                 ; refresh current-player4E34..37 from live mapped tiles.
+    LD HL,$4E34
+    LD B,$04
+    LD C,$00
+COUNT_LIVE_ENERGIZERS:
+    LD A,(HL)
+    CP $14                     ; blinking changes color only; glyph14 remains present.
+    JR NZ,ENERGIZER_ABSENT
+    INC C
+ENERGIZER_ABSENT:
+    INC HL
+    DJNZ COUNT_LIVE_ENERGIZERS
+    JP RISK_BONUS_INDEX
+    DS $8140-$,$FF
     DB $34,$4E,$C3,$EC,$94,$ED,$A0,$11,$C3,$6F,$36,$00,$02,$C9,$AF,$02 ; $8140
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8150
+    ASSERT $ == $8150
+RISK_BONUS_INDEX:
+    LD A,($4E13)
+    AND $03                    ; board9 phase0, then1,2,3, repeating.
+    ADD A,C                    ; index = phase + live remaining0..4.
+    JP BONUS_INDEX_READY
+    ASSERT $ == $8159
+RISK_ICON_NATIVE:
+    CALL $2B8F                 ; draw exact full-sized native quartet.
+    INC L                      ; bounded HUD low byte04..10 -> top-left.
+    JP RISK_ICON_CORNER
+    DS $8160-$,$FF
     DB $73,$02,$C3,$4E,$36,$0C,$DD,$35,$A7,$ED,$52,$C0,$AF,$00,$3C,$32 ; $8160
     ASSERT $ == $8170
 BONUS_POINTS_FRAME_BODY:
@@ -74,14 +130,39 @@ BONUS_POINTS_FRAME_BODY:
     LD A,C
     ADD A,$02
     RET
+    ASSERT $ == $817A
+RISK_COLOR_WHITE:
+    INC L
+    LD (HL),$13                ; Galaxian corner only: red/yellow/white.
+    DEC L
+    RET
     DS $8180-$,$FF
     DB $E5,$21,$64,$40,$C3,$04,$95,$ED,$C9,$C3,$B1,$86,$C9,$07,$FE,$06 ; $8180
     DB $2A,$0E,$4D,$CD,$59,$95,$11,$40,$A6,$CB,$C7,$77,$C9,$C3,$EE,$86 ; $8190
     DB $4E,$C3,$4F,$34,$41,$E7,$C2,$21,$CD,$00,$10,$18,$07,$1C,$CD,$42 ; $81A0
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $81B0
+    ASSERT $ == $81B0
+HISTORY_LAST_SEVEN:
+    SUB $06                    ; oldest visible zero-based stage, never count wrap.
+    CP $08
+    JR C,HISTORY_START_READY
+    AND $03
+    OR $08                     ; periodic section at table pair8..11.
+HISTORY_START_READY:
+    LD B,$07
+    JP HISTORY_POINTER
+    DS $81C0-$,$FF
     DB $1A,$C3,$C3,$95,$06,$06,$DD,$21,$08,$4D,$C3,$D9,$86,$C9,$38,$05 ; $81C0
     DB $3A,$13,$4E,$3C,$C3,$93,$87,$2E,$4E,$C3,$A1,$94,$00,$21,$04,$4E ; $81D0
-    DB $32,$96,$4E,$21,$8D,$96,$DD,$21,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $81E0
+    DB $32,$96,$4E,$21,$8D,$96,$DD,$21 ; original81E0-81E7 overlay storage.
+    ASSERT $ == $81E8
+RISK_ICON_CORNER:
+    LD (HL),C                  ; replace just top-left; fruit pixels stay exact.
+    DEC L
+    POP BC
+    RET
+RISK_NATIVE_BASES:
+    DB $A0,$A4,$A8,$78
+    ASSERT $ == $81F0
     DB $51,$82,$A3,$82,$12,$83,$4C,$83,$69,$85,$7C,$85,$95,$83,$F0,$83 ; $81F0
     DB $2B,$85,$4A,$85,$69,$85,$7C,$85,$51,$84,$6D,$84,$CF,$84,$FD,$84 ; $8200
     DB $89,$84,$7C,$85,$94,$85,$50,$82,$50,$82,$50,$82,$50,$82,$50,$82 ; $8210
@@ -178,17 +259,17 @@ BONUS_POINTS_FRAME_BODY:
     DB $07,$07,$07,$32,$41,$4C,$C9,$3A,$0E,$4E,$FE,$40,$CA,$58,$87,$FE ; $8740
     DB $B0,$C0,$21,$0D,$4E,$C3,$5B,$87,$21,$0C,$4E,$7E,$A7,$C0,$34 ;8750-875E.
     ASSERT $ == $875F
-SELECT_EIGHT_BONUSES:
+SELECT_STAGE_BONUS:
     LD A,($4E13)               ; overall board, never cycling maze index.
     CP $08
-    JR C,BONUS_INDEX_READY     ; board8 is the guaranteed Galaxian stage.
-    LD B,$08
-    LD A,R                     ; original hardware refresh-counter random source.
-    AND $1F
-BONUS_MODULO_EIGHT:
-    SUB B
-    JR NC,BONUS_MODULO_EIGHT
-    ADD A,B                    ; (R&31)%8, four masked values per bonus.
+    JR C,BONUS_INDEX_READY     ; first eight stages retain fixed bonuses.
+    JP SELECT_ENERGIZER_BONUS
+    ASSERT $ == $8769
+RISK_COLOR_CORNER:
+    LD A,E                     ; color pointer8077 identifies risk Galaxian only.
+    CP $77
+    RET NZ
+    JP RISK_COLOR_WHITE
 BONUS_INDEX_READY:
     LD HL,BONUS_TYPE_TABLE
     LD B,A
@@ -211,11 +292,7 @@ BONUS_INDEX_READY:
     LD ($4DD2),DE
     RET
     ASSERT $ == $8793
-    CP $10
-    JR C,HISTORY_COUNT_CAPPED
-    LD A,$0F                   ; eight fixed stages plus seven question marks.
-HISTORY_COUNT_CAPPED:
-    JP HISTORY_NONZERO_COUNT
+    JP RISK_HISTORY
     DS $879D-$,$00
 BONUS_TYPE_TABLE:
     DB $00,$14,$06             ; cherry100.

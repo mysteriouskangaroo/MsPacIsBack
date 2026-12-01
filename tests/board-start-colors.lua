@@ -42,11 +42,23 @@ emu.register_frame_done(function()
     if mem:read_u8(0x4e04)==3 then
         active=active+1
         if active==1 then
+            -- Shared blank maze glyphs are not safe HUD storage. Check real starts,
+            -- including normal/rotated mazes and post-intermission handoffs.
+            for a=0x4000,0x43ff do
+                local code=mem:read_u8(a)
+                local hud=(a>=0x4004 and a<=0x4011) or (a>=0x4024 and a<=0x4031)
+                if not hud and (code==0x6e or code==0x6f or (code>=0x78 and code<=0x7f)) then
+                    failures[#failures+1]=string.format("board%d HUD glyph%02X outside history at%04X",n+1,code,a)
+                end
+            end
             local shadow,buffer,hardware=colors(0x4c03),colors(0x4c23),colors(0x4ff3)
             records[#records+1]=string.format('{"board":%d,"frame":%d,"shadow":"%s","buffer":"%s","hardware":"%s"}',n+1,frame,shadow,buffer,hardware)
             for _,value in ipairs({shadow,buffer,hardware}) do
                 if value~="1,3,5,7,9" then failures[#failures+1]="board "..(n+1).." character colors "..value end
             end
+        end
+        if active==3 and (n<14 or (n>=29 and n<=44)) then
+            manager.machine.screens[":screen"]:snapshot("board-"..(n+1).."-background.png")
         end
         if active>=5 then
             local maze=n<2 and 1 or n<5 and 2 or n<9 and 3 or n<13 and 4 or math.floor(((n-13)%16)/4)+1

@@ -437,6 +437,8 @@ CHIP_PACMAN_6H_START:
     DB $0D ; $2415 | reference: dec     c		; loop done ?
     DB $20,$FC ; $2416 | reference: jr      nz,#2414        ; no, loop again
     DB $C9 ; $2418 | reference: ret    			; return
+; Maze stream emits blank-looking wall/filler glyphFD in every layout.
+; Blank graphics are not free slots: keepFD empty and preserve tile identity.
     DB $21,$00,$40 ; $2419 | reference: ld      hl,#4000	; load HL with start of video ram
     DB $01,$35,$34 ; $241C
     DB $0A ; $241F | reference: ld      a,(bc)		; get maze data

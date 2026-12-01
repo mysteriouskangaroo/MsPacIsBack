@@ -112,3 +112,23 @@ outside all daughterboard patch windows, with live boundaries8048,8058,8082,
 80A8,80C0 preserved. Physical graphics38 duplicates34;3E duplicates36. The
 live normal Ms. Pac-Man selectors use34-37, and all stock intermission frame
 lists avoid38/3E; blank1F and native baby0F are actively used by scenes.
+
+## Live energizer state for later bonus rules
+
+Canonical9504 selects the maze-specific four-word address list through951C/
+94BD and copies live video tiles into current-player4E34..37. These saved bytes
+normally refresh at dot-save/life/player handoff, so they can be stale during
+play. Glyph14 means a remaining energizer; eaten cells are40. Flash9530 writes
+color RAM, not these tile values. The corresponding four remaining tiles must
+be sampled before choosing an energizer-dependent bonus. See the reproducible
+Ghidra annotation at9504 and canonical U6 source comments. VariationBE68 maps
+these logical reads to the rotated playfield; no additional counter is needed.
+
+## Blank maze filler is live artwork
+
+2419/241F decodes the wall stream, writes each tile at242D and its XOR01
+mirror at2442. GlyphFD is invisible in5E, but is emitted43/31/23/35 times
+in layouts1/2/3/4. A blank bitmap is therefore not evidence of an unused slot.
+Keep wall/filler glyph identity and artwork; HUD allocations require checking
+actual maze output, including blank tiles. See canonical Ghidra2419 and6H
+comments. No stock maze or collision behavior changes are needed for the fix.

@@ -47,9 +47,29 @@ def main():
     result.update(installed=args.installed,archive=str(archive),archive_sha256=digest,source_sha256=verification['source_sha256'],clone_overrides=overrides,
                   limits='RAM-call-stub execution cases; not interactive gameplay, audio or board timing validation.')
     (output/('maze-cycle-installed-report.json' if args.installed else 'maze-cycle-report.json')).write_text(json.dumps(result,indent=2)+'\n')
+    # Blank glyphs can still be live maze filler/walls. Do not put HUD artwork
+    # into any glyph the real maze renderer emits, even when tile RAM is unchanged.
+    manifest=json.loads((root/'src/mspac-is-back/asm/manifest.json').read_text())
+    gfx=(output/'assets/5e').read_bytes()
+    hud_codes=set()
+    for entry in manifest.get('bonus_graphics',[]):
+        if entry['chip']=='5e':
+            for offset in range(entry['offset'],entry['offset']+entry['size'],16):
+                if any(gfx[offset:offset+16]):hud_codes.add(offset//16)
+    conflicts=[{'level':level,'code':f'{code:02X}','cells':count} for level,usage in result['glyph_usage'] for code,count in usage if code in hud_codes]
+    result['hud_glyph_maze_conflicts']=conflicts
+    # Preserve invisible wall/filler bitmaps as well as the visible maze. Only
+    # the six previously approved rotation glyphs may differ in the wall set.
+    original=(root/'roms/mspacman/5e').read_bytes()
+    wall_differences=[code for code in range(0xc0,0x100) if code not in range(0xc2,0xc8) and gfx[16*code:16*code+16]!=original[16*code:16*code+16]]
+    result['wall_graphics_differences']=wall_differences
+    if conflicts or wall_differences:result['passed']=False
+    (output/('maze-cycle-installed-report.json' if args.installed else 'maze-cycle-report.json')).write_text(json.dumps(result,indent=2)+'\n')
+    assert not wall_differences,'HUD patches changed wall/filler glyphs: '+str(wall_differences)
+    assert not conflicts,'HUD artwork reuses live maze glyphs: '+str(conflicts[:12])
     if not result['passed']:
         raise ValueError('Maze checks failed: '+str(result['failures'][:8])+f' ({len(result["failures"])} failures total)')
-    print('PASS maze cycle: 256 levels x 7 tables; 93 rendered levels with partial dot/energizer restore, completion and difficulty advance; two-player exchange')
+    print('PASS maze cycle: 256 levels x 7 tables; 93 rendered levels with partial dot/energizer restore, completion and difficulty advance; two-player exchange; HUD/maze glyph separation and unchanged wall/filler graphics')
     return 0
 
 

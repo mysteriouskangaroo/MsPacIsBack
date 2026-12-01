@@ -172,21 +172,33 @@ def apply_palette_patch(original, data):
 
 
 BONUS_GRAPHIC_SLOTS = {('5e',0x780):None,('5e',0x7c0):None,('5f',0xe00):0xd00,('5f',0xf80):0xd80}
+# Maze walls emit blankFD; blank artwork alone never makes a safe HUD slot.
+BONUS_GRAPHIC_SIZES = {key:64 for key in BONUS_GRAPHIC_SLOTS}
+BONUS_GRAPHIC_NAMES = {'galaxian-history','galaxian-sprite','7650-sprite','risk-corners'}
 
 
 def apply_bonus_graphic(original, data, settings):
     """Patch only the reserved HUD glyphs or reviewed duplicate sprite aliases."""
     key=(settings['chip'],settings['offset'])
-    if key not in BONUS_GRAPHIC_SLOTS or len(original)!=4096 or len(data)!=64 or settings['size']!=64:
-        raise ValueError('Bonus graphics must use reviewed 64-byte slots inside a4096-byte chip')
-    offset=settings['offset'];duplicate=BONUS_GRAPHIC_SLOTS[key]
+    if key not in BONUS_GRAPHIC_SLOTS or len(original)!=4096 or len(data)!=BONUS_GRAPHIC_SIZES.get(key) or settings['size']!=BONUS_GRAPHIC_SIZES.get(key):
+        raise ValueError('Bonus graphics must use reviewed 64-byte slots or 32-byte quadrant pairs inside a4096-byte chip')
+    offset=settings['offset'];duplicate=BONUS_GRAPHIC_SLOTS[key];size=BONUS_GRAPHIC_SIZES[key]
     if settings.get('duplicate_of')!=duplicate:
         raise ValueError('Bonus duplicate sprite mapping differs from reviewed alias')
     if duplicate is None:
-        if any(original[offset:offset+64]):raise ValueError('Bonus HUD glyphs must be blank')
-    elif original[offset:offset+64]!=original[duplicate:duplicate+64]:
+        if any(original[offset:offset+size]):raise ValueError('Bonus HUD glyphs must be blank')
+    elif original[offset:offset+size]!=original[duplicate:duplicate+size]:
         raise ValueError('Bonus sprite would overwrite artwork that is not a reviewed duplicate')
-    return original[:offset]+data+original[offset+64:]
+    return original[:offset]+data+original[offset+size:]
+
+
+
+def apply_risk_palette_patch(original,data):
+    """Only previously black palette13; native red/yellow plus white for its corner."""
+    if len(original)!=256 or data!=bytes((0,1,9,15)):
+        raise ValueError('Palette13 requires a256-byte chip and four reviewed entries')
+    if any(original[0x4c:0x50]):raise ValueError('Palette13 would overwrite nonblank lookup entries')
+    return original[:0x4c]+data+original[0x50:]
 
 
 def reference_hints():
@@ -273,7 +285,7 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch'):
+    for key in ('character_patch','palette_patch','risk_palette_patch'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
@@ -287,7 +299,7 @@ def check_layout(manifest):
             path=Path(entry['source'])
             if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
                 raise ValueError('Bonus graphic source must be assembly inside assembly directory')
-            if entry['name'] not in ('galaxian-history','galaxian-sprite','7650-sprite','random-history') or entry['size']!=64 or entry.get('duplicate_of')!=BONUS_GRAPHIC_SLOTS[(entry['chip'],entry['offset'])]:
+            if entry['name'] not in BONUS_GRAPHIC_NAMES or entry['size']!=BONUS_GRAPHIC_SIZES[(entry['chip'],entry['offset'])] or entry.get('duplicate_of')!=BONUS_GRAPHIC_SLOTS[(entry['chip'],entry['offset'])]:
                 raise ValueError('Unreviewed bonus graphic assignment')
     regions=sorted((origin,origin+size,name) for name,(origin,size) in found.items())
     for a,b in zip(regions,regions[1:]):
@@ -658,6 +670,18 @@ def build(args):
             palette_patch=target.read_bytes()
             if palette_patch!=bytes((0,5,7,9)):
                 raise ValueError('Surprise palette must retain transparent0 and existing cyan/orange/yellow colors')
+        risk_palette_patch=None
+        risk_settings=manifest.get('risk_palette_patch')
+        if risk_settings:
+            if (risk_settings['offset'],risk_settings['size'])!=(0x4c,4):raise ValueError('Only reserved palette13 may color the Galaxian question corner')
+            source=asm/risk_settings['source'];check_source_layout(source,0x4c)
+            target=output/'assets/risk-palette.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"risk-palette.lst"}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/'risk-palette.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Risk palette assembly failed: '+assembled.stdout+assembled.stderr)
+            risk_palette_patch=target.read_bytes()
+            if risk_palette_patch!=bytes((0,1,9,15)):raise ValueError('Risk palette must preserve native red/yellow and add stock white')
         bonus_patches=[]
         for settings in manifest.get('bonus_graphics',[]):
             source=asm/settings['source'];check_source_layout(source,settings['offset'])
@@ -668,16 +692,20 @@ def build(args):
             write(output/(name+'.assembly.log'),assembled.stdout+assembled.stderr)
             if assembled.returncode:raise ValueError('Bonus graphic assembly failed: '+assembled.stdout+assembled.stderr)
             data=target.read_bytes()
-            if len(data)!=64:raise ValueError('Bonus source must assemble exactly64 bytes: '+name)
+            if len(data)!=settings['size']:raise ValueError('Bonus source capacity mismatch: '+name)
             bonus_patches.append((settings,data))
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
         if bonus_patches:
-            if enabled[0x8762:0x8764]!=bytes((0xfe,8)) or enabled[0x8766:0x8768]!=bytes((6,8)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
-                raise ValueError('Eighth bonus stage/random table differs from reviewed mapping')
+            if enabled[0x8762:0x8764]!=bytes((0xfe,8)) or enabled[0x8766:0x8769]!=bytes((0xc3,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
+                raise ValueError('Energizer bonus selector/table differs from reviewed mapping')
             if enabled[0x2b31:0x2b33]!=bytes((0x50,0x76)) or enabled[0x8833:0x8836]!=bytes((0xcd,0x30,0x80)):
                 raise ValueError('7650 BCD award or collection frame hook missing')
-            checks.append('Galaxian: board8 then random eight-way pool;7650 packed-BCD award; source-built5E HUD and5F sprite/points, original scene artwork retained')
+            if enabled[0x2c03:0x2c06]!=bytes((0xcd,0xf0,0x80)) or enabled[0x2c13:0x2c16]!=bytes((0xcd,0xb0,0x80)):
+                raise ValueError('Risk-stage rolling history hooks missing')
+            if enabled[0x2c0c:0x2c0f]!=bytes((0xcd,8,0x81)):
+                raise ValueError('Risk corner palette hook missing')
+            checks.append('Galaxian: board8 then four-stage energizer-based bonuses;7650 packed-BCD award; source-built5E HUD and5F sprite/points, original scene artwork retained')
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:
                 if enabled[address:address+3]!=bytes([0xc3,target&255,target>>8]):
@@ -732,6 +760,8 @@ def build(args):
                 assets['5e']=apply_character_patch(assets['5e'],character_patch,character_settings['offset'])
             if palette_patch is not None:
                 assets['82s126.4a']=apply_palette_patch(assets['82s126.4a'],palette_patch)
+            if risk_palette_patch is not None:
+                assets['82s126.4a']=apply_risk_palette_patch(assets['82s126.4a'],risk_palette_patch)
             for settings,data in bonus_patches:
                 assets[settings['chip']]=apply_bonus_graphic(assets[settings['chip']],data,settings)
             (output/'assets').mkdir(exist_ok=True)

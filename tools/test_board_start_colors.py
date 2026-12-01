@@ -49,7 +49,7 @@ def main():
     (output/('board-start-colors-installed-report.json' if args.installed else 'board-start-colors-report.json')).write_text(json.dumps(result,indent=2)+'\n')
     if not result['passed']:
         raise ValueError('Board-start color checks failed: '+str(result['failures'][:8])+f' ({len(result["failures"])} failures total)')
-    print('PASS board-start colors: 93 real transitions, post-intermission handoffs and hardware sprite attributes')
+    print('PASS board-start colors: 93 real transitions, post-intermission handoffs hardware sprite attributes and HUD glyph confinement')
     return 0
 
 

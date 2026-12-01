@@ -123,11 +123,16 @@
       "duplicate_of": 3456
     },
     {
-      "name": "random-history",
-      "source": "graphics/random-history.asm",
+      "name": "risk-corners",
+      "source": "graphics/risk-corners.asm",
       "chip": "5e",
       "offset": 1984,
       "size": 64
     }
-  ]
+  ],
+  "risk_palette_patch": {
+    "source": "graphics/risk-palette.asm",
+    "offset": 76,
+    "size": 4
+  }
 }

@@ -21,6 +21,7 @@ local phase="lookup"
 local level=0
 local render_stage=0
 local shapes={}
+local glyph_usage={}
 local expected_image=nil
 local function word(a) return mem:read_u8(a)+256*mem:read_u8(a+1) end
 local function writeword(a,v) mem:write_u8(a,v%256); mem:write_u8(a+1,math.floor(v/256)%256) end
@@ -85,7 +86,7 @@ local function serialize(v)
 end
 local function finish()
     local f=assert(io.open("maze-cycle-result.json","w"))
-    f:write('{"passed":'..tostring(#failures==0)..',"lookup_levels":256,"tables_per_level":7,"rendered_levels":93,"cases":'..serialize(cases)..',"failures":'..serialize(failures)..'}\n')
+    f:write('{"passed":'..tostring(#failures==0)..',"lookup_levels":256,"tables_per_level":7,"rendered_levels":93,"cases":'..serialize(cases)..',"glyph_usage":'..serialize(glyph_usage)..',"failures":'..serialize(failures)..'}\n')
     f:close(); manager.machine:exit()
 end
 emu.register_frame_done(function()
@@ -125,6 +126,14 @@ emu.register_frame_done(function()
                 if mem:read_u8(a)==0x14 then energizers[#energizers+1]=a end
             end
             check(#dots+ #energizers==totals[maze] and #energizers==4,"dot/energizer count")
+            local usage={}
+            for a=0x4000,0x43ff do
+                local code=mem:read_u8(a)
+                usage[code]=(usage[code] or 0)+1
+            end
+            local entries={}
+            for code=0,255 do if usage[code] then entries[#entries+1]={code,usage[code]} end end
+            glyph_usage[#glyph_usage+1]={level,entries}
             local screen=image()
             if not shapes[maze] then shapes[maze]=screen end
             local expected=shapes[maze]
