@@ -5,6 +5,7 @@ local cases,records,failures,taps={},{},{},{}
 for n=0,255 do for player=0,1 do cases[#cases+1]={n=n,player=player,lives=(n+player)%6,mode=3} end end
 for _,duration in ipairs({0,1,119,120,240,360,480,600,720,840,960}) do cases[#cases+1]={n=29,player=0,lives=5,mode=3,duration=duration} end
 for mode=0,2 do cases[#cases+1]={n=29,player=0,lives=5,mode=mode} end
+for state=0x1e,0x24 do for player=0,1 do cases[#cases+1]={n=29,player=player,lives=5,mode=3,state=state} end end
 local frame,index,started,traps=0,0,0,0;local phase="";local before,video,ix,iy,duration=nil,nil,0,0,0
 local function check(ok,s)if not ok then failures[#failures+1]="case"..index..":"..s end end
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
@@ -25,7 +26,7 @@ local function begin()
  for a=0x4c00,0x4eff do mem:write_u8(a,0) end
  for a=0x4000,0x43ff do mem:write_u8(a,0x40);mem:write_u8(a+0x400,0) end
  for a=0x4ff0,0x4fff do mem:write_u8(a,0) end;for a=0x5060,0x506f do mem:write_u8(a,0) end
- mem:write_u8(0x4e00,c.mode);mem:write_u8(0x4e04,2);mem:write_u8(0x4e13,c.n);mem:write_u8(0x4e09,c.player);mem:write_u8(0x4e72,1);mem:write_u8(0x4e15,c.lives)
+ mem:write_u8(0x4e00,c.mode);mem:write_u8(0x4e04,c.state or 2);mem:write_u8(0x4e13,c.n);mem:write_u8(0x4e09,c.player);mem:write_u8(0x4e72,1);mem:write_u8(0x4e15,c.lives)
  word(0x4e0a,0x68+math.min(c.n,20));phase="load"
  -- Real native difficulty hook plus life drawing: no ROM or duration patch.
  run({0,0xf3,0x06,0,0xcd,0x0e,0x07,0xcd,0x6a,0x2b})
@@ -35,7 +36,7 @@ local function expect_meter(base,icon,fill,palette)
  check(mem:read_u8(base+0x400)==palette,"icon palette")
  for i=1,2 do
   local amount=math.min(fill,8);local glyph=amount==2 and 0x2f or amount==3 and 0x77 or amount==5 and 0x8f or 0x15
-  if base==0x4013 and i==2 then glyph=0x11 end
+  if base==0x4012 and i==2 then glyph=0x11 end
   check(mem:read_u8(base-i)==glyph,"meter length glyph")
   check(mem:read_u8(base+0x400-i)==(amount==0 and 0x19 or palette),"filled/empty track color")
   fill=math.max(fill-8,0)
@@ -54,9 +55,9 @@ emu.register_frame_done(function()
  check(cpu.state.SP.value==0x4fc0,"stack imbalance");check(traps==0,"decoder trap accessed")
  if phase=="load" then
   duration=rw(0x4dbd)
-  if c.mode>=2 then
-   expect_meter(0x4013,0x1f,c.n==0 and 3 or c.n<13 and 8 or 13,1)
-   expect_meter(0x4010,0x24,(c.mode==2 and 16 or math.min(16,math.floor(duration/45))),5)
+  if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then
+   expect_meter(0x4012,0x1f,c.n==0 and 3 or c.n<13 and 8 or 13,1)
+   expect_meter(0x400f,0x24,(c.mode==2 and 16 or math.min(16,math.floor(duration/45))),5)
   end -- native life writer must preserve the meters drawn by real070E hook
   if c.duration then word(0x4dbd,c.duration);duration=c.duration end
   -- These state flags must never turn a board-stat meter into a live countdown
@@ -68,16 +69,17 @@ emu.register_frame_done(function()
  check(hex(0x4d00,0x200)==before,"HUD modified gameplay RAM")
  check(cpu.state.IX.value==ix and cpu.state.IY.value==iy,"HUD modified index registers")
  local speed=c.n==0 and 3 or c.n<13 and 8 or 13;local energy=math.min(16,math.floor(duration/45))
- if c.mode>=2 then expect_meter(0x4013,0x1f,speed,1);expect_meter(0x4010,0x24,(c.mode==2 and 16 or energy),5)
- else check(mem:read_u8(0x4013)==0x40 and mem:read_u8(0x4010)==0x40,"meters leaked outside gameplay") end
+ if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then expect_meter(0x4012,0x1f,speed,1);expect_meter(0x400f,0x24,(c.mode==2 and 16 or energy),5)
+ else check(mem:read_u8(0x4012)==0x40 and mem:read_u8(0x400f)==0x40,"meters leaked outside gameplay") end
  local after=hex(0x4000,0x800)
+ if c.state and c.state>=0x1f and c.state<=0x23 then check(after==video,"intermission gate wrote video/color RAM") end
  for i=0,0x7ff do
   if before==nil then break end
-  local a=0x4000+i;local allowed=(a>=0x4002 and a<=0x4013) or (a>=0x4022 and a<=0x402d) or (a>=0x4402 and a<=0x4413) or (a>=0x4422 and a<=0x442d)
+  local a=0x4000+i;local allowed=(a>=0x4002 and a<=0x4012) or (a>=0x4022 and a<=0x402b) or (a>=0x4402 and a<=0x4412) or (a>=0x4422 and a<=0x442b)
   if not allowed then check(video:sub(2*i+1,2*i+2)==after:sub(2*i+1,2*i+2),"HUD write escaped fixed history/meters") end
  end
  local snapshot=""
- if c.mode==3 and c.player==0 and (c.n<21 or c.n==29 or c.n==45 or c.n==255) and not c.duration then snapshot="meters-board-"..(c.n+1)..".png";screen:snapshot(snapshot) end
- records[#records+1]=string.format('{"board":%d,"player":%d,"lives":%d,"mode":%d,"duration":%d,"speed_pixels":%d,"energy_pixels":%d,"snapshot":"%s"}',c.n+1,c.player,c.lives,c.mode,duration,speed,energy,snapshot)
+ if c.mode==3 and c.player==0 and (c.n<21 or c.n==29 or c.n==45 or c.n==255) and not c.duration and not c.state then snapshot="meters-board-"..(c.n+1)..".png";screen:snapshot(snapshot) end
+ records[#records+1]=string.format('{"board":%d,"player":%d,"lives":%d,"mode":%d,"state":%d,"duration":%d,"speed_pixels":%d,"energy_pixels":%d,"snapshot":"%s"}',c.n+1,c.player,c.lives,c.mode,c.state or 2,duration,speed,energy,snapshot)
  begin()
 end,"frame")

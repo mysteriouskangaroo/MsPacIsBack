@@ -76,6 +76,7 @@ def main():
         if a['case']==4 and a['elapsed']==400:
             assert b['sprites'][16:18]=='0f' and b['bow']==0x18 and b['bow_color']==9, b
     assert before['outside_scene_writes']==after['outside_scene_writes']==0
+    assert not after['hud_failures'] and after['hud_hidden_frames']>=len(after['frames']) and after['hud_restored']==5, after['hud_failures']
     for handoff in after['handoffs']:
         assert handoff['flag']==0 and handoff['colors']=='1,3,5,7,9' and handoff['leaked_glyphs']==0, handoff
     assert len(after['handoffs'])==5
@@ -98,6 +99,7 @@ def main():
             assert len(pixels)==a['width']*a['height']
             return pixels
         p,q=read('speedup-originals'),read('mspac-is-back')
+        assert all(q[(a['height']-1-x)*a['width']+y]==0 for x in range(80,224) for y in range(272,288)), 'Fruit/meters visible in cutscene raster '+a['name']
         differences=0
         for raw_y in range(a['height']):
             x=a['height']-1-raw_y
@@ -137,10 +139,10 @@ def main():
         checks.append({**a,'changed_pixels':differences})
     output=project.ROOT/'src/mspac-is-back/build'
     report={'passed':True,'installed':args.installed,'scene_frames':len(after['frames']),'scenes':after['scenes'],
-            'handoffs':after['handoffs'],'closing_pause_frames_verified':closing,'raster_checks':checks,'artifacts':reports,
+            'handoffs':after['handoffs'],'hud_hidden_frames':after['hud_hidden_frames'],'hud_restored':after['hud_restored'],'closing_pause_frames_verified':closing,'raster_checks':checks,'artifacts':reports,
             'limits':'Board/dots-seeded real intermissions, exact script/sprite/sound-command timing and sampled central raster; not audio playback or physical-board timing validation.'}
     (output/('missy-installed-report.json' if args.installed else 'missy-report.json')).write_text(json.dumps(report,indent=2)+'\n')
-    print(f"PASS Missy: five intermissions, {len(after['frames'])} unchanged animation frames, {len(checks)} raster samples; only Act IV/V titles and requested family/alien artwork differ; five clean handoffs, {closing} closing-pause frames without native baby")
+    print(f"PASS Missy: five intermissions, {len(after['frames'])} unchanged animation frames, {len(checks)} raster samples; only Act IV/V titles and requested family/alien artwork differ; five clean handoffs/HUD restores, {after["hud_hidden_frames"]} frames with hidden fruit/meters, {closing} closing-pause frames without native baby")
     return 0
 
 

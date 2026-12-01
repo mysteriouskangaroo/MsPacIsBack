@@ -39,7 +39,7 @@ def main():
             assert bcd(c['p1'] if c['player']==0 else c['p2'])==awards[fruit],c
             assert bcd(c['p2'] if c['player']==0 else c['p1'])==0,c
         elif c['kind']=='history':
-            count=c['level']+1;pairs=[history[i] if i<8 else cycle[(i-8)%4] for i in range(max(0,count-6),count)];pairs+= [(0x40,0)]*(6-len(pairs))
+            count=c['level']+1;pairs=[history[i] if i<8 else cycle[(i-8)%4] for i in range(max(0,count-5),count)];pairs+= [(0x40,0)]*(5-len(pairs))
             tiles=''.join((bytes(({0x7c:0xa0,0x7d:0xa4,0x7e:0xa8,0x7f:0x78}[code],code,{0x7c:0xa2,0x7d:0xa6,0x7e:0xaa,0x7f:0x7a}[code],{0x7c:0xa3,0x7d:0xa7,0x7e:0xab,0x7f:0x7b}[code])).hex() if 0x7c<=code<0x80 else bytes(range(code,code+4)).hex()) if code!=0x40 else '40404040' for code,color in pairs)
             colors=''.join((bytes((9,19,9,9)) if code==0x7f else bytes([color])*4).hex() for code,color in pairs)
             assert c['tiles']==tiles and c['colors']==colors,c

@@ -133,11 +133,11 @@ CHIP_PACMAN_6H_START:
     ASSERT $ == $2110
 ; Bypassed Pac-Man ActI table/body. Never execute2120..27 decoder trap.
 HUD_SPEED_PARAMETERS:
-    LD HL,$4013 ; icon at upright(80,272),13px speed track plus3px trailing gap
+    LD HL,$4012 ; icon at upright(88,272),13px speed track plus3px trailing gap
     LD A,$1F
     LD E,$01 ; native white/blue/red ghost palette
     CALL HUD_DRAW_METER
-    INC L ; shared renderer leaves4010; final speed cell is4011
+    INC L ; shared renderer leaves400F; final speed cell is4010
     LD (HL),$11 ; five-column end cap; retain already selected red/empty color
     JP $228A
     DS $2120-$,0
@@ -437,11 +437,11 @@ MISSY_BOW_TILE:
     ASSERT $ <= $230B
     DS $22FD-$,0
 HUD_METERS_ENTRY:
-    CALL $2BEA ; retain native history gate/draw, now last six icons
+    CALL $2BEA ; preserve original history/attract path and refresh timing
     LD A,($4E00)
     CP 2
-    RET C ; mode2 initial READY and mode3 gameplay; attract/service excluded
-    JP $166D
+    RET C ; original attract/service path remains byte-for-byte identical
+    JP CUTSCENE_HUD_GATE
     DS $230B-$,0
     DB $21,$00,$50 ; $230B | reference: ld      hl,#5000	; load HL with starting memory address
     DB $06,$08 ; $230E | reference: ld      b,#08		; For B = 1 to 8
@@ -1511,7 +1511,7 @@ HUD_METERS_ENTRY:
     DB $FE,$08,$D2,$2E,$2C ; $2BF4
     DB $11,$08,$3B ; $2BF9 | reference: LD	DE,#3B08 	; Yes, load DE with address of cherry in fruit table
     DB $47 ; $2BFC | reference: LD	B,A 		; For B = 1 to level number
-    DB $0E,$06 ; $2BFD | reference: LD	C,#07 		; C is6 = total history locations; stats follow after six icons.
+    DB $0E,$05 ; $2BFD | reference: LD	C,#07 		; C is5 = total history locations; centered stats follow after five icons.
     DB $21,$02,$40 ; $2BFF | reference: LD	HL,#4002 	; Load HL with the start of video memory
     DB $1A ; $2C02 | reference: LD	A,(DE) 		; Load A with value from fruit table
     CALL $80F0 ; $2C03: risk-icon quadrant mapper; ordinary icons use2B8F.
@@ -1542,18 +1542,22 @@ HUD_METERS_ENTRY:
     DB $23 ; $2C2A | reference: INC	HL 		;
     DB $23 ; $2C2B | reference: INC	HL 		; Set next starting point to be 2 bytes more
     DB $18,$EB ; $2C2C | reference: JR	#2C19 		; Jump back and draw next clear
-    DB $FE,$13 ; $2C2E | reference: CP	#13 		; Is the level > #13 (19 decimal, 7th key) ?
-    DB $38,$02 ; $2C30 | reference: JR	C,#2C34 	; If not, skip next step
-    DB $3E,$13 ; $2C32 | reference: LD	A,#13 		; If yes, treat all levels 19 and up as if they are level 19.
-    DB $D6,$07 ; $2C34 | reference: SUB	#07 		; Subtract 7 to point to first value to be drawn
-    DB $4F ; $2C36 | reference: LD	C,A 		; Copy result to C
-    DB $06,$00 ; $2C37 | reference: LD	B,#00 		; Load B with Zero
-    DB $21,$08,$3B ; $2C39 | reference: LD	HL,#3B08 	; Load HL with pointer to start of fruit table
-    DB $09 ; $2C3C | reference: ADD	HL,BC 		;
-    DB $09 ; $2C3D | reference: ADD	HL,BC 		; Adjust fruit table pointer, based on current level
-    DB $EB ; $2C3E | reference: EX	DE,HL 		; Load DE to point to fruit in table
-    DB $06,$07 ; $2C3F | reference: LD	B,#07 		; Load B counter to draw 7 fruit
-    DB $C3,$FD,$2B ; $2C41 | reference: JP	#2BFD 		; Jump back up to fruit drawing section
+    ASSERT $ == $2C2E
+; Enabled2BF4 ->8793 ->8033 bypasses native seven-fruit tail2C2E..2C43.
+; Keep22FD's attract history/gate path unchanged; only mode>=2 reaches here.
+; Native0A0E setup advances to1F before tasks run;20 animates,21..23 closes.
+; Clear nine2x2 HUD quartets from4002, covering fruit/meters but no life slots.
+; Original2C19 clears both video and color using bounded C; no new RAM flags.
+; State24 restores normal stats even with stale4F00. Preserve scoring2C44.
+CUTSCENE_HUD_GATE:
+    LD A,($4E04)
+    SUB $1F
+    CP 5
+    JP NC,$166D ; all states outside1F..23 retain normal speed/duration meters
+    LD C,9
+    LD HL,$4002
+    JP $2C19 ; native clear of4002..4013 /4022..4033 and matching colors
+    DS $2C44-$,0
     DB $47 ; $2C44 | reference: ld      b,a
     DB $E6,$0F ; $2C45 | reference: and     #0f
     DB $C6,$00 ; $2C47 | reference: add     a,#00

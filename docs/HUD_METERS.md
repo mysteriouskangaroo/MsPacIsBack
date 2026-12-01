@@ -1,12 +1,12 @@
 # Board-stat meters
 
-Two compact24x8 meters sit SIDE BY SIDE between the lives and six fruit
+Two compact24x8 meters sit SIDE BY SIDE between the lives and five fruit
 history icons in the fixed bottom HUD. A red ghost has three-pixel white speed
 trails that curl upward at their left tips; a plain white energizer replaces the crowded clock artwork.
 Speed has a13-pixel bar; energizer retains16 pixels. Speed fills red, duration
 cyan, and empty
 track has white rails with black fill. A slightly narrower energizer reserves
-three blank columns at x104..106. The speed end cap leaves x101..103 blank,
+three blank columns at x112..114. The speed end cap leaves x109..111 blank,
 giving the two meters a SIX-pixel horizontal gap.
 Both stay upright on rotated mazes.
 
@@ -31,8 +31,9 @@ frame. Divide duration by45 and clamp to16. Native durations6/5/4/3/2/1/0
 seconds display16/13/10/8/5/2/0 pixels. Native no-blue value1 is empty.
 
 No extra RAM, gameplay writes or per-frame work is introduced. Difficulty
-setup0792 calls22FD, which retains native fruit history2BEA, then draws the
-meters for mode3. IX/IY survive; native history already clobbers AF/BC/DE/HL,
+setup0792 calls22FD, retaining the original history/mode gate. Mode>=2
+then enters2C2E: intermission states1F..23 clear fruit and meters; other states
+draw the meters normally. State24 restores the HUD on the next board. IX/IY survive; native history already clobbers AF/BC/DE/HL,
 and task return238D ignores those values.
 
 ### Opening READY and the stale credit zero
@@ -55,20 +56,25 @@ play for both one- and two-player starts, including the blank lower meter row.
 All five spare-life slots keep their original16x16 artwork and life counts.
 Their quartet origin/color rectangle move from401A/4412 to401C/4414, shifting
 them sixteen pixels left. The user approved reducing history to the latest
-SIX stages; its origin4004 moves right16px to4002. There is no overlap even at five lives:
+FIVE stages; its origin4004 moves right16px to4002. The meter group moves
+8px right and is centered in the64px between five life slots and five fruit
+slots, with8px of blank padding on each side. The position stays fixed when
+fewer lives or fruits are visible. There is no overlap even at five lives:
 
 | Region | Upright pixels | Video addresses |
 |---|---|---|
 | Five spare lives | x0..79,y272..287 | 4014..401D,4034..403D |
-| Ghost speed | x80..100,y272..279 | 4011..4013; last3px blank |
-| Six-pixel gap | x101..106,y272..279 | padding inside11/24 |
-| Energizer duration | x104..127,y272..279 | 400E..4010 |
-| Six fruit icons | x128..223,y272..287 | 4002..400D,4022..402D |
+| Left padding | x80..87,y272..287 | 4013,4033 |
+| Ghost speed | x88..108,y272..279 | 4010..4012; last3px blank |
+| Six-pixel gap | x109..114,y272..279 | padding inside11/24 |
+| Energizer duration | x112..135,y272..279 | 400D..400F |
+| Right padding | x136..143,y272..287 | 400C,402C |
+| Five fruit icons | x144..223,y272..287 | 4002..400B,4022..402B |
 
 Colors use the same offsets plus0400. The maze's bottom outline at y271 and
-the score remain unchanged. U5 history selector8033 draws at most6, using
-oldest overall stage n-5, and periodic pairs8070..77 still cycle correctly.
-B=6/C=6 preserve all native bounded drawing and blank clears. Extra-life and
+the score remain unchanged. U5 history selector8033 draws at most5, using
+oldest overall stage n-4, and periodic pairs8070..77 still cycle correctly.
+B=5/C=5 preserve all native bounded drawing and blank clears. Extra-life and
 player-switch paths use the same shifted life writer; no life-rule changes.
 
 Space is tight, so helpers use only padding inside already audited inactive
@@ -78,7 +84,8 @@ Pac-Man bodies and the existing unpatched6J mirror:
 |---|---|
 | 0676 / 23DE | Whole initial screen clear / initial history-task hook |
 | 0792 | Difficulty-complete hook to22FD |
-| 22FD..230A | Original history call and mode>=2 gate |
+| 22FD..230A | Original history/mode gate, then JP2C2E; startup230B retained |
+| 2C2E..2C43 | Intermission-state gate, original history and mode>=2 stats |
 | 166D..1686 | Select tier fill3/8/13; energy target at1680 |
 | 2110..211F | Ghost meter parameters |
 | 2128..212F | Eight-entry glyph lookup |
@@ -117,12 +124,13 @@ reject nonblank allocations and require15 still equal native14 before patching.
 ## Verification and physical outputs
 
 Run tools/test_hud_meters.py and --installed against the exact complete built
-and installed archives plus eight recorded overrides.526 cases cover all256
+and installed archives plus nine recorded overrides (including the later attract-title U7).540 cases cover all256
 boards/both players,0-5 lives, actual difficulty loading, tiny/zero/over-max
 durations, attract/service gates and initial mode2 handling, gameplay RAM/index registers/stack and decoder
 traps.24 screenshots compare every meter pixel against source artwork and
 actual native RGB colors.11 title/character-introduction rasters match the
-previous SOURCE-BUILT variation exactly.10000 attract frames must never write
+previous SOURCE-BUILT variation except for the exact later replacement
+attract-title pixels.10000 attract frames must never write
 a newly allocated glyph; subsequent demo actor trajectories can differ with
 the original refresh-register-based randomness.
 
@@ -130,7 +138,7 @@ Real one/two-player coin/start checks additionally require both meters on the
 first READY frame and every frame until play, with no stale4033 credit digit.
 The93 real board-start-color tests additionally require both icons at every
 start and reject these glyphs outside the meter rectangle. Existing bonus
-checks now validate all256 SIX-icon history windows and exact native fruit
+checks now validate all256 FIVE-icon history windows and exact native fruit
 colors/artwork; border tests cover all four mazes/both orientations/five
 palettes without changing a maze pixel. Intermission, rotation, native death,
 reversal/warning and ghost-speed regressions remain required. Native death
@@ -154,11 +162,11 @@ rounding. Energizer remains16px, including its full720-unit reference and
 native duration lengths. All life/fruit slots keep their exact artwork,
 colors, addresses and counts.
 
-After the shared renderer returns HL4010, new211A INC L / LD(HL),11 writes
-only final speed glyph4011. Its palette was already selected from remaining
+After the shared renderer returns HL400F, new211A INC L / LD(HL),11 writes
+only final speed glyph4010. Its palette was already selected from remaining
 speed fill: empty for boards1-13, red when full from board14. New glyph11 has
 five columns of rails/fill and three black trailing columns. Combined with
-energizer24's three black leading columns, x101..106 is a SIX-pixel gap.
+energizer24's three black leading columns, x109..114 is a SIX-pixel gap.
 This fills existing2110..211F padding exactly and never enters2120's decoder
 trap. No additional RAM, per-frame code or hardware I/O is introduced.
 
@@ -177,3 +185,60 @@ by the fixed HUD. Real93-board tests and10000 attract frames guard ownership.
 The focused raster test independently requires all six gap columns black
 on every sampled board, alongside exact emitted art and both real opening
 READY paths. Only physical6F,6H and5E change relative to the previous HUD.
+
+## Hide fruit and meters during intermissions
+
+Native0A0E queues task00 maze clear, task06 full color clear240D, RAM/sprite
+setup and original difficulty070E with parameter13, then advances to waiting
+state1F. State20 runs Acts I-V,21-23 cover completion/pause/board advance, and
+24 loads the next board. Previously0792 redrew fruit and both meters after
+the full color clear, leaving them visible during the scenes.
+
+22FD retains the original CALL2BEA / mode compare / RET C instruction path,
+keeping attract/service timing unchanged. For mode>=2 it jumps to an18-byte
+gate at2C2E. Unsigned(4E04-1F)<5 selects C9/HL4002 and tail-jumps native2C19,
+clearing nine2x2 quartets:4002..4013 and4022..4033 plus matching color cells.
+This removes all fruit/meters and leaves life slots4014..401D/4034..403D alone.
+Other states jump to the normal meter renderer166D. State24 must pass even
+while4F00 contains a stale scene flag, restoring before play.
+
+The native clear is bounded to36 video and36 color cells, once at setup;
+there is no new RAM, per-frame work or hardware I/O. All original difficulty/
+RAM initialization, scripts, sound commands and timings remain. An initial
+attempt to test state before the attract return changed two introduction
+rasters, so the final path preserves the original attract instructions exactly.
+
+2C2E..2C43 formerly selected the native last-seven fruit window. Enabled
+2BF4 jumps8793, which jumps8033; our last-five selector always enters2BFD
+through HISTORY_POINTER and never uses that old tail. Native2C19 clear loop
+always jumps back to2C19, not into2C2E. Scoring entry2C44 and all decoder traps
+remain intact. Canonical source stays native; only physical6H changes for
+this feature, with regenerated startup compensation. Graphics/PROMs stay exact.
+
+Both players at every state1E..24 are covered in540 isolated HUD cases.
+Intermission tests cover all five real scenes,3293 active/closing frames with
+all36 HUD color cells black,29 black bottom-HUD raster samples and five normal
+next-board restores.3140 script/position/music-command frames retain native
+timing, including Missy/Surprise artwork and baby suppression. These seeded
+MAME checks do not validate complete gameplay, audio playback or real hardware.
+
+## Five-fruit centered layout
+
+The latest user layout keeps only five stage icons. U5 selector8033 uses a
+five-stage prefix,81B0 starts at n-4 with B5, and2BFD initializes C5. Origin
+4002 and the periodic risk table stay unchanged, including board256. The
+new fruit area is x144..223. Native five-life artwork stays at x0..79.
+
+Only the two icon origins move one character right:2110 loads HL4012 and
+1680 loads HL400F. The48px group is now x88..135, centered inside x80..143
+with8px margins. The13px speed track,16px energy track and6px internal gap
+remain unchanged. Cutscene clear C9/4002 still covers history, meters and both
+padding columns without touching life slots. No new graphics, RAM or helpers.
+
+Relative to the saved SOURCE-BUILT five-fruit-hud-baseline, only full physical
+6F,6H and scrambled U5 change, including regenerated startup compensation.
+All graphics/PROMs and the replacement attract-title U7 remain identical.
+The focused test checks equal black margins in24 complete HUD rasters, all256
+five-stage history windows and both real initial READY paths. The aggregate
+report is build/five-fruit-hud-final-verification.json. Interactive gameplay
+and physical board/chip/programmer/timing review remain unverified.

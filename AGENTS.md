@@ -44,10 +44,10 @@ authorized the named variation build to rebuild and deploy mspacman.7z into
 C:/games/mame/MAME 0.158 ROMs/. Use the immutable project roms/mspacman.7z
 and roms/mspacman/ as the merged-set packaging reference. Replace
 mspacmnf/pacfast.6f and add clone-local u6, u5, pacman.6e, pacman.6h,
-pacman.6j, 5e, 5f and 82s126.4a; preserve all parent and other clone entries. The user
+pacman.6j, 5e, 5f, 82s126.4a and u7; preserve all parent and other clone entries. The user
 explicitly authorized rearranging the installed ROM set as needed. MAME
 prefers CRC matches over nested archive names, so deploy/test identical loose
-copies of all eight added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
+copies of all nine added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
 Verify loaded decoded CPU regions, modified character/sprite graphics and lookup PROM.
 Do not deploy a separate mspacmnf.7z. Package under
 build/merged-roms/, test that exact merged archive, and preserve the first
@@ -224,14 +224,14 @@ that whole set except the six earlier rotated copiesC2-C7. Emit full4096-byte
 5E/5F outputs; run emitted-glyph and wall-bitmap regressions.
 Primary7F and sound PROMs stay unchanged;4A includes palette02 and13 patches.
 
-History uses the last six board-stage icons, showing maximum bonus via four
+History uses the last five board-stage icons, showing maximum bonus via four
 question-mark/fruit icons, independent of actual earned fruit.8033 uses raw
 zero-based4E13, including board256.8060 has eight fixed pairs then four
 periodic pairs8070..77;2C13 CALL80B0 wraps DE8078->8070 and advances HL by2.
 2C03 CALL80F0 draws native A0/A4/A8/78 then substitutes only top-left7C..7F.
 2C0C CALL8108 paints native colors;8077 alone selects palette13 for the risk
 Galaxian corner. Preserve HL/BC/DE; the corner dispatcher may clobber A/flags.
-Never draw a seventh history icon into the meter area. HUD2B8F order is top-right,top-left,
+Never draw a sixth history icon into the meter area. HUD2B8F order is top-right,top-left,
 bottom-right,bottom-left. Keep HUD fixed/upright during maze rotation.
 
 Helper8030/8170 maps score-index to popup without changing queued award.
@@ -251,8 +251,8 @@ not complete gameplay or board timing validation. See docs/GALAXIAN_BONUS.md.
 
 Regression requirement for HUD art: test actual full-board glyph usage and
 unchanged wall/filler bitmaps; isolated icons or unchanged tile RAM are not
-sufficient. Real board-start tests must reject HUD glyphs outside4002-400D/
-4022-402D on all93 starts, including rotations and intermission handoffs.
+sufficient. Real board-start tests must reject HUD glyphs outside4002-400B/
+4022-402B on all93 starts, including rotations and intermission handoffs.
 
 Risk-icon visual requirement: normal fruit artwork must match pixel-for-pixel
 at native size and RGB colors. Only the six white pixels of a3x5? may be added,
@@ -328,23 +328,33 @@ See docs/GHOST_REVERSAL_WARNING.md for exact semantics and hardware limits.
 ## Fixed board-stat meters
 
 The user chose normal board ghost speed (exclude Blinky boosts/blue/eyes) and
-approved SIX fruit-history icons to make room. Preserve all five full-sized
+approved FIVE fruit-history icons to make room. Preserve all five full-sized
 life icons/counts; shift origin401A->401C and colors4412->4414, x0..79.
-History origin4004->4002, latest6 with n-5/B6/C6, x128..223. Meters sit SIDE
-BY SIDE at4013..4011 (speed,x80..103) and4010..400E (energy,x104..127),
-y272..279. Lower cells402E..4033 stay blank. HUD stays upright when rotated.
+History origin4004->4002, latest5 with n-4/B5/C5, x144..223. Meters sit SIDE
+BY SIDE at4012..4010 (speed,x88..111) and400F..400D (energy,x112..135),
+y272..279. Center the48px group inside x80..143, with8px padding to both the
+fifth life slot and the leftmost of five fruit slots; keep this position fixed
+when fewer lives/fruits show. Lower cells402C..4033 stay blank. HUD stays upright when rotated.
 User approved narrower bars for spacing. Speed now has a13px track and
 3/8/13 filled pixels for boosts33/50/70, rounding the quarter/~63%/full visual
 tiers. This is presentation only; actual movement rules stay unchanged.
-After shared drawing,211A INC L / LD(HL),11 replaces final speed cell4011
+After shared drawing,211A INC L / LD(HL),11 replaces final speed cell4010
 with a five-column end cap, preserving its red/empty palette. Last three
-columns x101..103 plus energizer padding x104..106 form SIX black gap columns.
-Energy keeps its16px bar. Keep all five life and six fruit slots. Ghost1F
+columns x109..111 plus energizer padding x112..114 form SIX black gap columns.
+Energy keeps its16px bar. Keep all five life and five fruit slots. Ghost1F
 speed trails curl upward at their left tips. Energy reads full4DBD,
 not countdown: floor(duration/45) clamped16; native6/5/4/3/2/1/0sec shows
 16/13/10/8/5/2/0px, no-blue value1 is empty. Ghost1F has three-pixel speed
 trails, palette01; plain white energizer24 uses05, empty white rails use19.
-0792->22FD retains history then mode>=2 draws stats. Initial READY is mode2
+0792->22FD retains its original history/mode gate. Mode>=2 then JP2C2E:
+states1F..23 use native2C19 with C9/HL4002 to clear fruit/meters (18 cells per
+bottom row, video and color); other states draw normal meters. State24
+restores them even with stale4F00, so never gate restoration solely on that
+flag. Keep the mode0/1 attract/service instruction path exact; adding a
+state check before its return changed attract raster timing.2C2E..2C43 is
+bypassed native seven-fruit tail: enabled2BF4->8793->8033 selects our five-icon
+history and enters2BFD directly. Preserve scoring2C44 and decoder traps.
+Initial READY is mode2
 BEFORE070E initializes difficulty. Task1B vector23DE->22FD draws initial
 board1 speed3/13 and energy16/16 without stale4DBD.0676 changes initial task00
 parameter1->0: full-screen clear23F3 removes credit units4033, then native
@@ -361,11 +371,30 @@ writes10;10000 attract frames and93 real transitions/all intermissions wrote
 11 zero times before allocation (build/hud-endcap-allocation-audit.json). Native energizers use14/color flashing; never alter live blankB3,
 6E/6F, wall/fillerC0-FF or sprites. Extended attract+93-board audit found zero
 allocated glyph writes before this patch. Keep meter glyphs strictly inside
-stats and risk icons strictly inside six history slots on real board starts.
-Run tools/test_hud_meters.py and --installed plus existing intermission,
+stats and risk icons strictly inside five history slots on real board starts.
+Run tools/test_hud_meters.py and --installed (540 cases, including both
+players at states1E..24) plus existing intermission,
 bonus, rotation, maze, board-start-color, border, death/eye/reversal and speed
 regressions. Native death bitmap/state comparisons remain exact; raster
 comparison excludes only the requested bottom16px HUD and checks224x272.
 Changed physical chips6E/6F/6H/6J/U5/5E. No PROM/U6/U7/5F change. Full capacities,
 startup sums and daughterboard scrambling remain required. See docs/HUD_METERS.md
 for exact helper ownership, baseline evidence and physical hardware limits.
+
+Intermission HUD invariant: hide fruit history and both meters during all five
+cutscenes, including closing pauses; restore through normal next-board setup.
+Do not remove native difficulty loading or change animation scripts, sound,
+score/life behavior, graphics or palettes to do this. Exact-package intermission
+tests check every active/closing frame's36 HUD color cells, black bottom-HUD
+rasters and all five next-board restores, alongside original script timing.
+
+## Attract title
+
+The user renamed the attract title to Ms. Pac Is Back!!!, displayed with the
+native uppercase font. U7 now changes only the21 text cells at decoded
+37FF-3813; retain header0365, color87, record size and all executable bytes.
+Earlier notes that U7 remains unchanged describe the preceding features.
+Package/deploy clone-local u7 as the ninth override; test the exact loaded
+CPU region. Run tools/test_attract_title.py and --installed, plus the title
+regressions above. See docs/ATTRACT_TITLE.md for the native text trace,
+physical-byte encoding and source-built baseline evidence.

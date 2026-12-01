@@ -704,7 +704,7 @@ HUD_SPEED_SELECT:
 HUD_SPEED_READY:
     JP $2110
 HUD_ENERGY_DRAW:
-    LD HL,$4010 ; second horizontal meter, upright(104,272)
+    LD HL,$400F ; second horizontal meter, upright(112,272)
     JP $21CA
     ASSERT $ <= $1687
     DS $1687-$,0

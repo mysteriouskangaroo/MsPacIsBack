@@ -214,3 +214,14 @@ attract data. A variation can use full clear task00 parameter0 (23F3) plus
 the initial history task to remove the digit and draw board1 defaults, while
 native score/history/lives redraw themselves. Canonical assembly remains
 unchanged; comments are reproducible through the Ghidra annotation script.
+
+Native0A0E end-board setup queues maze clear00/01 and full color clear06/00
+(240D), then RAM/sprite reset and difficulty10/13, before advancing to wait1F.
+070E's final0792 CALL2BEA restores native history colors after that clear.
+20 runs the real intermission,21..23 closes/advances, and24 initializes the
+next board. Native history tail2C2E..2C43 selects the old last-seven window;
+2BF4's enabled U5 overlay instead JP8793 for Ms.Pac-Man history selection.
+2C19's unused-slot clear loop cannot fall through into2C2E (it RET M or JR2C19).
+2C44 is a separate scoring helper. Preserve canonical source and its native
+behavior; a variation may use its replaced selector tail for a setup-only
+HUD gate. Never skip native difficulty initialization just to hide the HUD.

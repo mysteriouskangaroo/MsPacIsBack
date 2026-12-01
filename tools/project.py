@@ -119,7 +119,7 @@ def encode_u5(decoded):
 
 WALL_ROTATION = (192, 193, 206, 207, 240, 241, 250, 251, 200, 201, 202, 203, 204, 205, 194, 195, 213, 212, 211, 210, 209, 208, 217, 216, 215, 214, 220, 220, 218, 218, 228, 228, 227, 226, 225, 224, 222, 222, 235, 234, 233, 232, 231, 230, 239, 238, 237, 236, 196, 197, 245, 244, 243, 242, 235, 234, 231, 230, 198, 199, 252, 253, 254, 255)
 ROTATED_WALL_SPARES = {0xce:0xc2,0xcf:0xc3,0xf0:0xc4,0xf1:0xc5,0xfa:0xc6,0xfb:0xc7}
-CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a','5f')
+CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a','5f','u7')
 
 
 def runtime_overrides(verification):
@@ -776,9 +776,13 @@ def build(args):
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
-            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e06') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or enabled[0x0676]!=0:
-                raise ValueError('HUD meters must keep five lives at left and six fruit icons at right')
-            checks.append('HUD meters: native board-speed tier and loaded4DBD duration; side-by-side80..127x272..279; 13px speed display3/8/13; quarter-full start;6px meter gap;70% boost full; initial READY task; five lives/six fruit; no new RAM or per-frame code; source-built seven5E glyphs with blank/alias guards; duration helper executes BFE9 mirror, never3FF0 trap')
+            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e05') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or enabled[0x0676]!=0:
+                raise ValueError('HUD meters must keep five lives at left and five fruit icons at right')
+            if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210f40'):
+                raise ValueError('Center the48px HUD group at x88..135 with8px margins between five lives and five fruits')
+            if enabled[0x2306:0x2309]!=bytes.fromhex('c32e2c') or enabled[0x2c2e:0x2c38]!=bytes.fromhex('3a044ed61ffe05d26d16') or enabled[0x2bf4:0x2bf7]!=bytes.fromhex('c39387'):
+                raise ValueError('Cutscene HUD gate must suppress1F..23 in bypassed seven-fruit tail2C2E; retain enabled8793 history redirect')
+            checks.append('HUD meters: native board-speed tier and loaded4DBD duration; side-by-side88..135x272..279; centered with8px margins between five lives and five fruits; 13px speed display3/8/13; quarter-full start;6px meter gap;70% boost full; initial READY task; HUD cleared during scene states1F..23 and restored at24; five lives/five fruit; no new RAM or per-frame code; source-built seven5E glyphs with blank/alias guards; duration helper executes BFE9 mirror, never3FF0 trap')
         if blink_patch is not None:
             if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
                 raise ValueError('Ghost blink publication hook missing')
@@ -879,7 +883,7 @@ def build(args):
             if merged_settings.get('tree')==args.tree:
                 archive,merge_report=make_merged_archive(chips,merged_settings,output,assets)
                 result.update(archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
-                              package_layout='merged mspacman.7z plus eight clone-local overrides',merged_package=merge_report,
+                              package_layout='merged mspacman.7z plus nine clone-local overrides',merged_package=merge_report,
                               clone_override=merge_report['clone_override'],extra_clone_overrides=merge_report['extra_clone_overrides'])
         write(report,result)
         write(output/'verification.txt','\n'.join(['PASS: source assembly and structural verification',*checks,

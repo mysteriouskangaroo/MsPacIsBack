@@ -52,14 +52,14 @@ emu.register_frame_done(function()
             -- including normal/rotated mazes and post-intermission handoffs.
             for a=0x4000,0x43ff do
                 local code=mem:read_u8(a)
-                local hud=(a>=0x4002 and a<=0x400d) or (a>=0x4022 and a<=0x402d)
-                local meter=(a>=0x400e and a<=0x4013)
+                local hud=(a>=0x4002 and a<=0x400b) or (a>=0x4022 and a<=0x402b)
+                local meter=(a>=0x400d and a<=0x4012)
                 if (code==0x11 or code==0x15 or code==0x1f or code==0x24 or code==0x2f or code==0x77 or code==0x8f) and not meter then failures[#failures+1]="meter glyph escaped fixed stats at"..a end
                 if not hud and (code==0x6e or code==0x6f or (code>=0x78 and code<=0x7f)) then
                     failures[#failures+1]=string.format("board%d HUD glyph%02X outside history at%04X",n+1,code,a)
                 end
             end
-            if mem:read_u8(0x4013)~=0x1f or mem:read_u8(0x4010)~=0x24 then failures[#failures+1]="board "..(n+1).." meters missing" end
+            if mem:read_u8(0x4012)~=0x1f or mem:read_u8(0x400f)~=0x24 then failures[#failures+1]="board "..(n+1).." meters missing" end
             local expected_palette=n<2 and 0x1d or n<5 and 0x16 or n<9 and 0x14 or n<13 and 7 or ({0x18,0x1d,0x16,0x14,7})[math.floor(((n-13)%20)/4)+1]
             local actual_palette=mem:read_u8(0x4441)&0x3f
             if actual_palette~=expected_palette then failures[#failures+1]=string.format("board%d maze palette%02X expected%02X",n+1,actual_palette,expected_palette) end

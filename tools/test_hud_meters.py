@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse,hashlib,json,os,subprocess,zipfile
 import project
 from test_hud_border import png
+from test_attract_title import assert_attract_raster
 
 
 def main():
@@ -21,15 +22,18 @@ def main():
         assert p.returncode==0,p.stdout+p.stderr
     evidence=runtime/'hud-meters-result.json';evidence.unlink(missing_ok=True);run('hud-meters.lua',runtime,archive.parent)
     r=json.loads(evidence.read_text());assert r['passed'],r['failures'][:20]
-    assert len(r['cases'])==526 and r['decoder_trap_reads']==0
+    assert len(r['cases'])==540 and r['decoder_trap_reads']==0
     art=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/hud-meters-pixels.json').read_text())
     colors={'.':(0,0,0),'0':(0,0,0),'1':(222,222,255),'2':(33,33,255),'3':(255,0,0)}
     checks=0
     for c in r['cases']:
         if not c['snapshot']:continue
         w,h,rows=png(runtime/'snap'/c['snapshot']);assert (w,h)==(224,288)
-        assert all(rows[y][x]==(0,0,0) for y in range(272,280) for x in range(101,107)), 'missing six-pixel gap between meters'
-        for x,y,icon,fill,palette in ((80,272,'1f',c['speed_pixels'],1),(104,272,'24',c['energy_pixels'],5)):
+        assert all(rows[y][x]==(0,0,0) for y in range(272,280) for x in range(109,115)), 'missing six-pixel gap between meters'
+        # Five full16px life slots end at80; five fruit slots start at144.
+        assert 88-5*16 == 224-5*16-(88+48) == 8
+        assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in (*range(80,88),*range(136,144))), 'missing equal outer padding around centered meters'
+        for x,y,icon,fill,palette in ((88,272,'1f',c['speed_pixels'],1),(112,272,'24',c['energy_pixels'],5)):
             cells=[(icon,palette)]
             for i in range(2):
                 amount=min(fill,8);cells.append(({2:'2f',3:'77',5:'8f'}.get(amount,'15'),palette if amount else 0x19));fill=max(0,fill-8)
@@ -58,7 +62,7 @@ def main():
     snapshots=0
     for frame in range(1000,6001,500):
         name='attract-'+str(frame)+'.png'
-        assert png(runtime/'attract-baseline/snap'/name)==png(runtime/'attract-modified/snap'/name),name
+        assert_attract_raster(png(runtime/'attract-baseline/snap'/name),png(runtime/'attract-modified/snap'/name),(out/'assets/5e').read_bytes())
         snapshots+=1
     for name in ('baseline','modified'):
         audit=json.loads((runtime/('attract-'+name)/'attract-glyph-audit.json').read_text())
@@ -66,7 +70,7 @@ def main():
     before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();allowed={p for g in project.HUD_METER_GLYPHS for p in range(g*16,(g+1)*16)}
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
-        initial_ready=startup,horizontal_gap_pixels=6,exact_meter_pixels_checked=checks,unchanged_attract_rasters=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board seeds; exact displayed HUD pixels and previous source-built title/character-introduction comparison; later demo paths can diverge with refresh-register timing. Not complete gameplay or physical timing.')
+        initial_ready=startup,horizontal_gap_pixels=6,outer_padding_pixels=8,history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board seeds; exact displayed HUD pixels and previous source-built character-introduction comparison allowing only the exact replacement attract-title pixels; later demo paths can diverge with refresh-register timing. Not complete gameplay or physical timing.')
     (out/('hud-meters-installed-report.json' if args.installed else 'hud-meters-report.json')).write_text(json.dumps(r,indent=2)+'\n')
-    print('PASS HUD meters:526 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;11 unchanged title/introduction rasters and10000 attract frames with no new glyph writes; no gameplay RAM writes or decoder traps')
+    print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;11 introduction rasters unchanged outside exact replacement title and10000 attract frames with no new glyph writes; no gameplay RAM writes or decoder traps')
 if __name__=='__main__':main()

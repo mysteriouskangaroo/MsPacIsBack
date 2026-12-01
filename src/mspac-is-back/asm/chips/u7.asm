@@ -4,6 +4,19 @@
 ; Initial reconstruction: byte declarations with verified reference hints.
 ; Hints are present only where the flat reference bytes match this region.
 ; No claim is made that the complete game has been analyzed.
+; Variation attract title: "MS. PAC IS BACK!!!" in the native uppercase font.
+; Native trace: mode1 dispatcher3E5C/3E68 ->045F,3E8B,3EB7 enqueue1C/0C.
+; Renderer2C5E indexes pointer table36A5: entry36BD -> record37FD.
+; The enabled U7 record's21 glyphs37FF-3813 draw from screen x16,y56;
+; replacement starts at x40. Separate starring text33 at3D95 stays native.
+; Keep the original 21-cell record at CPU37FD: three leading blanks center
+; the 18-cell title on the 224px display. Header0365, color87, terminators
+; and all text/animation code are unchanged. Glyph25='.',5B='!',40=space.
+; U7 address/data pins are scrambled. Emit each annotated title glyph through
+; the inverse of the canonical data permutation (0,4,5,7,6,3,2,1).
+    MACRO ATTRACT_TITLE_BYTE tile
+    DB ((tile & $18) << 3) | (tile & $20) | ((tile & $40) >> 2) | ((tile & $07) << 1) | ((tile & $80) >> 7)
+    ENDM
     ORG $B000
 CHIP_U7_START:
     DB $22,$00,$00,$02,$00,$80,$A4,$11,$FD,$04,$95,$42,$A0,$28,$80,$7D ; $B000
@@ -133,8 +146,21 @@ CHIP_U7_START:
     DB $90,$9A,$96,$50,$10,$96,$98,$12,$5C,$6E,$0F,$6E,$01,$6F,$04,$A2 ; $B7C0
     DB $5E,$5C,$58,$D2,$10,$6E,$0F,$6E,$A4,$10,$90,$58,$12,$D2,$1A,$94 ; $B7D0
     DB $8D,$06,$14,$5E,$5C,$9A,$96,$10,$1C,$5E,$94,$10,$10,$10,$A0,$A0 ; $B7E0
-    DB $01,$E5,$04,$D8,$10,$60,$62,$64,$A0,$6E,$07,$6E,$01,$3A,$06,$10 ; $B7F0
-    DB $10,$10,$10,$10,$10,$10,$10,$2C,$12,$5C,$2E,$10,$6E,$0F,$6E,$01 ; $B800
+    DB $01,$E5,$04,$D8,$10,$60,$62,$64,$A0,$6E,$07,$6E,$01,$3A,$06 ; $B7F0
+    ATTRACT_TITLE_BYTE $40 ; physical $B7FF: CPU $37FF, title cell 0
+    ATTRACT_TITLE_BYTE $40 ; physical $B800: CPU $3800, title cell 1
+    ATTRACT_TITLE_BYTE $40 ; physical $B801: CPU $3801, title cell 2
+    ATTRACT_TITLE_BYTE $4D ; physical $B802: CPU $3802, title cell 3
+    ATTRACT_TITLE_BYTE $53 ; physical $B803: CPU $3803, title cell 4
+    ATTRACT_TITLE_BYTE $25 ; physical $B804: CPU $3804, title cell 5
+    ATTRACT_TITLE_BYTE $40 ; physical $B805: CPU $3805, title cell 6
+    ATTRACT_TITLE_BYTE $50 ; physical $B806: CPU $3806, title cell 7
+    ATTRACT_TITLE_BYTE $41 ; physical $B807: CPU $3807, title cell 8
+    ATTRACT_TITLE_BYTE $4B ; physical $B808: CPU $3810, title cell 17
+    ATTRACT_TITLE_BYTE $5B ; physical $B809: CPU $3811, title cell 18
+    ATTRACT_TITLE_BYTE $5B ; physical $B80A: CPU $3812, title cell 19
+    ATTRACT_TITLE_BYTE $5B ; physical $B80B: CPU $3813, title cell 20
+    DB $6E,$0F,$6E,$01 ; $B80C
     DB $2C,$6E,$03,$6E,$01,$1A,$02,$2C,$6E,$01,$50,$02,$2C,$90,$52,$5C ; $B810
     DB $02,$2C,$5A,$52,$16,$56,$D2,$2C,$A2,$A0,$10,$DA,$DC,$DE,$6E,$CF ; $B820
     DB $10,$DA,$DC,$DE,$6E,$CF,$6E,$01,$6C,$6E,$07,$6E,$01,$1B,$04,$10 ; $B830
@@ -198,7 +224,15 @@ CHIP_U7_START:
     DB $10,$A1,$10,$6F,$10,$6D,$10,$6B,$10,$53,$10,$73,$10,$42,$12,$62 ; $BBD0
     DB $12,$53,$12,$73,$12,$42,$14,$62,$14,$53,$14,$55,$14,$57,$14,$59 ; $BBE0
     DB $14,$53,$14,$55,$14,$57,$14,$59,$14,$14,$5F,$14,$91,$14,$00,$5E ; $BBF0
-    DB $5A,$96,$10,$90,$12,$16,$E6,$5A,$02,$2C,$12,$56,$12,$14,$1A,$52 ; $BC00
+    ATTRACT_TITLE_BYTE $43 ; physical $BC00: CPU $3808, title cell 9
+    ATTRACT_TITLE_BYTE $40 ; physical $BC01: CPU $3809, title cell 10
+    ATTRACT_TITLE_BYTE $49 ; physical $BC02: CPU $380A, title cell 11
+    ATTRACT_TITLE_BYTE $53 ; physical $BC03: CPU $380B, title cell 12
+    ATTRACT_TITLE_BYTE $40 ; physical $BC04: CPU $380C, title cell 13
+    ATTRACT_TITLE_BYTE $42 ; physical $BC05: CPU $380D, title cell 14
+    ATTRACT_TITLE_BYTE $41 ; physical $BC06: CPU $380E, title cell 15
+    ATTRACT_TITLE_BYTE $43 ; physical $BC07: CPU $380F, title cell 16
+    DB $02,$2C,$12,$56,$12,$14,$1A,$52 ; $BC08
     DB $5A,$12,$16,$56,$D2,$2C,$6E,$03,$56,$D2,$2C,$6E,$07,$6E,$01,$50 ; $BC10
     DB $6E,$07,$6E,$01,$BC,$04,$80,$10,$6E,$01,$F0,$04,$88,$10,$AA,$A0 ; $BC20
     DB $DA,$04,$60,$62,$64,$66,$68,$6A,$5E,$52,$56,$12,$56,$1A,$E6,$E6 ; $BC30

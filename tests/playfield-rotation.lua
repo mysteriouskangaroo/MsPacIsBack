@@ -102,7 +102,7 @@ for _,mode in ipairs({2,3}) do
         local image=table.concat(values)
         if mode==2 then hud=image else check(image==hud,"score/lives/fruit HUD identical upright and inverted") end
         local fruit,lives,score=0,0,0
-        for a=0x4002,0x400d do if mem:read_u8(a)~=0x40 then fruit=fruit+1 end end
+        for a=0x4002,0x400b do if mem:read_u8(a)~=0x40 then fruit=fruit+1 end end
         for a=0x4014,0x401d do if mem:read_u8(a)~=0x40 then lives=lives+1 end end
         for a=0x43c0,0x43ff do if mem:read_u8(a)~=0x40 then score=score+1 end end
         check(fruit>0 and lives>0 and score>0,"HUD tasks drew fruit/lives at bottom and scores at top")

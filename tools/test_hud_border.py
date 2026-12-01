@@ -46,7 +46,7 @@ def main():
     run=subprocess.run(cmd,cwd=runtime,capture_output=True,text=True,timeout=90);(runtime/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
     r=json.loads(evidence.read_text());assert len(r['cases'])==40
-    allowed=set(range(0x4002,0x400e))|set(range(0x4022,0x402e));allowed|={a+0x400 for a in allowed}
+    allowed=set(range(0x4002,0x400c))|set(range(0x4022,0x402c));allowed|={a+0x400 for a in allowed}
     for c in r['cases']:
         assert set(c['changed_addresses'])<=allowed,c
         w,h,before=png(runtime/'snap'/(c['name']+'-before.png'))

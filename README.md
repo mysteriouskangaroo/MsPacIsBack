@@ -4,6 +4,8 @@ Ms. Pac-Man arcade reconstruction and rule changes, with canonical references,
 reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 
 The current variation uses **mspacmnf**, the original speedup-chip version.
+The attract-screen title reads **MS. PAC IS BACK!!!** in the native uppercase
+font. See [title implementation and validation](docs/ATTRACT_TITLE.md).
 Ms. Pac-Man keeps her fast-chip behavior. Normal roaming ghosts move **33%
 faster on board 1, 50% faster on boards 2-13, and 70% faster from board 14**,
 all relative to unmodified board-1 ghosts. These targets replace the stock
@@ -49,11 +51,11 @@ scrolls the last seven boards, using distinct question-mark/fruit icons. See [bo
 clone-local files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
 
 The merged template and extracted files come from the project's immutable
-`roms/`. **mspacmnf/pacfast.6f** is replaced and eight clone members are added:
-**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e, 5f, 82s126.4a**. All 76 unrelated existing
-members are preserved (85 output members). MAME prefers matching shared CRCs
+`roms/`. **mspacmnf/pacfast.6f** is replaced and nine clone members are added:
+**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e, 5f, 82s126.4a, u7**. All 76 unrelated existing
+members are preserved (86 output members). MAME prefers matching shared CRCs
 inside a merged archive, so the build also tests/deploys identical loose copies
-of those eight files. Keep the `mspacmnf/` folder beside the archive when copying
+of those nine files. Keep the `mspacmnf/` folder beside the archive when copying
 this game. 5E changes six unused wall glyphs and nine formerly blank intermission
 glyphs. Eight blank HUD glyphs add Galaxian and four exact native fruit icons with
 tiny white question marks. Maze filler glyphs stay unchanged. 5F reuses two

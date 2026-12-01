@@ -14,10 +14,10 @@ BONUS_POINTS_FRAME:
     JP BONUS_POINTS_FRAME_BODY
 RISK_HISTORY:
     LD A,($4E13)               ; zero-based overall board, including board256.
-    CP $06
-    JP NC,HISTORY_LAST_SIX
+    CP $05
+    JP NC,HISTORY_LAST_FIVE
     INC A
-    LD B,A                     ; opening boards1-6 draw that many icons.
+    LD B,A                     ; opening boards1-5 draw that many icons.
     XOR A                      ; first fixed-stage pair.
 HISTORY_POINTER:
     LD DE,GALAXIAN_HISTORY_TABLE
@@ -141,14 +141,14 @@ RISK_COLOR_WHITE:
     DB $2A,$0E,$4D,$CD,$59,$95,$11,$40,$A6,$CB,$C7,$77,$C9,$C3,$EE,$86 ; $8190
     DB $4E,$C3,$4F,$34,$41,$E7,$C2,$21,$CD,$00,$10,$18,$07,$1C,$CD,$42 ; $81A0
     ASSERT $ == $81B0
-HISTORY_LAST_SIX:
-    SUB $05                    ; oldest of six visible stages, never count wrap.
+HISTORY_LAST_FIVE:
+    SUB $04                    ; oldest of five visible stages, never count wrap.
     CP $08
     JR C,HISTORY_START_READY
     AND $03
     OR $08                     ; periodic section at table pair8..11.
 HISTORY_START_READY:
-    LD B,$06
+    LD B,$05
     JP HISTORY_POINTER
     DS $81C0-$,$FF
     DB $1A,$C3,$C3,$95,$06,$06,$DD,$21,$08,$4D,$C3,$D9,$86,$C9,$38,$05 ; $81C0

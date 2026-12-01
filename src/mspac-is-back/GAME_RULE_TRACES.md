@@ -5,6 +5,15 @@ A focused roaming-ghost trace is recorded below; other rules remain untraced. So
 matching bytes from the flat disassembly; they are not proof of the stock
 bank state or the correctness of every inherited comment.
 
+## Attract title
+
+The variation title is **MS. PAC IS BACK!!!**, using native uppercase glyphs.
+Attract tasks use text0C; its21-cell U7 record now contains three blanks and
+the18-character replacement. Character-introduction text33 is separate.
+Executable bytes, text-copy length, timing, colors and graphics remain native.
+See the local pointer/encoding comments in `asm/chips/u7.asm` and
+[exact-package validation](../../docs/ATTRACT_TITLE.md).
+
 ## Startup integrity
 
 Reset at `0000` disables interrupts, loads `A=3F`, sets `I`, and jumps to
@@ -359,7 +368,7 @@ score/extra life and54/task05 popup expiry remain original.5F38/3E replace
 reviewed duplicate aliases34/36; original sack07,baby0F,blank1F remain intact.
 
 8793 JP8033 uses raw zero-based4E13, avoiding the one-based board256 wrap.
-Boards1-6 draw a prefix;81B0 starts a six-icon window at level-5.8060 has
+Boards1-5 draw a prefix;81B0 starts a five-icon window at level-4.8060 has
 eight fixed pairs then four periodic pairs8070..77:7C/14,7D/17,7E/16,7F/09.
 2C13 CALL80B0 advances DE, wraps8078->8070 and advances HUDHL2.2C03 CALL80F0
 uses native quartet bases81EC=A0/A4/A8/78 and changes only top-left to7C..7F.
@@ -393,7 +402,7 @@ The original risk artwork incorrectly reused blankFD, which the maze stream
 emits as invisible filler (43 cells on layout1). RAM tile values were correct;
 the new bitmap made those cells visible question marks. The regression now
 checks emitted glyph usage and every wall bitmap, and93 real gameplay starts
-reject any HUD glyph outside the fixed six-slot history rectangle. Current7C-7F corner substitutions preserve native fruit artwork without any
+reject any HUD glyph outside the fixed five-slot history rectangle. Current7C-7F corner substitutions preserve native fruit artwork without any
 wall glyph reuse.
 
 The risk-icon bitmap tests render original apple/pear/banana icons and compare
@@ -503,17 +512,17 @@ build/ghost-reversal-random-final-verification.json for tests and limits.
 ## Fixed normal-speed and energizer-duration HUD meters
 
 0792's final difficulty/history call enters22FD, preserving native2BEA history.
-Mode>=2 then draws two horizontal24x8 stats at4013..4011 and4010..400E,
-x80..127,y272..279. User approved a narrower13px speed track: boosts33/50/70 use3/8/13 pixels,
+Mode>=2 then draws two horizontal24x8 stats at4012..4010 and400F..400D,
+x88..135,y272..279. User approved a narrower13px speed track: boosts33/50/70 use3/8/13 pixels,
 rounding quarter/~63%/full visual targets. Actual movement rules stay unchanged.
-211A INC L / LD(HL),11 overwrites only final speed glyph4011 with a five-pixel
+211A INC L / LD(HL),11 overwrites only final speed glyph4010 with a five-pixel
 end cap, retaining the shared renderer color. Its trailing3px plus energizer
-leading3px create a SIX-pixel gap at x101..106. Energy retains16px.
+leading3px create a SIX-pixel gap at x109..114. Energy retains16px.
 Actual movement rules stay unchanged. Full loaded4DBD divided by45, clamped16,
 shows native6/5/4/3/2/1/0sec as16/13/10/8/5/2/0 pixels. Native no-blue1 is
 empty. No live countdown, Blinky or fear flags affect these stats. Ghost1F
 has three-pixel trails curling upward at their left tips.24 keeps three blank
-leading columns. Tile addresses and all five life/six fruit slots stay fixed. No new RAM or
+leading columns. Tile addresses and all five life/five fruit slots stay fixed. No new RAM or
 per-frame work. Native23A3 pushes238D, which ignores AF/BC/DE/HL task returns;
 IX/IY remain untouched.
 
@@ -523,10 +532,12 @@ Native0674's old maze-only clear leaves credit units4033 visible from2BC9.
 redraw all fixed HUD. Task1B vector23DE->22FD draws board1 speed3/13 and full
 energy16/16 during mode2, without stale4DBD or gameplay writes. Real one/two-
 player coin/start checks require both meters from first READY through active
-play, with lower stats row402E..4033 blank. Mode3 reads actual loaded4DBD.
+play, with lower stats row402C..4033 blank. Mode3 reads actual loaded4DBD.
 
-All five full-sized life icons/counts remain401C/colors4414 at x0..79. Six
-history slots move4004->4002 to x128..223; oldest stage n-5, original risk
+All five full-sized life icons/counts remain401C/colors4414 at x0..79. Five
+history slots move4004->4002 to x144..223; oldest stage n-4. The48px meter
+group is centered in x80..143 with8px padding to both fifth life and leftmost
+fruit slots; B5/C5 bounds the native history draw/clear. The original risk
 art/colors and wrap stay unchanged. Helpers use only audited padding/legacy
 bodies, including1680 energy parameters and BFE9 high mirror, avoiding low
 3FF0 trap. Glyph15 is an unused alias of14; new endcap11 is an unused alias of native dot10.
@@ -538,3 +549,25 @@ LiveB3/14, all wall/filler glyphs, sprites and PROMs remain unchanged. Full5E
 is assembled/merged with blank/alias guards. See ../../docs/HUD_METERS.md and
 build/hud-meters-final-verification.json for current tests, physical6E/6F/6H/
 6J/U5/5E outputs and outstanding physical hardware/timing review.
+
+## Cutscene HUD suppression
+
+0A0E queues original full color clear240D and difficulty070E/13, then wait1F;
+20 animates and21..23 closes/advances. Previously0792->22FD restored fruit
+and meters after the native clear. Keep22FD's original CALL2BEA/mode compare/
+RET C path exact for attract/service timing, then mode>=2 JP2C2E. The18-byte
+gate selects native2C19 with C9/HL4002 for unsigned(4E04-1F)<5: clear36 video
+and36 color cells at4002..4013/4022..4033, leaving life slots untouched.
+Other states JP166D for stats.24 restores the next board even with stale4F00.
+No difficulty, scene, music or game RAM changes; no new per-frame work/I/O.
+
+The gate reuses old seven-fruit selection2C2E..2C43: enabled2BF4->8793->8033
+selects five-icon history and enters2BFD directly.2C19's bounded clear loop
+only jumps back to2C19. Preserve scoring2C44 and decoder boundaries. An early
+state check before22FD's mode return changed attract raster timing, so the
+final design preserves that old path and clears only after mode>=2.
+Only physical6H changes, with native startup compensation retained. Tests
+compare3140 script/pose/music frames, hide all36 HUD color cells during3293
+active/closing frames, check29 bottom-HUD rasters and restore all five next
+boards.540 focused cases include both players at1E..24. Canonical source
+stays native; interactive play and real board timing remain unverified.

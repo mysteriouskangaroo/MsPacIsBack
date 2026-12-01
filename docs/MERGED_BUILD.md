@@ -6,21 +6,21 @@ Run `./build.ps1` from `C:/code/MsPacIsBack`.
    preserves startup even/odd checksums in 6E/6F/6H; the failure branch remains.
 2. Rebuild `mspacman.7z` from the immutable project's extracted merged template.
 3. Replace `mspacmnf/pacfast.6f`; add clone-local `u6`, `u5`, `pacman.6e`,
-   `pacman.6h`, `pacman.6j`, `5e`, `5f` and `82s126.4a`. CPU members come from assembly. Graphics
+   `pacman.6h`, `pacman.6j`, `5e`, `5f`, `82s126.4a` and `u7`. CPU members come from assembly. Graphics
    come from supplied 5e with six generated rotated wall glyphs and nine
    source-assembled scene glyphs in blank slots 16-1E. Lookup PROM4A changes
    only palette02 to cyan/orange/yellow for Surprise; 5F reuses duplicate aliases38/3E for Galaxian/7650;7F stays unchanged.
-4. Verify archive integrity, all 85 output file members, and exact preservation
+4. Verify archive integrity, all 86 output file members, and exact preservation
    of all 76 unrelated original members. Stage identical loose copies of the
-   eight added members in `mspacmnf/` beside the archive.
+   nine added members in `mspacmnf/` beside the archive.
 5. Run that archive plus those companions in WolfMAME 0.256 for startup,
    attract, coin/start, RAM and video checks. Verify actual loaded decoded base
-   CPU, U5/U6, high 6J mirror character/sprite graphics and lookup PROM against built outputs.
+   CPU (including U7), U5/U6, high 6J mirror, character/sprite graphics and lookup PROM against built outputs.
 6. Preserve first installed archive/companion backups, stage every output,
    then deploy. A failure replacing the archive restores prior companions.
 
 Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
-Companions: the eight added files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
+Companions: the nine added files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
 The user authorized rearranging this ROM set as needed. MAME prefers matching
 shared CRCs to nested clone names inside the merged archive, so the loose
 companions are required. Keep that folder alongside the archive when copying

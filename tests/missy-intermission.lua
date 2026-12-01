@@ -12,6 +12,11 @@ local seeded,started,ended=false,false,false
 local frames,scenes,handoffs,samples,tails={},{},{},{},{}
 local tail_elapsed=0
 local taps,guard_writes={},0
+local hud_hidden_frames,hud_restored,hud_failures=0,0,{}
+local function hud_hidden()
+ hud_hidden_frames=hud_hidden_frames+1
+ for _,base in ipairs({0x4402,0x4422}) do for a=base,base+17 do if mem:read_u8(a)~=0 and #hud_failures<20 then hud_failures[#hud_failures+1]="visible HUD color at"..a.." frame"..frame end end end
+end
 local function readhex(address,count)
  local t={};for i=0,count-1 do t[#t+1]=string.format("%02x",mem:read_u8(address+i)) end;return table.concat(t)
 end
@@ -28,8 +33,9 @@ local function pixels(name)
  samples[#samples+1]=string.format('{"case":%d,"elapsed":%d,"name":"%s","width":%d,"height":%d}',index,elapsed,name,width,height)
 end
 local function finish()
+ local errors={};for _,s in ipairs(hud_failures) do errors[#errors+1]=string.format("%q",s) end
  local f=assert(io.open("missy-result.json","w"))
- f:write('{"frames":['..table.concat(frames,",")..'],"scenes":['..table.concat(scenes,",")..'],"handoffs":['..table.concat(handoffs,",")..'],"samples":['..table.concat(samples,",")..'],"tails":['..table.concat(tails,",")..'],"outside_scene_writes":'..guard_writes..'}\n')
+ f:write('{"frames":['..table.concat(frames,",")..'],"scenes":['..table.concat(scenes,",")..'],"handoffs":['..table.concat(handoffs,",")..'],"samples":['..table.concat(samples,",")..'],"tails":['..table.concat(tails,",")..'],"outside_scene_writes":'..guard_writes..',"hud_hidden_frames":'..hud_hidden_frames..',"hud_restored":'..hud_restored..',"hud_failures":['..table.concat(errors,",")..']}\n')
  f:close();manager.machine:exit()
 end
 -- Any custom glyph write must come from the intended Act IV/V scenes only.
@@ -48,6 +54,7 @@ emu.register_frame_done(function()
  if frame==760 then coin:set_value(1) elseif frame==764 then coin:set_value(0) elseif frame==800 then start:set_value(1) elseif frame==804 then start:set_value(0) end
  if frame<900 or mem:read_u8(0x4e00)~=3 then return end
  local level,state,flag=mem:read_u8(0x4e13),mem:read_u8(0x4e04),mem:read_u8(0x4f00)
+ if variant and ((state==0x20 and flag==1) or (started and state>=0x21 and state<=0x23)) then hud_hidden() end
  if started and state==0x20 and flag==1 then
   elapsed=elapsed+1
   local poses=readhex(0x4d00,10)..readhex(0x4dd2,2)
@@ -68,6 +75,10 @@ emu.register_frame_done(function()
  end
  if seeded and not started and state==0x20 and flag==1 then started=true end
  if ended and state==3 and level==levels[index]+1 then
+  if variant then
+   local fruit=0;for a=0x4002,0x400b do if mem:read_u8(a)~=0x40 then fruit=fruit+1 end end
+   if fruit==0 or mem:read_u8(0x4012)~=0x1f or mem:read_u8(0x400f)~=0x24 then hud_failures[#hud_failures+1]="HUD not restored after scene"..index else hud_restored=hud_restored+1 end
+  end
   local colors={};for actor=0,4 do colors[#colors+1]=mem:read_u8(0x4ff3+2*actor) end
   local leaked=0;for a=0x4040,0x43bf do local v=mem:read_u8(a);if v>=0x16 and v<=0x1e then leaked=leaked+1 end end
   handoffs[#handoffs+1]=string.format('{"case":%d,"board":%d,"flag":%d,"colors":"%s","leaked_glyphs":%d}',index,level+1,flag,table.concat(colors,","),leaked)
