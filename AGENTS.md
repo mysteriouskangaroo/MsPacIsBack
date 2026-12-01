@@ -136,6 +136,20 @@ focused rotation tests.
 
 ## Act IV Missy
 
+Act II THE CHASE now runs at2x through enabled21A1->8796 CALL344F ->93F1.
+The continuation returns if native2195 advanced20->21; otherwise tail-JP349C
+performs the second tick. Keep this completion guard: never queue the end timer
+twice. Reuse only skipped8796..879C and spare93F1..93F8; preserve live879D,
+sprite retirement93DC..93F0 and maze data93F9. All six native scripts stay exact;
+other scenes stay native. Chase music also runs at2x: U7 CHASE_NOTE declarations
+halve high3 duration bits of207 notes/rests at3BDC..3C34 and3C60..3CD5, retaining
+low5 pitch/rest bits and all control commands. Both voices run640 ticks instead
+of1280; melody, computed pitch and other songs remain exact. Do not double the
+shared sound tick or change hardware pitch/clock. Expected Chase active duration637
+frames (reference1275; ActI590). Tests must compare the full native tick stream
+and appropriately buffered rasters rather than demand native Chase wall time.
+Animation changes U5/U6; the music follow-up changes only U7. See docs/CHASE_SPEED.md.
+
 Only the second Act III appearance, after completed board 13 (4E13=0C), becomes
 ACT 4 MISSY. The third appearance after board17 (4E13=10) becomes ACT5
 SURPRISE, revealing a Galaga alien traced from the user image. Board9 stays Junior.
@@ -391,8 +405,10 @@ rasters and all five next-board restores, alongside original script timing.
 ## Attract title
 
 The user renamed the attract title to Ms. Pac Is Back!!!, displayed with the
-native uppercase font. U7 now changes only the21 text cells at decoded
-37FF-3813; retain header0365, color87, record size and all executable bytes.
+native uppercase font. U7 changes the21 text cells at decoded37FF-3813 and
+header37FD=25 (offset0325) to center the title at x128 over the marquee box.
+Manufacturer glyph3D4D=57 adds W for MIDWAY MFG COW. Retain colors87/81,
+record sizes, terminators and all executable bytes.
 Earlier notes that U7 remains unchanged describe the preceding features.
 Package/deploy clone-local u7 as the ninth override; test the exact loaded
 CPU region. Run tools/test_attract_title.py and --installed, plus the title

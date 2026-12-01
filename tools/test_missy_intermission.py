@@ -6,7 +6,31 @@ import hashlib
 import json
 import os
 import subprocess
+from collections import Counter
 import project
+
+
+def check_music(before,after):
+    checks=[]
+    for scene in range(1,6):
+        for voice in (1,2):
+            old=[n for n in before['notes'] if n['case']==scene and n['voice']==voice]
+            new=[n for n in after['notes'] if n['case']==scene and n['voice']==voice]
+            assert len(old)==len(new)>0, ('Missing music notes',scene,voice,len(old),len(new))
+            scale=2 if scene==2 else 1
+            for a,b in zip(old,new):
+                for key in ('note','pointer','wave','octave','volume','kind','frequency'):
+                    assert a[key]==b[key], ('Music content/pitch changed',scene,voice,key,a,b)
+                assert a['duration']==scale*b['duration'], ('Wrong music tempo',a,b)
+                assert a['frame']-old[0]['frame']==scale*(b['frame']-new[0]['frame']), ('Music onset timing changed',a,b)
+            if scene==2:
+                end_before=[n for n in before['ends'] if n['case']==scene and n['voice']==voice]
+                end_after=[n for n in after['ends'] if n['case']==scene and n['voice']==voice]
+                assert len(end_before)==len(end_after)==1, ('Music did not finish exactly once',scene,voice)
+                assert end_before[0]['frame']-old[0]['frame']==1280
+                assert end_after[0]['frame']-new[0]['frame']==640
+            checks.append(dict(case=scene,voice=voice,notes=len(new),tempo_scale=scale))
+    return checks
 
 
 def main():
@@ -43,14 +67,40 @@ def main():
             raise ValueError('MAME intermission test failed: '+tree+' '+run.stdout[-2000:]+run.stderr[-2000:])
         check()
         reports[tree]={'archive':str(archive),'archive_sha256':digest,'source_sha256':v['source_sha256'],
-                       'clone_overrides':overrides,'runtime':str(runtime),'result':json.loads(evidence.read_text())}
+                       'clone_overrides':overrides,'runtime':str(runtime),'result':json.loads(evidence.read_text()),
+                       'music':json.loads((runtime/'music-result.json').read_text())}
     before=reports['speedup-originals']['result'];after=reports['mspac-is-back']['result']
+    def decoded_u7(tree):
+        chips={name:bytes(size) for name,_,size in project.CHIPS}
+        chips['u7']=(project.ROOT/'src'/tree/'build/chips/u7').read_bytes()
+        return project.decode(chips)[1][0x3000:0x4000]
+    native=decoded_u7('speedup-originals');modified=decoded_u7('mspac-is-back')
+    expected=bytearray(native)
+    for start,end in ((0xbdc,0xc35),(0xc60,0xcd6)):
+        assert all(0x20<=n<0xf0 for n in native[start:end])
+        expected[start:end]=bytes(n-0x20 for n in native[start:end])
+    # Existing title-screen changes are checked independently by their own test.
+    for address in (*range(0x7ff,0x814),0x7fd,0xd4d):expected[address]=modified[address]
+    assert modified==expected, 'U7 changed outside Chase durations and existing title-screen data'
+    music_checks=check_music(reports['speedup-originals']['music'],reports['mspac-is-back']['music'])
     assert len(before['scenes'])==len(after['scenes'])==5
-    assert before['scenes']==after['scenes'], 'Intermission duration or return state changed'
-    assert len(before['frames'])==len(after['frames'])
+    for a,b in zip(before['scenes'],after['scenes']):
+        expected=dict(a)
+        if a['case']==2:
+            assert a['duration']==1275
+            expected['duration']=637
+        assert b==expected, ('Unexpected intermission duration or return state',a,b)
+    assert before['chase_finishes']==after['chase_finishes']==1, 'End timer must be scheduled exactly once'
+    assert [t['state'] for t in before['chase_ticks']]==[t['state'] for t in after['chase_ticks']], 'Chase skipped or changed native interpreter ticks'
+    assert len(after['chase_ticks'])>=1275
+    tick_counts=Counter(t['frame'] for t in after['chase_ticks'])
+    assert max(tick_counts.values())==2 and all(n in (1,2) for n in tick_counts.values())
+    reference_frames={(f['case'],f['elapsed']):f for f in before['frames']}
     checks=[]
-    for a,b in zip(before['frames'],after['frames']):
-        for key in ('case','elapsed','pointers','counters','sprites','poses','sound'):
+    for b in after['frames']:
+        elapsed=2*b['elapsed']+1 if b['case']==2 else b['elapsed']
+        a=reference_frames[b['case'],elapsed]
+        for key in ('case','pointers','counters','sprites','poses','sound'):
             assert a[key]==b[key], f"Animation changed: case {a['case']} frame {a['elapsed']} {key}: {a[key]} -> {b[key]}"
         if a['case'] not in (4,5):
             for key in ('number','title','boy','boy_colors','bow','bow_color'):
@@ -80,9 +130,17 @@ def main():
     for handoff in after['handoffs']:
         assert handoff['flag']==0 and handoff['colors']=='1,3,5,7,9' and handoff['leaked_glyphs']==0, handoff
     assert len(after['handoffs'])==5
-    assert len(before['tails'])==len(after['tails'])
+    # The ordinary timer runs on wall-clock vblanks, so accelerated completion
+    # may enter it in a different phase. Compare non-Chase closing pauses exactly.
+    before_tails=[t for t in before['tails'] if t['case']!=2]
+    after_tails=[t for t in after['tails'] if t['case']!=2]
+    assert len(before_tails)==len(after_tails)
+    chase_tail=[t for t in after['tails'] if t['case']==2]
+    assert chase_tail[0]['state']==0x21 and chase_tail[-1]['state']==3
+    assert {t['state'] for t in chase_tail}<={0x21,0x22,0x23,0x24,3}
+    assert abs(len(chase_tail)-sum(t['case']==2 for t in before['tails']))<=3
     closing=0
-    for a,b in zip(before['tails'],after['tails']):
+    for a,b in zip(before_tails,after_tails):
         for key in ('case','elapsed','state','level'):
             assert a[key]==b[key], ('Closing timing changed',a,b)
         if b['case']==5 and b['alien']==0x19:
@@ -91,8 +149,11 @@ def main():
     assert closing>=30, 'Must cover the closing pause and board increment before scene clear'
     baby_rows=['.YYYY...','YYYYYY..','.YYYYYY.','...YYYY.','.YYYYYY.','YYYYYY..','.YYYY...']
     baby_rows=[row[:7][::-1]+row[7:] for row in baby_rows] # Face away from parents, toward delivery.
+    assert len(before['samples'])==len(after['samples'])==29
     for a,b in zip(before['samples'],after['samples']):
-        assert a==b
+        expected=dict(b)
+        if a['case']==2:expected['elapsed']=2*b['elapsed']-1
+        assert a==expected
         def read(tree):
             pixels=array.array('I')
             pixels.frombytes((Path(reports[tree]['runtime'])/(a['name']+'.rgb')).read_bytes())
@@ -139,10 +200,12 @@ def main():
         checks.append({**a,'changed_pixels':differences})
     output=project.ROOT/'src/mspac-is-back/build'
     report={'passed':True,'installed':args.installed,'scene_frames':len(after['frames']),'scenes':after['scenes'],
+            'music_checks':music_checks,'chase_music_ticks_per_voice':640,
+            'chase_native_ticks_verified':len(after['chase_ticks']),'chase_max_ticks_per_frame':max(tick_counts.values()),'chase_finish_calls':after['chase_finishes'],
             'handoffs':after['handoffs'],'hud_hidden_frames':after['hud_hidden_frames'],'hud_restored':after['hud_restored'],'closing_pause_frames_verified':closing,'raster_checks':checks,'artifacts':reports,
-            'limits':'Board/dots-seeded real intermissions, exact script/sprite/sound-command timing and sampled central raster; not audio playback or physical-board timing validation.'}
+            'limits':'Board/dots-seeded real intermissions; complete native Act II animation at 2x and both music voices at 2x tempo with identical notes/computed pitch. Other scenes retain native timing. Sampled central raster and clean handoffs; audio disabled, not listening or physical-board timing validation.'}
     (output/('missy-installed-report.json' if args.installed else 'missy-report.json')).write_text(json.dumps(report,indent=2)+'\n')
-    print(f"PASS Missy: five intermissions, {len(after['frames'])} unchanged animation frames, {len(checks)} raster samples; only Act IV/V titles and requested family/alien artwork differ; five clean handoffs/HUD restores, {after["hud_hidden_frames"]} frames with hidden fruit/meters, {closing} closing-pause frames without native baby")
+    print(f"PASS intermissions: Chase 1275 -> 637 frames, {len(after['chase_ticks'])} identical native ticks at 2x; both music voices 1280 -> 640 ticks with identical melody/pitch; other scenes unchanged; {len(checks)} raster samples, five clean handoffs/HUD restores")
     return 0
 
 

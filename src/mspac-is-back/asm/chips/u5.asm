@@ -139,7 +139,9 @@ RISK_COLOR_WHITE:
     DS $8180-$,$FF
     DB $E5,$21,$64,$40,$C3,$04,$95,$ED,$C9,$C3,$B1,$86,$C9,$07,$FE,$06 ; $8180
     DB $2A,$0E,$4D,$CD,$59,$95,$11,$40,$A6,$CB,$C7,$77,$C9,$C3,$EE,$86 ; $8190
-    DB $4E,$C3,$4F,$34,$41,$E7,$C2,$21,$CD,$00,$10,$18,$07,$1C,$CD,$42 ; $81A0
+    DB $4E                     ; $81A0: finish LD A,(4E07) in the enabled overlay.
+    JP CHASE_DOUBLE_STEP       ; $21A1: only Act II uses two script ticks/frame.
+    DB $41,$E7,$C2,$21,$CD,$00,$10,$18,$07,$1C,$CD,$42 ; $81A4
     ASSERT $ == $81B0
 HISTORY_LAST_FIVE:
     SUB $04                    ; oldest of five visible stages, never count wrap.
@@ -293,6 +295,13 @@ BONUS_INDEX_READY:
     RET
     ASSERT $ == $8793
     JP RISK_HISTORY
+; The skipped old bonus selector ends here; no script/table enters8796..9C.
+; 0A2C ->219E ->enabled21A1 calls only this ActII wrapper.344F retains title,
+; numeral, six-channel setup and the FIRST native tick. Never initialize twice.
+CHASE_DOUBLE_STEP:
+    CALL $344F
+    JP $93F1                   ; guard completion before a second349C tick.
+    ASSERT $ <= $879D
     DS $879D-$,$00
 BONUS_TYPE_TABLE:
     DB $00,$14,$06             ; cherry100.

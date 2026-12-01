@@ -12,6 +12,15 @@ OLD_TITLE = b"@@@@@@@@&MS@PAC;MAN'@"
 NEW_TITLE = b'@@@MS%@PAC@IS@BACK[[['
 
 
+def isolated_title_baseline(current_u7, historical_u7):
+    """Keep current music/code; restore only the historical title-screen data."""
+    restored = bytearray(current_u7)
+    for cpu in (*range(0x37ff, 0x3814), 0x37fd, 0x3d4d):
+        physical = project.bitswap(cpu-0x3000, (11, 3, 7, 9, 10, 8, 6, 5, 4, 2, 1, 0))
+        restored[physical] = historical_u7[physical]
+    return bytes(restored)
+
+
 def assert_title_change(before_u7, after_u7):
     """Isolate U7 so independent later CPU/HUD changes do not widen its allowance."""
     def view(raw):
@@ -20,28 +29,45 @@ def assert_title_change(before_u7, after_u7):
         return project.decode(chips)[1]
     old, new = view(before_u7), view(after_u7)
     assert old[0x37ff:0x3814] == OLD_TITLE and new[0x37ff:0x3814] == NEW_TITLE
-    assert old[:0x37ff] == new[:0x37ff] and old[0x3814:] == new[0x3814:]
+    assert old[0x37fd:0x37ff] == bytes.fromhex('6503')
+    assert new[0x37fd:0x37ff] == bytes.fromhex('2503')
+    assert old[0x3d3c:0x3d55] == b'\x5b\x02\\@MIDWAY@MFG@CO@@@@/\x81/\x80'
+    assert new[0x3d3c:0x3d55] == b'\x5b\x02\\@MIDWAY@MFG@COW@@@/\x81/\x80'
+    allowed = {*range(0x37ff, 0x3814), 0x37fd, 0x3d4d}
+    assert all(a == b for i, (a, b) in enumerate(zip(old, new)) if i not in allowed)
 
 
 def assert_attract_raster(before, after, graphics):
-    """Accept only the exact old -> new title pixels; retain every other pixel."""
+    """Allow only the exact centered title and added manufacturer W pixels."""
     assert before[:2] == after[:2] == (224, 288)
     if before == after:
         return False
     a, b = before[2], after[2]
     for y in range(288):
         for x in range(224):
-            if not (16 <= x < 184 and 56 <= y < 64):
+            if not ((16 <= x < 200 and 56 <= y < 64) or
+                    (208 <= x < 216 and 232 <= y < 240)):
                 assert a[y][x] == b[y][x], ('Unexpected attract pixel', x, y)
     xoffset = (64, 65, 66, 67, 0, 1, 2, 3)
-    for rows, title in ((a, OLD_TITLE), (b, NEW_TITLE)):
-        for cell, glyph in enumerate(title):
+
+    def glyph_pixel(glyph, x, y, color):
+        n = glyph * 128 + (7-x)*8 + xoffset[y]
+        lit = any((graphics[(n+p)//8] >> (7-(n+p)%8)) & 1 for p in (0, 4))
+        return color if lit else (0, 0, 0)
+
+    if any(a[y][16:200] != b[y][16:200] for y in range(56, 64)):
+        for rows, title, origin in ((a, OLD_TITLE, 16), (b, NEW_TITLE, 32)):
+            for y in range(8):
+                for x in range(16, 200):
+                    cell, dx = divmod(x-origin, 8)
+                    glyph = title[cell] if 0 <= cell < len(title) else 0x40
+                    expected = glyph_pixel(glyph, dx, y, (255, 184, 81))
+                    assert rows[56+y][x] == expected, ('Title glyph', cell, dx, y)
+    if any(a[y][208:216] != b[y][208:216] for y in range(232, 240)):
+        for rows, glyph in ((a, 0x40), (b, 0x57)):
             for y in range(8):
                 for x in range(8):
-                    n = glyph * 128 + (7-x)*8 + xoffset[y]
-                    lit = any((graphics[(n+p)//8] >> (7-(n+p)%8)) & 1 for p in (0, 4))
-                    expected = (255, 184, 81) if lit else (0, 0, 0)
-                    assert rows[56+y][16+cell*8+x] == expected, ('Title glyph', cell, x, y)
+                    assert rows[232+y][208+x] == glyph_pixel(glyph, x, y, (255, 0, 0)), ('Manufacturer W', x, y)
     return True
 
 
@@ -64,12 +90,13 @@ def main():
             assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest() == entry['sha256']
 
     check()
-    original_title_u7 = (baseline/'chips/u7').read_bytes()
-    assert_title_change(original_title_u7, (out/'chips/u7').read_bytes())
+    current_u7 = (out/'chips/u7').read_bytes()
+    original_title_u7 = isolated_title_baseline(current_u7, (baseline/'chips/u7').read_bytes())
+    assert_title_change(original_title_u7, current_u7)
     runtime = out / ('attract-title-installed' if args.installed else 'attract-title')
     graphics = (out/'assets/5e').read_bytes()
-    # Hold every current source-built chip/asset fixed and change ONLY U7 title.
-    # The immutable historical baseline predates independent HUD layout changes.
+    # Hold current source-built chips/assets AND U7 music/code fixed; restore
+    # ONLY historical title-screen data. Historical HUD/music may differ.
     baseline_rompath = runtime/'baseline-roms'
     baseline_rompath.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(baseline_rompath/'mspacmnf.zip', 'w', zipfile.ZIP_DEFLATED) as z:
@@ -102,11 +129,12 @@ def main():
     check()
     report = dict(passed=True, installed=args.installed, source_sha256=v['source_sha256'],
                   archive=str(archive), archive_sha256=v['archive_sha256'], clone_overrides=overrides,
-                  text='MS. PAC IS BACK!!!', changed_chip='u7', exact_raster_samples=11,
+                  text='MS. PAC IS BACK!!!', title_cell_bounds=[56, 199], marquee_center_x=128,
+                  manufacturer='MIDWAY MFG COW', changed_chip='u7', exact_raster_samples=11,
                   title_samples=changed, unseeded_attract_frames=10000,
                   limits='Native attract raster and source-built byte comparison; audio disabled; not physical-board or full gameplay validation.')
     project.write(out/('attract-title-installed-report.json' if args.installed else 'attract-title-report.json'), report)
-    print('PASS attract title: exact native glyphs, 11 rasters unchanged outside title, 10000 unseeded frames; only U7 title bytes differ in isolated comparison')
+    print('PASS attract title: centered over marquee at x128, MIDWAY MFG COW; exact native glyphs, 11 rasters unchanged outside requested text, 10000 unseeded frames; only U7 title-screen data differ')
 
 
 if __name__ == '__main__':

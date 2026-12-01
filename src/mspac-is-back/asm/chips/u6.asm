@@ -244,7 +244,19 @@ BEGIN_BOARD_SPRITES:
     XOR A
     LD ($4F00),A               ; no more 4F50 -> 4C02 script copies this board.
     RET
-    ASSERT $ <= $93F9
+    ASSERT $ <= $93F1
+    DS $93F1-$,$FF
+; ActII-only continuation from8796. After344F, state can only be20 (running)
+; or21 (2195 has scheduled the finish). Test bit0 without touching RAM; a
+; second completion would enqueue the end timer twice and advance state again.
+; All six scripts, fractional positions and frame lists stay native. At most
+; twelve channel commands run per vblank; sound/timers/I/O still run once.
+CHASE_SECOND_TICK:
+    LD A,($4E04)
+    RRCA
+    RET C                      ; original finish2195 already advanced20 ->21.
+    JP $349C                   ; second native tick, returning to original caller.
+    ASSERT $ == $93F9
     DS $93F9-$,$FF
     DB $EE,$64,$40,$7C,$40,$84,$43 ; $93F9
     DB $9C,$43,$1D,$22,$40,$20,$1D,$39,$40,$3B,$1E,$94,$14,$8C,$0C,$23 ; $9400

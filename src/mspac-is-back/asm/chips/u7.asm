@@ -7,15 +7,31 @@
 ; Variation attract title: "MS. PAC IS BACK!!!" in the native uppercase font.
 ; Native trace: mode1 dispatcher3E5C/3E68 ->045F,3E8B,3EB7 enqueue1C/0C.
 ; Renderer2C5E indexes pointer table36A5: entry36BD -> record37FD.
-; The enabled U7 record's21 glyphs37FF-3813 draw from screen x16,y56;
-; replacement starts at x40. Separate starring text33 at3D95 stays native.
-; Keep the original 21-cell record at CPU37FD: three leading blanks center
-; the 18-cell title on the 224px display. Header0365, color87, terminators
-; and all text/animation code are unchanged. Glyph25='.',5B='!',40=space.
+; Header at37FD changes0365->0325: subtract0040 from tile offset to move
+; the21-cell record16px right, starting x32,y56. Three blanks put the18-cell
+; title at x56..199, centered x128 over the marquee x60..195 (not screen x112).
+; Separate starring text33 at3D95 stays native. Keep color87 and terminators.
+; Manufacturer task9642 enqueues1C/13; pointer36CB selects record3D3C.
+; Replace blank3D4D with native W57: "MIDWAY MFG CO" -> "MIDWAY MFG COW".
+; Retain header025B, nineteen cells, color81 and remaining three blanks.
+; Only these two data bytes change from the preceding title build. Text code,
+; copy lengths, animation timing and graphics stay exact. Glyph25='.',5B='!'.
 ; U7 address/data pins are scrambled. Emit each annotated title glyph through
 ; the inverse of the canonical data permutation (0,4,5,7,6,3,2,1).
-    MACRO ATTRACT_TITLE_BYTE tile
+    MACRO U7_DECODED_BYTE tile
     DB ((tile & $18) << 3) | (tile & $20) | ((tile & $40) >> 2) | ((tile & $07) << 1) | ((tile & $80) >> 7)
+    ENDM
+; Chase-only music: 364E selects song2 on completed board5. Voice pointers
+; 9689 ->3BD4 and9681 ->3C58 select two exclusive streams. Native2DA5..2DC6
+; reads high3 note bits as a power-of-two duration via3BB0; low5 encode pitch
+; or a rest. Subtract20 halves every duration exactly; all native lengths>=4.
+; Keep F1 waveform/F2 octave/F3 volume/F4 envelope and FF termination intact.
+; Each declaration retains its native note for readable review. The macro
+; emits physical U7 pin order, with CPU/physical addresses at every edited byte.
+; No parser/IRQ/hardware-write change, extra ticks, new RAM or decode-trap access.
+    MACRO CHASE_NOTE native_note
+    ASSERT native_note >= $20 && native_note < $F0
+    U7_DECODED_BYTE native_note-$20
     ENDM
     ORG $B000
 CHIP_U7_START:
@@ -146,20 +162,22 @@ CHIP_U7_START:
     DB $90,$9A,$96,$50,$10,$96,$98,$12,$5C,$6E,$0F,$6E,$01,$6F,$04,$A2 ; $B7C0
     DB $5E,$5C,$58,$D2,$10,$6E,$0F,$6E,$A4,$10,$90,$58,$12,$D2,$1A,$94 ; $B7D0
     DB $8D,$06,$14,$5E,$5C,$9A,$96,$10,$1C,$5E,$94,$10,$10,$10,$A0,$A0 ; $B7E0
-    DB $01,$E5,$04,$D8,$10,$60,$62,$64,$A0,$6E,$07,$6E,$01,$3A,$06 ; $B7F0
-    ATTRACT_TITLE_BYTE $40 ; physical $B7FF: CPU $37FF, title cell 0
-    ATTRACT_TITLE_BYTE $40 ; physical $B800: CPU $3800, title cell 1
-    ATTRACT_TITLE_BYTE $40 ; physical $B801: CPU $3801, title cell 2
-    ATTRACT_TITLE_BYTE $4D ; physical $B802: CPU $3802, title cell 3
-    ATTRACT_TITLE_BYTE $53 ; physical $B803: CPU $3803, title cell 4
-    ATTRACT_TITLE_BYTE $25 ; physical $B804: CPU $3804, title cell 5
-    ATTRACT_TITLE_BYTE $40 ; physical $B805: CPU $3805, title cell 6
-    ATTRACT_TITLE_BYTE $50 ; physical $B806: CPU $3806, title cell 7
-    ATTRACT_TITLE_BYTE $41 ; physical $B807: CPU $3807, title cell 8
-    ATTRACT_TITLE_BYTE $4B ; physical $B808: CPU $3810, title cell 17
-    ATTRACT_TITLE_BYTE $5B ; physical $B809: CPU $3811, title cell 18
-    ATTRACT_TITLE_BYTE $5B ; physical $B80A: CPU $3812, title cell 19
-    ATTRACT_TITLE_BYTE $5B ; physical $B80B: CPU $3813, title cell 20
+    DB $01,$E5,$04,$D8,$10,$60,$62,$64,$A0,$6E,$07,$6E,$01 ; $B7F0
+    U7_DECODED_BYTE $25 ; physical $B7FD: CPU $37FD, title offset low byte ($0325).
+    DB $06 ; $B7FE: title offset high byte03 in scrambled storage.
+    U7_DECODED_BYTE $40 ; physical $B7FF: CPU $37FF, title cell 0
+    U7_DECODED_BYTE $40 ; physical $B800: CPU $3800, title cell 1
+    U7_DECODED_BYTE $40 ; physical $B801: CPU $3801, title cell 2
+    U7_DECODED_BYTE $4D ; physical $B802: CPU $3802, title cell 3
+    U7_DECODED_BYTE $53 ; physical $B803: CPU $3803, title cell 4
+    U7_DECODED_BYTE $25 ; physical $B804: CPU $3804, title cell 5
+    U7_DECODED_BYTE $40 ; physical $B805: CPU $3805, title cell 6
+    U7_DECODED_BYTE $50 ; physical $B806: CPU $3806, title cell 7
+    U7_DECODED_BYTE $41 ; physical $B807: CPU $3807, title cell 8
+    U7_DECODED_BYTE $4B ; physical $B808: CPU $3810, title cell 17
+    U7_DECODED_BYTE $5B ; physical $B809: CPU $3811, title cell 18
+    U7_DECODED_BYTE $5B ; physical $B80A: CPU $3812, title cell 19
+    U7_DECODED_BYTE $5B ; physical $B80B: CPU $3813, title cell 20
     DB $6E,$0F,$6E,$01 ; $B80C
     DB $2C,$6E,$03,$6E,$01,$1A,$02,$2C,$6E,$01,$50,$02,$2C,$90,$52,$5C ; $B810
     DB $02,$2C,$5A,$52,$16,$56,$D2,$2C,$A2,$A0,$10,$DA,$DC,$DE,$6E,$CF ; $B820
@@ -168,10 +186,53 @@ CHIP_U7_START:
     DB $10,$10,$10,$94,$10,$5A,$6E,$4F,$52,$5C,$10,$10,$A2,$10,$16,$94 ; $B850
     DB $01,$40,$06,$A4,$10,$16,$5E,$52,$18,$52,$98,$10,$6E,$4F,$6E,$01 ; $B860
     DB $10,$10,$A4,$10,$16,$94,$1A,$18,$06,$1C,$94,$1A,$1A,$10,$10,$90 ; $B870
-    DB $87,$8D,$41,$8D,$87,$8D,$41,$8D,$BE,$F0,$F0,$BA,$B6,$70,$83,$8B ; $B880
-    DB $8B,$85,$87,$49,$45,$41,$0D,$81,$81,$8D,$83,$41,$03,$FF,$1E,$A0 ; $B890
+    CHASE_NOTE $93 ; CPU $3C00, physical $B880: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C01, physical $B881: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3C02, physical $B882: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C03, physical $B883: 16 -> 8 ticks
+    CHASE_NOTE $93 ; CPU $3C04, physical $B884: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C05, physical $B885: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3C06, physical $B886: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C07, physical $B887: 16 -> 8 ticks
+    CHASE_NOTE $77 ; CPU $3C10, physical $B888: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3C11, physical $B889: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3C12, physical $B88A: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C13, physical $B88B: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C14, physical $B88C: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3C15, physical $B88D: 8 -> 4 ticks
+    CHASE_NOTE $91 ; CPU $3C16, physical $B88E: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3C17, physical $B88F: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3C20, physical $B890: 16 -> 8 ticks
+    CHASE_NOTE $92 ; CPU $3C21, physical $B891: 16 -> 8 ticks
+    CHASE_NOTE $93 ; CPU $3C22, physical $B892: 16 -> 8 ticks
+    CHASE_NOTE $8C ; CPU $3C23, physical $B893: 16 -> 8 ticks
+    CHASE_NOTE $8A ; CPU $3C24, physical $B894: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3C25, physical $B895: 16 -> 8 ticks
+    CHASE_NOTE $86 ; CPU $3C26, physical $B896: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3C27, physical $B897: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3C30, physical $B898: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C31, physical $B899: 16 -> 8 ticks
+    CHASE_NOTE $91 ; CPU $3C32, physical $B89A: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3C33, physical $B89B: 16 -> 8 ticks
+    CHASE_NOTE $81 ; CPU $3C34, physical $B89C: 16 -> 8 ticks
+    DB $FF,$1E,$A0 ; $B89D
     DB $BE,$20,$5C,$80,$5A,$80,$58,$80,$3C,$A0,$3E,$10,$B0,$B1,$F7,$E6 ; $B8A0
-    DB $41,$78,$B2,$B4,$B6,$B6,$B2,$87,$F4,$F0,$BC,$BA,$8D,$78,$83,$21 ; $B8B0
+    CHASE_NOTE $88 ; CPU $3C60, physical $B8B0: 16 -> 8 ticks
+    CHASE_NOTE $6C ; CPU $3C61, physical $B8B1: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3C62, physical $B8B2: 8 -> 4 ticks
+    CHASE_NOTE $72 ; CPU $3C63, physical $B8B3: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C64, physical $B8B4: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C65, physical $B8B5: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3C66, physical $B8B6: 8 -> 4 ticks
+    CHASE_NOTE $93 ; CPU $3C67, physical $B8B7: 16 -> 8 ticks
+    CHASE_NOTE $7A ; CPU $3C70, physical $B8B8: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3C71, physical $B8B9: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C72, physical $B8BA: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C73, physical $B8BB: 8 -> 4 ticks
+    CHASE_NOTE $96 ; CPU $3C74, physical $B8BC: 16 -> 8 ticks
+    CHASE_NOTE $6C ; CPU $3C75, physical $B8BD: 8 -> 4 ticks
+    CHASE_NOTE $91 ; CPU $3C76, physical $B8BE: 16 -> 8 ticks
+    CHASE_NOTE $A0 ; CPU $3C77, physical $B8BF: 32 -> 16 ticks
     DB $8D,$06,$10,$12,$18,$18,$52,$98,$10,$12,$98,$10,$10,$10,$A0,$A0 ; $B8C0
     DB $01,$D4,$04,$10,$10,$10,$10,$10,$02,$02,$6E,$01,$90,$10,$10,$10 ; $B8D0
     DB $5A,$52,$18,$9E,$12,$D2,$10,$5A,$10,$6E,$03,$6E,$01,$6E,$01,$1B ; $B8E0
@@ -200,9 +261,53 @@ CHIP_U7_START:
     DB $4F,$6E,$01,$48,$06,$90,$9A,$16,$4C,$06,$98,$12,$14,$58,$1A,$10 ; $BA50
     DB $90,$94,$52,$1E,$50,$98,$6E,$4F,$4F,$6E,$01,$76,$02,$2C,$12,$5E ; $BA60
     DB $EA,$5E,$22,$00,$5A,$9F,$77,$F2,$84,$53,$64,$D5,$14,$D5,$D4,$D5 ; $BA70
-    DB $BA,$B2,$BA,$B2,$70,$70,$3A,$3C,$78,$B2,$BA,$B6,$76,$78,$B6,$BC ; $BA80
-    DB $B2,$B6,$B8,$BA,$74,$76,$78,$B6,$B2,$BA,$B2,$70,$50,$10,$70,$3E ; $BA90
-    DB $BA,$B6,$B2,$B2,$B6,$8B,$BA,$B6,$BC,$74,$78,$83,$81,$83,$FF,$10 ; $BAA0
+    CHASE_NOTE $75 ; CPU $3C80, physical $BA80: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3C81, physical $BA81: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C82, physical $BA82: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3C83, physical $BA83: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3C84, physical $BA84: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3C85, physical $BA85: 8 -> 4 ticks
+    CHASE_NOTE $65 ; CPU $3C86, physical $BA86: 8 -> 4 ticks
+    CHASE_NOTE $66 ; CPU $3C87, physical $BA87: 8 -> 4 ticks
+    CHASE_NOTE $6C ; CPU $3C90, physical $BA88: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3C91, physical $BA89: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C92, physical $BA8A: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C93, physical $BA8B: 8 -> 4 ticks
+    CHASE_NOTE $6B ; CPU $3C94, physical $BA8C: 8 -> 4 ticks
+    CHASE_NOTE $6C ; CPU $3C95, physical $BA8D: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C96, physical $BA8E: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C97, physical $BA8F: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CA0, physical $BA90: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3CA1, physical $BA91: 8 -> 4 ticks
+    CHASE_NOTE $74 ; CPU $3CA2, physical $BA92: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3CA3, physical $BA93: 8 -> 4 ticks
+    CHASE_NOTE $6A ; CPU $3CA4, physical $BA94: 8 -> 4 ticks
+    CHASE_NOTE $6B ; CPU $3CA5, physical $BA95: 8 -> 4 ticks
+    CHASE_NOTE $6C ; CPU $3CA6, physical $BA96: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3CA7, physical $BA97: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CB0, physical $BA98: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3CB1, physical $BA99: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CB2, physical $BA9A: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3CB3, physical $BA9B: 8 -> 4 ticks
+    CHASE_NOTE $48 ; CPU $3CB4, physical $BA9C: 4 -> 2 ticks
+    CHASE_NOTE $40 ; CPU $3CB5, physical $BA9D: 4 -> 2 ticks
+    CHASE_NOTE $68 ; CPU $3CB6, physical $BA9E: 8 -> 4 ticks
+    CHASE_NOTE $67 ; CPU $3CB7, physical $BA9F: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3CC0, physical $BAA0: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3CC1, physical $BAA1: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CC2, physical $BAA2: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CC3, physical $BAA3: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3CC4, physical $BAA4: 8 -> 4 ticks
+    CHASE_NOTE $95 ; CPU $3CC5, physical $BAA5: 16 -> 8 ticks
+    CHASE_NOTE $75 ; CPU $3CC6, physical $BAA6: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3CC7, physical $BAA7: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3CD0, physical $BAA8: 8 -> 4 ticks
+    CHASE_NOTE $6A ; CPU $3CD1, physical $BAA9: 8 -> 4 ticks
+    CHASE_NOTE $6C ; CPU $3CD2, physical $BAAA: 8 -> 4 ticks
+    CHASE_NOTE $91 ; CPU $3CD3, physical $BAAB: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3CD4, physical $BAAC: 16 -> 8 ticks
+    CHASE_NOTE $91 ; CPU $3CD5, physical $BAAD: 16 -> 8 ticks
+    DB $FF,$10 ; $BAAE
     DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $BAB0
     DB $10,$10,$6E,$07,$6E,$01,$7C,$04,$10,$6E,$07,$6E,$01,$7C,$04,$5A ; $BAC0
     DB $5C,$6E,$43,$6E,$01,$7C,$04,$10,$6E,$0B,$6E,$01,$EA,$04,$10,$10 ; $BAD0
@@ -215,7 +320,22 @@ CHIP_U7_START:
     DB $C8,$B0,$47,$40,$00,$02,$0C,$00,$9C,$48,$FF,$49,$00,$04,$40,$00 ; $BB40
     DB $AC,$E0,$FD,$84,$F1,$08,$4E,$F9,$02,$04,$08,$40,$80,$20,$10,$01 ; $BB50
     DB $05,$45,$85,$C5,$27,$6B,$E1,$17,$DD,$E8,$DF,$E8,$B3,$06,$B5,$06 ; $BB60
-    DB $F2,$F2,$F0,$8F,$BC,$BA,$B8,$B6,$83,$8B,$41,$8B,$83,$8B,$41,$8B ; $BB70
+    CHASE_NOTE $79 ; CPU $3BE0, physical $BB70: 8 -> 4 ticks
+    CHASE_NOTE $79 ; CPU $3BE1, physical $BB71: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3BE2, physical $BB72: 8 -> 4 ticks
+    CHASE_NOTE $97 ; CPU $3BE3, physical $BB73: 16 -> 8 ticks
+    CHASE_NOTE $76 ; CPU $3BE4, physical $BB74: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3BE5, physical $BB75: 8 -> 4 ticks
+    CHASE_NOTE $74 ; CPU $3BE6, physical $BB76: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3BE7, physical $BB77: 8 -> 4 ticks
+    CHASE_NOTE $91 ; CPU $3BF0, physical $BB78: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BF1, physical $BB79: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3BF2, physical $BB7A: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BF3, physical $BB7B: 16 -> 8 ticks
+    CHASE_NOTE $91 ; CPU $3BF4, physical $BB7C: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BF5, physical $BB7D: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3BF6, physical $BB7E: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BF7, physical $BB7F: 16 -> 8 ticks
     DB $85,$A8,$17,$EC,$AF,$EC,$8F,$A8,$A4,$02,$5E,$17,$4D,$0A,$5B,$14 ; $BB80
     DB $4D,$0A,$7F,$C8,$A0,$7F,$C8,$4E,$0A,$7F,$C8,$A2,$17,$4D,$0A,$7F ; $BB90
     DB $17,$4D,$0A,$7F,$C8,$80,$17,$4D,$E4,$02,$5E,$E8,$3D,$4E,$A4,$02 ; $BBA0
@@ -224,14 +344,14 @@ CHIP_U7_START:
     DB $10,$A1,$10,$6F,$10,$6D,$10,$6B,$10,$53,$10,$73,$10,$42,$12,$62 ; $BBD0
     DB $12,$53,$12,$73,$12,$42,$14,$62,$14,$53,$14,$55,$14,$57,$14,$59 ; $BBE0
     DB $14,$53,$14,$55,$14,$57,$14,$59,$14,$14,$5F,$14,$91,$14,$00,$5E ; $BBF0
-    ATTRACT_TITLE_BYTE $43 ; physical $BC00: CPU $3808, title cell 9
-    ATTRACT_TITLE_BYTE $40 ; physical $BC01: CPU $3809, title cell 10
-    ATTRACT_TITLE_BYTE $49 ; physical $BC02: CPU $380A, title cell 11
-    ATTRACT_TITLE_BYTE $53 ; physical $BC03: CPU $380B, title cell 12
-    ATTRACT_TITLE_BYTE $40 ; physical $BC04: CPU $380C, title cell 13
-    ATTRACT_TITLE_BYTE $42 ; physical $BC05: CPU $380D, title cell 14
-    ATTRACT_TITLE_BYTE $41 ; physical $BC06: CPU $380E, title cell 15
-    ATTRACT_TITLE_BYTE $43 ; physical $BC07: CPU $380F, title cell 16
+    U7_DECODED_BYTE $43 ; physical $BC00: CPU $3808, title cell 9
+    U7_DECODED_BYTE $40 ; physical $BC01: CPU $3809, title cell 10
+    U7_DECODED_BYTE $49 ; physical $BC02: CPU $380A, title cell 11
+    U7_DECODED_BYTE $53 ; physical $BC03: CPU $380B, title cell 12
+    U7_DECODED_BYTE $40 ; physical $BC04: CPU $380C, title cell 13
+    U7_DECODED_BYTE $42 ; physical $BC05: CPU $380D, title cell 14
+    U7_DECODED_BYTE $41 ; physical $BC06: CPU $380E, title cell 15
+    U7_DECODED_BYTE $43 ; physical $BC07: CPU $380F, title cell 16
     DB $02,$2C,$12,$56,$12,$14,$1A,$52 ; $BC08
     DB $5A,$12,$16,$56,$D2,$2C,$6E,$03,$56,$D2,$2C,$6E,$07,$6E,$01,$50 ; $BC10
     DB $6E,$07,$6E,$01,$BC,$04,$80,$10,$6E,$01,$F0,$04,$88,$10,$AA,$A0 ; $BC20
@@ -240,13 +360,53 @@ CHIP_U7_START:
     DB $6E,$01,$40,$06,$A2,$10,$16,$5E,$1A,$18,$52,$98,$10,$6E,$4F,$6E ; $BC50
     DB $5C,$96,$10,$A2,$10,$16,$94,$1A,$40,$06,$A2,$10,$16,$5E,$52,$5C ; $BC60
     DB $52,$98,$96,$6E,$4F,$6E,$01,$40,$58,$12,$D2,$10,$10,$10,$10,$10 ; $BC70
-    DB $87,$8D,$41,$8D,$AD,$A7,$BA,$BC,$41,$8B,$83,$8B,$41,$8B,$0D,$8D ; $BC80
-    DB $81,$8D,$8B,$81,$81,$0D,$81,$8D,$56,$80,$58,$80,$5A,$80,$5C,$80 ; $BC90
+    CHASE_NOTE $93 ; CPU $3C08, physical $BC80: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C09, physical $BC81: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3C0A, physical $BC82: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C0B, physical $BC83: 16 -> 8 ticks
+    CHASE_NOTE $B6 ; CPU $3C0C, physical $BC84: 32 -> 16 ticks
+    CHASE_NOTE $B3 ; CPU $3C0D, physical $BC85: 32 -> 16 ticks
+    CHASE_NOTE $75 ; CPU $3C0E, physical $BC86: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C0F, physical $BC87: 8 -> 4 ticks
+    CHASE_NOTE $88 ; CPU $3C18, physical $BC88: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3C19, physical $BC89: 16 -> 8 ticks
+    CHASE_NOTE $91 ; CPU $3C1A, physical $BC8A: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3C1B, physical $BC8B: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3C1C, physical $BC8C: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3C1D, physical $BC8D: 16 -> 8 ticks
+    CHASE_NOTE $86 ; CPU $3C1E, physical $BC8E: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C1F, physical $BC8F: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3C28, physical $BC90: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C29, physical $BC91: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3C2A, physical $BC92: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3C2B, physical $BC93: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3C2C, physical $BC94: 16 -> 8 ticks
+    CHASE_NOTE $86 ; CPU $3C2D, physical $BC95: 16 -> 8 ticks
+    CHASE_NOTE $90 ; CPU $3C2E, physical $BC96: 16 -> 8 ticks
+    CHASE_NOTE $96 ; CPU $3C2F, physical $BC97: 16 -> 8 ticks
+    DB $56,$80,$58,$80,$5A,$80,$5C,$80 ; $BC98
     DB $54,$80,$1E,$80,$1C,$80,$3A,$A0,$B3,$00,$B5,$04,$B7,$44,$B9,$00 ; $BCA0
-    DB $78,$B6,$BA,$BC,$BC,$BA,$8D,$F8,$41,$BA,$BC,$BE,$F0,$B2,$B6,$B8 ; $BCB0
+    CHASE_NOTE $6C ; CPU $3C68, physical $BCB0: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C69, physical $BCB1: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C6A, physical $BCB2: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C6B, physical $BCB3: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C6C, physical $BCB4: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C6D, physical $BCB5: 8 -> 4 ticks
+    CHASE_NOTE $96 ; CPU $3C6E, physical $BCB6: 16 -> 8 ticks
+    CHASE_NOTE $7C ; CPU $3C6F, physical $BCB7: 8 -> 4 ticks
+    CHASE_NOTE $88 ; CPU $3C78, physical $BCB8: 16 -> 8 ticks
+    CHASE_NOTE $75 ; CPU $3C79, physical $BCB9: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C7A, physical $BCBA: 8 -> 4 ticks
+    CHASE_NOTE $77 ; CPU $3C7B, physical $BCBB: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3C7C, physical $BCBC: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3C7D, physical $BCBD: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C7E, physical $BCBE: 8 -> 4 ticks
+    CHASE_NOTE $74 ; CPU $3C7F, physical $BCBF: 8 -> 4 ticks
     DB $52,$5E,$5C,$12,$58,$10,$10,$10,$A0,$10,$DA,$DC,$DE,$6E,$8B,$6E ; $BCC0
     DB $10,$10,$6E,$0E,$0E,$0E,$02,$02,$6E,$0F,$6E,$01,$D6,$04,$D8,$10 ; $BCD0
-    DB $1C,$1E,$10,$16,$5E,$10,$10,$10,$04,$E6,$5A,$12,$18,$10,$18,$5E ; $BCE0
+    DB $1C,$1E,$10,$16,$5E ; $BCE0
+    U7_DECODED_BYTE $57 ; physical $BCE5: CPU $3D4D, manufacturer W (formerly blank).
+    DB $10,$10,$04,$E6,$5A,$12,$18,$10,$18,$5E ; $BCE6
     DB $04,$10,$10,$10,$14,$58,$52,$5C,$E6,$56,$52,$58,$58,$1A,$94,$10 ; $BCF0
     DB $01,$57,$04,$10,$56,$52,$5A,$12,$6E,$01,$57,$04,$10,$96,$98,$D2 ; $BD00
     DB $6E,$0B,$6E,$01,$5D,$04,$10,$5E,$E6,$6E,$0F,$6E,$01,$5D,$04,$10 ; $BD10
@@ -272,9 +432,47 @@ CHIP_U7_START:
     DB $56,$5A,$12,$5C,$6E,$4F,$6E,$01,$10,$6E,$4F,$6E,$01,$4C,$06,$9A ; $BE50
     DB $6E,$01,$44,$04,$A0,$A0,$A0,$6E,$96,$9A,$56,$1A,$2C,$6E,$0B,$6E ; $BE60
     DB $22,$B5,$E2,$9F,$84,$26,$86,$FC,$B4,$D5,$7F,$0A,$02,$7F,$80,$88 ; $BE70
-    DB $3E,$61,$67,$69,$49,$0D,$BC,$BA,$F4,$F0,$F0,$BC,$B6,$78,$65,$61 ; $BE80
-    DB $BA,$BC,$BE,$F0,$B2,$B6,$B8,$BA,$70,$65,$63,$65,$74,$30,$45,$BC ; $BE90
-    DB $B2,$70,$70,$32,$36,$74,$61,$78,$2C,$0F,$B0,$B1,$CB,$E8,$00,$00 ; $BEA0
+    CHASE_NOTE $67 ; CPU $3C88, physical $BE80: 8 -> 4 ticks
+    CHASE_NOTE $A8 ; CPU $3C89, physical $BE81: 32 -> 16 ticks
+    CHASE_NOTE $AB ; CPU $3C8A, physical $BE82: 32 -> 16 ticks
+    CHASE_NOTE $AC ; CPU $3C8B, physical $BE83: 32 -> 16 ticks
+    CHASE_NOTE $8C ; CPU $3C8C, physical $BE84: 16 -> 8 ticks
+    CHASE_NOTE $86 ; CPU $3C8D, physical $BE85: 16 -> 8 ticks
+    CHASE_NOTE $76 ; CPU $3C8E, physical $BE86: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3C8F, physical $BE87: 8 -> 4 ticks
+    CHASE_NOTE $7A ; CPU $3C98, physical $BE88: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3C99, physical $BE89: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3C9A, physical $BE8A: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3C9B, physical $BE8B: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3C9C, physical $BE8C: 8 -> 4 ticks
+    CHASE_NOTE $6C ; CPU $3C9D, physical $BE8D: 8 -> 4 ticks
+    CHASE_NOTE $AA ; CPU $3C9E, physical $BE8E: 32 -> 16 ticks
+    CHASE_NOTE $A8 ; CPU $3C9F, physical $BE8F: 32 -> 16 ticks
+    CHASE_NOTE $75 ; CPU $3CA8, physical $BE90: 8 -> 4 ticks
+    CHASE_NOTE $76 ; CPU $3CA9, physical $BE91: 8 -> 4 ticks
+    CHASE_NOTE $77 ; CPU $3CAA, physical $BE92: 8 -> 4 ticks
+    CHASE_NOTE $78 ; CPU $3CAB, physical $BE93: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CAC, physical $BE94: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3CAD, physical $BE95: 8 -> 4 ticks
+    CHASE_NOTE $74 ; CPU $3CAE, physical $BE96: 8 -> 4 ticks
+    CHASE_NOTE $75 ; CPU $3CAF, physical $BE97: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3CB8, physical $BE98: 8 -> 4 ticks
+    CHASE_NOTE $AA ; CPU $3CB9, physical $BE99: 32 -> 16 ticks
+    CHASE_NOTE $A9 ; CPU $3CBA, physical $BE9A: 32 -> 16 ticks
+    CHASE_NOTE $AA ; CPU $3CBB, physical $BE9B: 32 -> 16 ticks
+    CHASE_NOTE $6A ; CPU $3CBC, physical $BE9C: 8 -> 4 ticks
+    CHASE_NOTE $60 ; CPU $3CBD, physical $BE9D: 8 -> 4 ticks
+    CHASE_NOTE $8A ; CPU $3CBE, physical $BE9E: 16 -> 8 ticks
+    CHASE_NOTE $76 ; CPU $3CBF, physical $BE9F: 8 -> 4 ticks
+    CHASE_NOTE $71 ; CPU $3CC8, physical $BEA0: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3CC9, physical $BEA1: 8 -> 4 ticks
+    CHASE_NOTE $68 ; CPU $3CCA, physical $BEA2: 8 -> 4 ticks
+    CHASE_NOTE $61 ; CPU $3CCB, physical $BEA3: 8 -> 4 ticks
+    CHASE_NOTE $63 ; CPU $3CCC, physical $BEA4: 8 -> 4 ticks
+    CHASE_NOTE $6A ; CPU $3CCD, physical $BEA5: 8 -> 4 ticks
+    CHASE_NOTE $A8 ; CPU $3CCE, physical $BEA6: 32 -> 16 ticks
+    CHASE_NOTE $6C ; CPU $3CCF, physical $BEA7: 8 -> 4 ticks
+    DB $2C,$0F,$B0,$B1,$CB,$E8,$00,$00 ; $BEA8
     DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $BEB0
     DB $10,$10,$10,$90,$52,$5C,$56,$D2,$96,$10,$90,$12,$16,$E6,$5A,$12 ; $BEC0
     DB $10,$10,$52,$5C,$56,$D2,$10,$10,$A2,$E2,$E0,$A0,$E4,$A2,$E2,$E0 ; $BED0
@@ -286,8 +484,27 @@ CHIP_U7_START:
     DB $10,$10,$4C,$EA,$EC,$80,$15,$16,$5E,$E4,$AC,$88,$C4,$2F,$51,$86 ; $BF30
     DB $C8,$B0,$47,$40,$00,$02,$0C,$00,$9C,$00,$04,$44,$0E,$06,$48,$00 ; $BF40
     DB $24,$02,$02,$0C,$00,$02,$0E,$00,$00,$9E,$D8,$32,$3E,$7A,$B8,$F6 ; $BF50
-    DB $99,$E6,$B7,$E6,$D0,$E8,$8B,$E8,$B7,$44,$B9,$04,$81,$F8,$F6,$F4 ; $BF60
-    DB $B6,$B4,$83,$61,$41,$30,$54,$58,$83,$8B,$41,$8B,$8B,$C1,$89,$8F ; $BF70
+    DB $99,$E6,$B7,$E6,$D0,$E8,$8B,$E8,$B7,$44,$B9,$04 ; $BF60
+    CHASE_NOTE $90 ; CPU $3BDC, physical $BF6C: 16 -> 8 ticks
+    CHASE_NOTE $7C ; CPU $3BDD, physical $BF6D: 8 -> 4 ticks
+    CHASE_NOTE $7B ; CPU $3BDE, physical $BF6E: 8 -> 4 ticks
+    CHASE_NOTE $7A ; CPU $3BDF, physical $BF6F: 8 -> 4 ticks
+    CHASE_NOTE $73 ; CPU $3BE8, physical $BF70: 8 -> 4 ticks
+    CHASE_NOTE $72 ; CPU $3BE9, physical $BF71: 8 -> 4 ticks
+    CHASE_NOTE $91 ; CPU $3BEA, physical $BF72: 16 -> 8 ticks
+    CHASE_NOTE $A8 ; CPU $3BEB, physical $BF73: 32 -> 16 ticks
+    CHASE_NOTE $88 ; CPU $3BEC, physical $BF74: 16 -> 8 ticks
+    CHASE_NOTE $60 ; CPU $3BED, physical $BF75: 8 -> 4 ticks
+    CHASE_NOTE $4A ; CPU $3BEE, physical $BF76: 4 -> 2 ticks
+    CHASE_NOTE $4C ; CPU $3BEF, physical $BF77: 4 -> 2 ticks
+    CHASE_NOTE $91 ; CPU $3BF8, physical $BF78: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BF9, physical $BF79: 16 -> 8 ticks
+    CHASE_NOTE $88 ; CPU $3BFA, physical $BF7A: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BFB, physical $BF7B: 16 -> 8 ticks
+    CHASE_NOTE $95 ; CPU $3BFC, physical $BF7C: 16 -> 8 ticks
+    CHASE_NOTE $98 ; CPU $3BFD, physical $BF7D: 16 -> 8 ticks
+    CHASE_NOTE $94 ; CPU $3BFE, physical $BF7E: 16 -> 8 ticks
+    CHASE_NOTE $97 ; CPU $3BFF, physical $BF7F: 16 -> 8 ticks
     DB $53,$EC,$53,$7F,$C8,$48,$EC,$30,$8D,$17,$4D,$0A,$7F,$C8,$4A,$17 ; $BF80
     DB $17,$4D,$0A,$7F,$C8,$6E,$17,$4D,$C8,$A6,$17,$4D,$0A,$7F,$C8,$4C ; $BF90
     DB $0A,$6F,$A4,$88,$5C,$17,$F8,$0A,$5E,$5E,$57,$03,$0C,$00,$DB,$22 ; $BFA0

@@ -9,7 +9,10 @@ bank state or the correctness of every inherited comment.
 
 The variation title is **MS. PAC IS BACK!!!**, using native uppercase glyphs.
 Attract tasks use text0C; its21-cell U7 record now contains three blanks and
-the18-character replacement. Character-introduction text33 is separate.
+the18-character replacement. Offset0325 places its cells at x56-199,
+centered at x128 over the marquee box. Manufacturer text13 retains its
+nineteen-cell record but replaces blank3D4D with W57 for MIDWAY MFG COW.
+Character-introduction text33 is separate.
 Executable bytes, text-copy length, timing, colors and graphics remain native.
 See the local pointer/encoding comments in `asm/chips/u7.asm` and
 [exact-package validation](../../docs/ATTRACT_TITLE.md).
@@ -285,9 +288,10 @@ Canonical analysis is recorded in `src/originals/ghidra/` by
 `AnnotateMsPacManIntermissions.java`. The board dispatch0A2C/0A44 calls ActsI/II
 after boards2/5 and ActIII after9/13/17. Overall4E13 is zero-based, advancing
 after each scene; live mode/state/flag are4E00=3,4E04=20,4F00=1.
-Enabled U5 jumps21A1->344F and229A->3469 bypass legacy Pac-Man cutscene
+Canonical enabled U5 jumps21A1->344F and229A->3469 bypass legacy Pac-Man cutscene
 bodies21A8-2296 and22A7-230A. The variation reuses those regions, preserving
 shared completion2195, both overlays/entries, startup230B and all decode traps.
+The variation now redirects Act II alone through8796; see `docs/CHASE_SPEED.md`.
 
 The229A->21D0 wrapper first calls3469. Only custom boards0C/10 change the
 original numeral03 at42AC to04/05; an F8 clear is never redrawn. The original
