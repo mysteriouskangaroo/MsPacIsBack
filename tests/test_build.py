@@ -142,6 +142,32 @@ class SourceValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'four reviewed'):
                 project.apply_palette_patch(chip,data)
 
+    def test_bonus_graphics_replace_only_reviewed_blank_or_duplicate_slots(self):
+        original=bytearray(4096);original[0xd00:0xd40]=bytes(range(64));original[0xe00:0xe40]=bytes(range(64))
+        settings={'chip':'5f','offset':0xe00,'size':64,'duplicate_of':0xd00}
+        result=project.apply_bonus_graphic(original,bytes([0xa5])*64,settings)
+        self.assertEqual(result[:0xe00],original[:0xe00]);self.assertEqual(result[0xe40:],original[0xe40:])
+        self.assertEqual(result[0xe00:0xe40],bytes([0xa5])*64)
+        original[0xe00]^=1
+        with self.assertRaisesRegex(ValueError,'not a reviewed duplicate'):
+            project.apply_bonus_graphic(original,bytes(64),settings)
+        hud={'chip':'5e','offset':0x7c0,'size':64}
+        self.assertEqual(project.apply_bonus_graphic(bytes(4096),bytes([1])*64,hud)[0x7c0:0x800],bytes([1])*64)
+        original[0x7c0]=1
+        with self.assertRaisesRegex(ValueError,'must be blank'):
+            project.apply_bonus_graphic(original,bytes(64),hud)
+        with self.assertRaisesRegex(ValueError,'reviewed 64-byte slots'):
+            project.apply_bonus_graphic(bytes(4096),bytes(63),hud)
+
+    def test_bonus_sources_must_be_assembly_and_all_slots_are_required(self):
+        manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+        manifest['bonus_graphics'][0]['source']='../../roms/5f'
+        with self.assertRaisesRegex(ValueError,'Bonus graphic source'):
+            project.check_layout(manifest)
+        manifest['bonus_graphics'].pop()
+        with self.assertRaisesRegex(ValueError,'four reviewed slots'):
+            project.check_layout(manifest)
+
     def test_character_source_cannot_escape_into_rom_inputs(self):
         for source in ('../../roms/5e','graphics/missy.bin'):
             manifest=self.manifest()
@@ -248,6 +274,9 @@ class SourceValidationTests(unittest.TestCase):
                 self.assertEqual((checks['even_sum'],checks['odd_sum']),(0,0))
             self.assertEqual((output/'assets/missy-glyphs.bin').stat().st_size,144)
             self.assertEqual((output/'assets/surprise-palette.bin').read_bytes(),bytes((0,5,7,9)))
+            for name in ('galaxian-history','galaxian-sprite','7650-sprite','random-history'):
+                self.assertEqual((output/'assets'/(name+'.bin')).stat().st_size,64)
+            self.assertFalse((output/'assets/5f').exists())
             self.assertEqual(result['driver'],'mspacmnf')
             self.assertFalse(result['packaged'])
             self.assertFalse((output/'roms/mspacmnf.zip').exists())

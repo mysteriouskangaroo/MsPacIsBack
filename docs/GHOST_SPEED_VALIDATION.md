@@ -66,7 +66,7 @@ complete mazes.
 
 Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
 Local archive: `src/mspac-is-back/build/merged-roms/mspacman.7z`.
-Keep its six clone-local loose overrides beside it under `mspacmnf/`.
+Keep its eight clone-local loose overrides beside it under `mspacmnf/`.
 Current source/archive/companion digests are recorded in the generated
 verification and deployment reports. The first installed archive remains
 recoverable in `build/deployment-backup/mspacman.pre-build.7z`.

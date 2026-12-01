@@ -1305,8 +1305,7 @@ MISSY_BOW_TILE:
     DB $20 ; $2B2E
     DB $00 ; $2B2F | reference: 50              		; Banana     	= 5000	c	; 3000 in pac-man
     DB $30 ; $2B30
-    DB $00 ; $2B31 | reference: 50              		; Junior!    	= 5000	d
-    DB $50 ; $2B32
+    DW $7650                   ;2B31: eighth bonus,7650 packed-BCD points.
     DB $13 ; $2B33 | reference: INC	DE		; increment DE, it now points to fourth byte of score.  This is used only for extra life check
     DB $6B ; $2B34 | reference: ld      l,e		; load L with E
     DB $62 ; $2B35 | reference: ld      h,d		; load H with D.  HL now has a copy of DE, which is the fourth byte of score

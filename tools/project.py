@@ -119,7 +119,7 @@ def encode_u5(decoded):
 
 WALL_ROTATION = (192, 193, 206, 207, 240, 241, 250, 251, 200, 201, 202, 203, 204, 205, 194, 195, 213, 212, 211, 210, 209, 208, 217, 216, 215, 214, 220, 220, 218, 218, 228, 228, 227, 226, 225, 224, 222, 222, 235, 234, 233, 232, 231, 230, 239, 238, 237, 236, 196, 197, 245, 244, 243, 242, 235, 234, 231, 230, 198, 199, 252, 253, 254, 255)
 ROTATED_WALL_SPARES = {0xce:0xc2,0xcf:0xc3,0xf0:0xc4,0xf1:0xc5,0xfa:0xc6,0xfb:0xc7}
-CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a')
+CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a','5f')
 
 
 def runtime_overrides(verification):
@@ -169,6 +169,24 @@ def apply_palette_patch(original, data):
     if any(original[8:12]):
         raise ValueError('Palette02 would overwrite a nonblank original color lookup')
     return original[:8]+data+original[12:]
+
+
+BONUS_GRAPHIC_SLOTS = {('5e',0x780):None,('5e',0x7c0):None,('5f',0xe00):0xd00,('5f',0xf80):0xd80}
+
+
+def apply_bonus_graphic(original, data, settings):
+    """Patch only the reserved HUD glyphs or reviewed duplicate sprite aliases."""
+    key=(settings['chip'],settings['offset'])
+    if key not in BONUS_GRAPHIC_SLOTS or len(original)!=4096 or len(data)!=64 or settings['size']!=64:
+        raise ValueError('Bonus graphics must use reviewed 64-byte slots inside a4096-byte chip')
+    offset=settings['offset'];duplicate=BONUS_GRAPHIC_SLOTS[key]
+    if settings.get('duplicate_of')!=duplicate:
+        raise ValueError('Bonus duplicate sprite mapping differs from reviewed alias')
+    if duplicate is None:
+        if any(original[offset:offset+64]):raise ValueError('Bonus HUD glyphs must be blank')
+    elif original[offset:offset+64]!=original[duplicate:duplicate+64]:
+        raise ValueError('Bonus sprite would overwrite artwork that is not a reviewed duplicate')
+    return original[:offset]+data+original[offset+64:]
 
 
 def reference_hints():
@@ -260,6 +278,17 @@ def check_layout(manifest):
             path=Path(manifest[key]['source'])
             if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
                 raise ValueError('Character source must be assembly inside the assembly directory')
+    bonus_settings=manifest.get('bonus_graphics',[])
+    if bonus_settings:
+        bonus_found={(entry['chip'],entry['offset']) for entry in bonus_settings}
+        if bonus_found!=set(BONUS_GRAPHIC_SLOTS) or len(bonus_settings)!=4:
+            raise ValueError('Bonus graphics must cover exactly the four reviewed slots')
+        for entry in bonus_settings:
+            path=Path(entry['source'])
+            if path.is_absolute() or '..' in path.parts or path.suffix.lower()!='.asm':
+                raise ValueError('Bonus graphic source must be assembly inside assembly directory')
+            if entry['name'] not in ('galaxian-history','galaxian-sprite','7650-sprite','random-history') or entry['size']!=64 or entry.get('duplicate_of')!=BONUS_GRAPHIC_SLOTS[(entry['chip'],entry['offset'])]:
+                raise ValueError('Unreviewed bonus graphic assignment')
     regions=sorted((origin,origin+size,name) for name,(origin,size) in found.items())
     for a,b in zip(regions,regions[1:]):
         if a[1]>b[0]:
@@ -629,8 +658,26 @@ def build(args):
             palette_patch=target.read_bytes()
             if palette_patch!=bytes((0,5,7,9)):
                 raise ValueError('Surprise palette must retain transparent0 and existing cyan/orange/yellow colors')
+        bonus_patches=[]
+        for settings in manifest.get('bonus_graphics',[]):
+            source=asm/settings['source'];check_source_layout(source,settings['offset'])
+            name=settings['name'];target=output/'assets'/(name+'.bin')
+            target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/(name+".lst")}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/(name+'.assembly.log'),assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Bonus graphic assembly failed: '+assembled.stdout+assembled.stderr)
+            data=target.read_bytes()
+            if len(data)!=64:raise ValueError('Bonus source must assemble exactly64 bytes: '+name)
+            bonus_patches.append((settings,data))
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if bonus_patches:
+            if enabled[0x8762:0x8764]!=bytes((0xfe,8)) or enabled[0x8766:0x8768]!=bytes((6,8)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
+                raise ValueError('Eighth bonus stage/random table differs from reviewed mapping')
+            if enabled[0x2b31:0x2b33]!=bytes((0x50,0x76)) or enabled[0x8833:0x8836]!=bytes((0xcd,0x30,0x80)):
+                raise ValueError('7650 BCD award or collection frame hook missing')
+            checks.append('Galaxian: board8 then random eight-way pool;7650 packed-BCD award; source-built5E HUD and5F sprite/points, original scene artwork retained')
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:
                 if enabled[address:address+3]!=bytes([0xc3,target&255,target>>8]):
@@ -685,6 +732,8 @@ def build(args):
                 assets['5e']=apply_character_patch(assets['5e'],character_patch,character_settings['offset'])
             if palette_patch is not None:
                 assets['82s126.4a']=apply_palette_patch(assets['82s126.4a'],palette_patch)
+            for settings,data in bonus_patches:
+                assets[settings['chip']]=apply_bonus_graphic(assets[settings['chip']],data,settings)
             (output/'assets').mkdir(exist_ok=True)
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
@@ -705,7 +754,7 @@ def build(args):
             if merged_settings.get('tree')==args.tree:
                 archive,merge_report=make_merged_archive(chips,merged_settings,output,assets)
                 result.update(archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
-                              package_layout='merged mspacman.7z plus six clone-local overrides',merged_package=merge_report,
+                              package_layout='merged mspacman.7z plus eight clone-local overrides',merged_package=merge_report,
                               clone_override=merge_report['clone_override'],extra_clone_overrides=merge_report['extra_clone_overrides'])
         write(report,result)
         write(output/'verification.txt','\n'.join(['PASS: source assembly and structural verification',*checks,
@@ -791,6 +840,7 @@ def smoke(args):
         enabled=(output/'cpu-enabled.bin').read_bytes()
         for label,data in [('loaded_base_cpu',enabled[:0x4000]),('loaded_u5',enabled[0x8000:0x8800]),('loaded_6j_mirror',enabled[0xb000:0xc000]),
                            ('loaded_character_graphics',(output/'assets/5e').read_bytes()),
+                           ('loaded_sprite_graphics',(output/'assets/5f').read_bytes()),
                            ('loaded_color_lookup',(output/'assets/82s126.4a').read_bytes())]:
             expected=0
             for byte in data: expected=(expected*33+byte)%2147483647

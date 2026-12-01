@@ -1,3 +1,6 @@
+; Canonical decoded U5 bonus trace:875F SELECT_BONUS_TYPE,8768 R random,
+; 879D eight triples (only seven selected),8793 seven-icon cap. Physical
+; overlay8110 ->2B30 supplies banana/eighth BCD bytes; see GAME_RULE_TRACES.
 ; Stock Ms. Pac-Man physical chip: u5
 ; Raw loader origin $8000; 2048 bytes. Z80; SjASMPlus.
 ; U5/U6/U7 are scrambled storage, not direct CPU addresses.

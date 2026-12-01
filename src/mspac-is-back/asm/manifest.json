@@ -97,5 +97,37 @@
     "source": "graphics/surprise-palette.asm",
     "offset": 8,
     "size": 4
-  }
+  },
+  "bonus_graphics": [
+    {
+      "name": "galaxian-history",
+      "source": "graphics/galaxian-history.asm",
+      "chip": "5e",
+      "offset": 1920,
+      "size": 64
+    },
+    {
+      "name": "galaxian-sprite",
+      "source": "graphics/galaxian-sprite.asm",
+      "chip": "5f",
+      "offset": 3584,
+      "size": 64,
+      "duplicate_of": 3328
+    },
+    {
+      "name": "7650-sprite",
+      "source": "graphics/7650-sprite.asm",
+      "chip": "5f",
+      "offset": 3968,
+      "size": 64,
+      "duplicate_of": 3456
+    },
+    {
+      "name": "random-history",
+      "source": "graphics/random-history.asm",
+      "chip": "5e",
+      "offset": 1984,
+      "size": 64
+    }
+  ]
 }

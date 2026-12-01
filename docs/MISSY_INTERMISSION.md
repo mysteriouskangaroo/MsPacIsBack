@@ -61,7 +61,7 @@ See `src/mspac-is-back/GAME_RULE_TRACES.md` and the reproducible Ghidra comments
   seven red bow pixels remain exact.
 - Five clean gameplay handoffs,93-board color/transition checks, rotation/READY,
   installed maze progression and inverted-board ghost scenarios pass.
-- The exact installed archive and all seven companions match the tested files.
+- The exact installed archive and all eight companions match the tested files.
   Startup smoke verifies actual loaded CPU regions,5E graphics and lookup4A.
 
 Run `python tools/test_missy_intermission.py` and `--installed` after the normal
@@ -74,10 +74,12 @@ audio playback, complete interactive gameplay or physical-board timing.
 
 ## Physical chip outputs
 
-The build deploys complete `mspacman.7z` and seven clone companions. Relative
+The build deploys complete `mspacman.7z` and eight clone companions. Relative
 to the previous Missy version, Surprise changes CPU6H/U6, graphics5E and lookup
 PROM4A. The complete variation also needs earlier changes in6E/6F/6J/U5.
-U7,5F, primary palette7F and sound PROMs remain unchanged.
+All intermission5F frames remain intact. The later Galaxian bonus addition
+reuses only duplicate5F slots38/3E; see GALAXIAN_BONUS.md. U7, primary
+palette7F and sound PROMs remain unchanged.
 
 Full physical programming images are `src/mspac-is-back/build/chips/*`, plus
 `src/mspac-is-back/build/assets/5e` (4096 bytes) and

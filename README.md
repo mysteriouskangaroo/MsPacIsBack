@@ -36,6 +36,11 @@ alien while both older children face outward beside Ms. Pac-Man. The alien
 is based on the supplied image. Junior after board 9 stays original.
 See [intermission implementation and checks](docs/MISSY_INTERMISSION.md).
 
+After **banana on board 7**, **Galaxian on board 8** is worth **7,650 points**.
+From board 9, either release can choose any of the eight bonuses. The bottom
+history scrolls the last seven boards; random-fruit boards use a red/gold
+question mark. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md).
+
 ## Build and deploy
 
 `./build.ps1` assembles and validates the variation, rebuilds the merged
@@ -44,13 +49,14 @@ See [intermission implementation and checks](docs/MISSY_INTERMISSION.md).
 clone-local files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
 
 The merged template and extracted files come from the project's immutable
-`roms/`. **mspacmnf/pacfast.6f** is replaced and seven clone members are added:
-**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e, 82s126.4a**. All 76 unrelated existing
-members are preserved (84 output members). MAME prefers matching shared CRCs
+`roms/`. **mspacmnf/pacfast.6f** is replaced and eight clone members are added:
+**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e, 5f, 82s126.4a**. All 76 unrelated existing
+members are preserved (85 output members). MAME prefers matching shared CRCs
 inside a merged archive, so the build also tests/deploys identical loose copies
-of those seven files. Keep the `mspacmnf/` folder beside the archive when copying
+of those eight files. Keep the `mspacmnf/` folder beside the archive when copying
 this game. 5E changes six unused wall glyphs and nine formerly blank intermission
-glyphs; HUD graphics stay intact. 5F is unchanged. The complete 256-byte
+glyphs. Eight blank HUD glyphs add Galaxian and the question mark. 5F reuses two
+duplicate sprite aliases for Galaxian and 7650; intermission artwork stays intact. The complete 256-byte
 `src/mspac-is-back/build/assets/82s126.4a` output is also required on real
 hardware: its spare palette02 supplies the alien colors.
 The original installed archive is
@@ -84,6 +90,7 @@ python tools/test_playfield_rotation.py         # orientation, HUD, controls and
 python tools/test_board_start_colors.py         # 93 real board transitions and sprite colors
 python tools/test_ghost_speed.py --inverted      # movement on inverted board 30
 python tools/test_missy_intermission.py --installed # Acts IV/V and original scenes
+python tools/test_galaxian_bonus.py --installed      # bonus, scoring and rolling history
 ./src/mspac-is-back/asm/test-mame.ps1           # narrow startup/coin/start smoke
 ```
 

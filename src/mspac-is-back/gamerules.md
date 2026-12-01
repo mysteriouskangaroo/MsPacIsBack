@@ -29,6 +29,11 @@ Based on the original `mspacmnf` speedup-chip version.
   Both older children face outward beside Ms. Pac-Man. The delivered native
   baby stays hidden through the closing pause until the scene clears.
   Junior after board 9 stays original.
+- Galaxian follows banana: board8 awards7650 points; board9+ randomly selects
+  from all eight bonuses independently at each release. Original fruit paths,
+  scoring/high-score/extra-life behavior and popup expiry remain.
+- Bottom history scrolls the last seven stage icons. Galaxian has its own icon;
+  every random stage adds a stylized question mark. Board15+ shows seven marks.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression
@@ -48,7 +53,7 @@ gameplay, service diagnostics, audio playback and board timing remain unverified
 The normal build now deploys the merged `mspacman.7z` to
 `C:/games/mame/MAME 0.158 ROMs/`. `mspacmnf/pacfast.6f` is replaced and `mspacmnf/u6` is added in
 that parent archive. The build additionally supplies clone-local 6E/6H/6J,
-U5, 5e and lookup PROM82s126.4a, and deploys all seven added chips as identical loose overrides under
+U5, 5e, 5f and lookup PROM82s126.4a, and deploys all eight added chips as identical loose overrides under
 `mspacmnf/` beside the archive. Keep that folder when copying the game.
 The speed tiers use the overall board number; maze loops never reset them.
 Blue ghosts keep their stock speed.

@@ -340,3 +340,49 @@ is unchanged. All five handoffs clear custom art and retain sprite colors1/3/5/7
 These checks do not validate full interactive gameplay, audio playback or
 physical-board timing. Board revision, chip/pinout/programmer settings and
 hardware timing remain unresolved for physical installation.
+
+## Galaxian7650 and the last seven stage icons
+
+Canonical initial analysis lives in src/originals/ghidra, reproduced by
+AnnotateMsPacManBonus.java. The original refresh selector875F picked seven
+types, while eighth triple87B2 and packed-BCD index0D were unused. The
+variation changes only the fixed-stage cutoff and random divisor to8.
+Boards1-7 retain their original fruit; board8 is Galaxian. Board9+ uses
+(R&31)%8 independently at both dot-threshold releases. Fruit route selection
+87CD and logical collision8818 stay independent of type/score and maze cycling.
+
+New type triple38/09/0D selects Galaxian sprite38, red/blue/yellow palette09
+and score index0D. Packed-BCD50/76 encodes7650 at base6H2B31/32 AND enabled
+U5 overlay8111/8112 (8110 is copied to2B30). Editing only6H is insufficient.
+The collection continuation at8833 calls8030 ->8170. It preserves the index
+in C, returns popup3E for0D or original index+2 otherwise, stores4C0C, then
+restores A=C before19B2 enqueues the unchanged task19 award. The task dispatcher
+passes the queued parameter in B to2A5A, retaining BCD carry, score display,
+high score and extra-life logic. The original54/task05 popup timer still runs.
+
+Sack07, baby0F and blank1F are used by the original intermissions. None is
+replaced. Physical5F38/3E were exact duplicate aliases of34/36, unused by live
+player/death/intermission selectors. Packaging verifies those original graphic
+relationships, then inserts source-assembled Galaxian and7650 artwork into
+those two64-byte slots. All other5F artwork stays exact. CI assembles the
+patches without supplied graphics. The existing palette needs no bonus change.
+
+HUD2BEA still obtains the one-based board count;8793 caps it at15, and8033
+handles count0 at the eight-bit wrap as15. Helpers803A/80B0 draw at most seven
+pairs from8060: eight fixed-stage types then seven question marks. The last
+seven board stages scroll; random stages each add a question mark, independent
+of the actual selected bonus. Board8 shows strawberry..Galaxian, board9
+orange..Galaxian,?, and board15+ shows seven marks. Blank5E78-7B becomes the
+Galaxian icon and7C-7F the red/gold question. Bottom-row character address order
+makes2B8F's four writes top-right,top-left,bottom-right,bottom-left. Neither
+lives cells nor playfield rotation are part of this history window.
+
+8030-8047,8060-807F,80B0-80BF and8170-817F were FF padding outside all40
+U5 overlay source windows. Live boundaries8048/8058/8082/80A8/80C0/8180 remain
+intact. New helpers avoid all daughterboard disable traps, including fetches.
+No runtime RAM or hardware sprite slot is added. Local reports document250
+isolated calls and six real main-loop scenarios covering both players and
+normal/rotated boards:7650 added to2350 produces10000, high score updates,
+one extra life is awarded and the point sprite clears on its original timer.
+All four new bitmap images are checked pixel-for-pixel. These seeded emulator
+checks do not establish physical-board timing or complete interactive gameplay.

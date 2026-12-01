@@ -87,3 +87,28 @@ sprite shadows4C02..4C0D through9797. All six animation channels have assigned s
 The original graphics have blank character glyphs 16-1F, which can host static
 variation-only art without replacing gameplay sprites. Detailed instruction
 comments are reproduced by AnnotateMsPacManIntermissions.java in Ghidra.
+
+## Moving bonus selection and awards
+
+The canonical Ghidra trace is reproduced by AnnotateMsPacManBonus.java.
+Game loop0909 ->0EAD ->86EE handles moving bonuses. Release flags4E0C/4E0D
+allow the two thresholds40/B0 dots. Selector875F takes overall4E13<7 as the
+fruit index; later it computes (R&31)%7 using the Z80 refresh register. Each
+release selects separately. Triples879D store sprite, palette and score index
+into4C0C,4C0D,4DD4. Fruit paths87CD/87F8 are independent of type.
+
+Collision19AD ->8818 tests logical player/fruit coordinates within three pixels.
+Contact sets palette01, sprite score-index+2, enqueues original task19 at19B2,
+clears active fruit1000 and schedules original points-clear task05 at19C4.
+Task2A5A indexes packed-BCD awards2B17, adds with DAA to the current player's
+score, then handles display, extra life and high score. Unused eighth index0D
+at2B31/32 is00/50 (5000). Its popup0F is also the ActIII baby, while its
+moving sprite07 is the sack: neither can be overwritten for a new fruit.
+
+HUD2BEA ->8793 caps the one-based count at seven. The eight-pair table3B08
+includes an unused eighth icon; the screen has seven slots. New types need
+explicit seven-slot handling. U5 padding8030-8047,8060-807F,80B0-80BF is
+outside all daughterboard patch windows, with live boundaries8048,8058,8082,
+80A8,80C0 preserved. Physical graphics38 duplicates34;3E duplicates36. The
+live normal Ms. Pac-Man selectors use34-37, and all stock intermission frame
+lists avoid38/3E; blank1F and native baby0F are actively used by scenes.

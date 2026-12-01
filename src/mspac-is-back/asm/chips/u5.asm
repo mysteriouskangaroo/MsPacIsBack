@@ -9,14 +9,33 @@ CHIP_U5_DECODED_START:
     DB $CD,$6A,$94,$0A,$4E,$34,$C9,$C3,$5C,$3E,$E7,$5F ; $8004
     DB $D2,$4D,$C9,$C3,$78,$36,$3A,$00,$C3,$35,$34,$E7,$1A,$21,$40,$21 ; $8010
     DB $AF,$32,$D4,$4D,$C9,$00,$00,$22,$2A,$10,$4D,$CD,$5E,$95,$11,$40 ; $8020
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8030
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$4E,$36,$00,$3E,$3E,$11,$59,$01 ; $8040
+    ASSERT $ == $8030
+BONUS_POINTS_FRAME:
+    JP BONUS_POINTS_FRAME_BODY
+HISTORY_NONZERO_COUNT:
+    OR A
+    JR NZ,GALAXIAN_HISTORY
+    LD A,$0F                   ; one-based board256 wraps to0; keep seven marks.
+    JR GALAXIAN_HISTORY
+GALAXIAN_HISTORY:
+    CP $08
+    LD DE,GALAXIAN_HISTORY_TABLE
+    JP C,$2BFC                 ; boards1-7: original prefix, B=count.
+    SUB $07                    ; first of the last seven stage icons.
+    JP HISTORY_WINDOW
+    DS $8048-$,$FF
+    DB $4E,$36,$00,$3E,$3E,$11,$59,$01 ; original overlay8048-804F.
     DB $3A,$2C,$4D,$CD,$61,$95,$CD,$66 ; $8050
 ; Overlay at 2448: draw the current player's dot map.
     JP $BE5F
     DB $C3,$7C,$94,$4E,$FD ; $805B
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8060
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8070
+    ASSERT $ == $8060
+GALAXIAN_HISTORY_TABLE:
+    DB $90,$14,$94,$0F,$98,$15,$9C,$07
+    DB $A0,$14,$A4,$17,$A8,$16,$78,$09
+    DB $7C,$09,$7C,$09,$7C,$09,$7C,$09
+    DB $7C,$09,$7C,$09,$7C,$09
+    DS $8080-$,$FF
     DB $00,$40 ; $8080
 ; Overlay at 248A: save the current player's remaining dots.
     JP $BE62
@@ -25,19 +44,37 @@ CHIP_U5_DECODED_START:
     DB $08,$4E ; $80A0: finish original LD A,(4E08) at $2297.
     JP $21D0                   ; overlay $229A: ACT 4 wrapper for the second Act III.
     DB $BE,$22,$0C,$08,$4D,$11,$94,$80,$C3,$18,$88 ; $80A5
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $80B0
+    ASSERT $ == $80B0
+HISTORY_WINDOW:
+    ADD A,A
+    LD L,A
+    LD H,$00
+    ADD HL,DE
+    EX DE,HL
+    LD B,$07
+    JP $2BFD                   ; never draw into the neighboring lives area.
+    DS $80C0-$,$FF
     DB $78,$FE,$02,$3E,$1F,$C3,$80,$95,$4D,$C3,$C5,$86,$C9,$38,$08,$1E ; $80C0
     DB $D2,$C3,$97,$97,$DD,$21,$CC,$4E,$09,$07,$FD,$35,$00,$C9,$06,$19 ; $80D0
     DB $91,$4E,$21,$7D,$96,$DD,$21,$DC,$E3,$95,$A1,$2B,$75,$26,$B2,$26 ; $80E0
     DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $80F0
     DB $08,$00,$16,$00,$01,$00,$02,$00,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8100
-    DB $50,$00,$50,$13,$6B,$62,$1B,$CB,$32,$BC,$4E,$18,$06,$32,$CC,$4E ; $8110
+    DB $50,$50,$76,$13,$6B,$62,$1B,$CB,$32,$BC,$4E,$18,$06,$32,$CC,$4E ; $8110
     DB $44,$C3,$24,$95,$20,$02,$3E,$00,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8120
     DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8130
     DB $34,$4E,$C3,$EC,$94,$ED,$A0,$11,$C3,$6F,$36,$00,$02,$C9,$AF,$02 ; $8140
     DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8150
     DB $73,$02,$C3,$4E,$36,$0C,$DD,$35,$A7,$ED,$52,$C0,$AF,$00,$3C,$32 ; $8160
-    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8170
+    ASSERT $ == $8170
+BONUS_POINTS_FRAME_BODY:
+    LD C,A
+    CP $0D
+    LD A,$3E
+    RET Z
+    LD A,C
+    ADD A,$02
+    RET
+    DS $8180-$,$FF
     DB $E5,$21,$64,$40,$C3,$04,$95,$ED,$C9,$C3,$B1,$86,$C9,$07,$FE,$06 ; $8180
     DB $2A,$0E,$4D,$CD,$59,$95,$11,$40,$A6,$CB,$C7,$77,$C9,$C3,$EE,$86 ; $8190
     DB $4E,$C3,$4F,$34,$41,$E7,$C2,$21,$CD,$00,$10,$18,$07,$1C,$CD,$42 ; $81A0
@@ -139,13 +176,58 @@ CHIP_U5_DECODED_START:
     DB $7E,$57,$CB,$3F,$CB,$3F,$21,$BC,$4E,$CB,$EE,$2A,$42,$4C,$D7,$4F ; $8720
     DB $3E,$03,$A2,$28,$07,$CB,$39,$CB,$39,$3D,$20,$F9,$3E,$03,$A1,$07 ; $8730
     DB $07,$07,$07,$32,$41,$4C,$C9,$3A,$0E,$4E,$FE,$40,$CA,$58,$87,$FE ; $8740
-    DB $B0,$C0,$21,$0D,$4E,$C3,$5B,$87,$21,$0C,$4E,$7E,$A7,$C0,$34,$3A ; $8750
-    DB $13,$4E,$FE,$07,$38,$0A,$06,$07,$ED,$5F,$E6,$1F,$90,$30,$FD,$80 ; $8760
-    DB $21,$9D,$87,$47,$87,$80,$D7,$32,$0C,$4C,$23,$7E,$32,$0D,$4C,$23 ; $8770
-    DB $7E,$32,$D4,$4D,$21,$F8,$87,$CD,$CD,$87,$23,$5E,$23,$56,$ED,$53 ; $8780
-    DB $D2,$4D,$C9,$FE,$08,$DA,$F9,$2B,$3E,$07,$C3,$F9,$2B,$00,$14,$06 ; $8790
-    DB $01,$0F,$07,$02,$15,$08,$03,$07,$09,$04,$14,$0A,$05,$15,$0B,$06 ; $87A0
-    DB $16,$0C,$07,$00,$0D,$3A,$D3,$4D,$C6,$20,$FE,$40,$38,$52,$2A,$42 ; $87B0
+    DB $B0,$C0,$21,$0D,$4E,$C3,$5B,$87,$21,$0C,$4E,$7E,$A7,$C0,$34 ;8750-875E.
+    ASSERT $ == $875F
+SELECT_EIGHT_BONUSES:
+    LD A,($4E13)               ; overall board, never cycling maze index.
+    CP $08
+    JR C,BONUS_INDEX_READY     ; board8 is the guaranteed Galaxian stage.
+    LD B,$08
+    LD A,R                     ; original hardware refresh-counter random source.
+    AND $1F
+BONUS_MODULO_EIGHT:
+    SUB B
+    JR NC,BONUS_MODULO_EIGHT
+    ADD A,B                    ; (R&31)%8, four masked values per bonus.
+BONUS_INDEX_READY:
+    LD HL,BONUS_TYPE_TABLE
+    LD B,A
+    ADD A,A
+    ADD A,B
+    RST $10
+    LD ($4C0C),A
+    INC HL
+    LD A,(HL)
+    LD ($4C0D),A
+    INC HL
+    LD A,(HL)
+    LD ($4DD4),A
+    LD HL,$87F8
+    CALL $87CD                 ; preserve original path/position selection.
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    LD ($4DD2),DE
+    RET
+    ASSERT $ == $8793
+    CP $10
+    JR C,HISTORY_COUNT_CAPPED
+    LD A,$0F                   ; eight fixed stages plus seven question marks.
+HISTORY_COUNT_CAPPED:
+    JP HISTORY_NONZERO_COUNT
+    DS $879D-$,$00
+BONUS_TYPE_TABLE:
+    DB $00,$14,$06             ; cherry100.
+    DB $01,$0F,$07             ; strawberry200.
+    DB $02,$15,$08             ; orange500.
+    DB $03,$07,$09             ; pretzel700.
+    DB $04,$14,$0A             ; apple1000.
+    DB $05,$15,$0B             ; pear2000.
+    DB $06,$16,$0C             ; banana5000.
+    DB $38,$09,$0D             ; Galaxian7650; separate from sack07/baby0F.
+    ASSERT $ == $87B5
+    DB $3A,$D3,$4D,$C6,$20,$FE,$40,$38,$52,$2A,$42 ; original movement tail.
     DB $4C,$11,$08,$88,$37,$3F,$ED,$52,$20,$23,$21,$00,$88,$CD,$BD,$94 ; $87C0
     DB $69,$60,$ED,$5F,$E6,$03,$47,$87,$87,$80,$D7,$5F,$23,$56,$ED,$53 ; $87D0
     DB $42,$4C,$23,$7E,$32,$40,$4C,$3E,$1F,$32,$41,$4C,$C9,$21,$08,$88 ; $87E0

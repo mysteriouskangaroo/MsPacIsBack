@@ -44,11 +44,11 @@ authorized the named variation build to rebuild and deploy mspacman.7z into
 C:/games/mame/MAME 0.158 ROMs/. Use the immutable project roms/mspacman.7z
 and roms/mspacman/ as the merged-set packaging reference. Replace
 mspacmnf/pacfast.6f and add clone-local u6, u5, pacman.6e, pacman.6h,
-pacman.6j, 5e and 82s126.4a; preserve all parent and other clone entries. The user
+pacman.6j, 5e, 5f and 82s126.4a; preserve all parent and other clone entries. The user
 explicitly authorized rearranging the installed ROM set as needed. MAME
 prefers CRC matches over nested archive names, so deploy/test identical loose
-copies of all seven added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
-Verify loaded decoded CPU regions, modified character graphics and lookup PROM.
+copies of all eight added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
+Verify loaded decoded CPU regions, modified character/sprite graphics and lookup PROM.
 Do not deploy a separate mspacmnf.7z. Package under
 build/merged-roms/, test that exact merged archive, and preserve the first
 installed mspacman.7z under build/deployment-backup/ before atomic replacement.
@@ -172,7 +172,8 @@ Assemble graphics/surprise-palette.asm even with -SkipPackaging. During
 normal packaging replace only four blank palette02 entries of PROM4A with
 00/05/07/09 and emit the full256-byte physical chip. Verify the actually loaded
 lookup PROM in MAME. A real board needs replacement4A as well as5E/CPU chips.
-Keep5F, primary7F and U7 unchanged. No extra RAM or sprite slot is allocated. The
+Keep all intermission sprite artwork intact; the Galaxian bonus below reuses
+only5F aliases38/3E. Primary7F and U7 remain unchanged. No extra RAM or sprite slot is allocated. The
 physical-ROM invariant applies to the new CPU helpers and character output.
 
 After intermission/title/character changes, run tools/test_missy_intermission.py
@@ -185,3 +186,41 @@ renderer-only suppression through the full closing pause, checking shadow,
 buffer, hardware color and pause raster samples. Confirm clean
 next-board colors and removal of all custom scene glyphs. This is emulator
 evidence, not physical-board or audio-playback validation.
+
+## Galaxian bonus and rolling history
+
+Board8 is Galaxian,7650 points, after banana on board7. Board9 onward uses
+(R&31)%8 with all original seven bonuses plus Galaxian. Retain both release
+thresholds40/B0, fruit paths and collision radius. Never reset overall4E13.
+Use index0D in the original packed-BCD award table:2B31/32 must be50/76 in
+BOTH base6H and enabled U5 overlay8111/8112. Keep the original task19 award,
+score carry, high score, extra life and timed popup clear paths.
+
+Moving Galaxian is5F frame38,palette09;7650 popup is3E,palette01. Keep the
+Galaxian fruit-sized12x12 in both moving and HUD artwork; arrange7650 as
+stock5000-style diagonal3x5 digits at(1,1),(5,4),(9,7),(13,10). Original
+sack07,baby0F,blank1F are used by scenes and must remain exact. Frames38/3E
+were duplicate aliases of34/36, absent from live player/death/intermission
+selectors. Normal packaging verifies those duplicates before replacement;
+CI assembles all new assets from source without reading graphics inputs.
+5E78-7B is the Galaxian history icon,7C-7F a stylized question mark. Both
+ranges must be blank before patching. Emit complete4096-byte5E AND5F chips;
+all256-byte color/sound PROMs are unchanged by this bonus addition.
+
+History uses the last seven board-stage icons, with Galaxian on board8 and
+question marks on every random stage9+. Board15+ shows seven question marks.
+Never draw an eighth icon into the lives region. Treat the board256
+one-based-count wrap to0 as a full seven-question-mark window, never B=0. Bottom-HUD2B8F quadrant order
+is top-right,top-left,bottom-right,bottom-left, different from a central maze
+block's address order. Keep HUD upright/fixed during playfield rotation.
+
+Helper8030/8170 maps original score-index to its popup without changing queued
+award. History803A/80B0 and table8060 reuse only reviewed U5 padding, preserving
+overlay boundaries8048/8058/8082/80A8/80C0 and avoiding decoder traps.
+Run tools/test_galaxian_bonus.py and --installed, existing intermission,
+rotation/READY and board-color tests. The bonus test covers32 controlled
+refresh inputs on six later boards, both releases on fixed stages, all eight
+awards for both players, scrolling icons/lives protection, four bitmap
+checks, and six real main-loop spawn/7650/high-score/extra-life/clear cases.
+This remains seeded emulator evidence, not complete gameplay or board timing
+validation. See docs/GALAXIAN_BONUS.md for outputs and test limits.

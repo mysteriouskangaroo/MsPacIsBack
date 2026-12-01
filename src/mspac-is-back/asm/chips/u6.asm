@@ -5,10 +5,35 @@
     ORG $8800
 CHIP_U6_DECODED_START:
     DB $82,$8B,$73,$8E,$42,$91,$3C,$94,$FA,$FF,$55,$55,$01,$80,$AA,$02 ; $8800
-    DB $3E,$00,$32,$0D,$4C,$C3,$00,$10,$F5,$ED,$5B,$D2,$4D,$7C,$92,$C6 ; $8810
-    DB $03,$FE,$06,$30,$18,$7D,$93,$C6,$03,$FE,$06,$30,$10,$3E,$01,$32 ; $8820
-    DB $0D,$4C,$F1,$C6,$02,$32,$0C,$4C,$D6,$02,$C3,$B2,$19,$F1,$C3,$CD ; $8830
-    DB $19,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $8840
+    LD A,$00                   ;8810: original fruit off-screen exit.
+    LD ($4C0D),A
+    JP $1000
+    ASSERT $ == $8818
+COLLECT_MOVING_BONUS:
+    PUSH AF
+    LD DE,($4DD2)
+    LD A,H
+    SUB D
+    ADD A,$03
+    CP $06
+    JR NC,BONUS_NOT_COLLECTED
+    LD A,L
+    SUB E
+    ADD A,$03
+    CP $06
+    JR NC,BONUS_NOT_COLLECTED
+    LD A,$01
+    LD ($4C0D),A
+    POP AF
+    CALL $8030                 ; A=point sprite,C=score index, including7650.
+    LD ($4C0C),A
+    LD A,C
+    JP $19B2                   ; original award queue, active-fruit clear and timer.
+BONUS_NOT_COLLECTED:
+    POP AF
+    JP $19CD
+    ASSERT $ == $8841
+    DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
     DB $FF,$FF,$FF,$00,$00,$FF,$FF,$00,$00,$00,$00,$01,$00,$00,$00,$01 ; $8850
     DB $00,$00,$00,$FF,$FE,$00,$00,$00,$FF,$00,$00,$FF,$FE,$00,$00,$00 ; $8860
     DB $FF,$00,$00,$00,$FF,$00,$00,$00,$FF,$00,$00,$01,$FF,$01,$FF,$00 ; $8870

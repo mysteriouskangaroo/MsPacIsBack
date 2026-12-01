@@ -1,3 +1,6 @@
+; Canonical decoded U6 bonus trace:8818 COLLECT_MOVING_BONUS; collision
+; selects palette01 and score-index+2 popup, then queued task19/2A5A.
+; Offsets here remain physical scrambled chip bytes; see canonical Ghidra.
 ; Stock Ms. Pac-Man physical chip: u6
 ; Raw loader origin $9000; 4096 bytes. Z80; SjASMPlus.
 ; U5/U6/U7 are scrambled storage, not direct CPU addresses.
