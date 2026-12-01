@@ -1,0 +1,156 @@
+[
+  {
+    "path": "docs/references/jawaidbazyar2/UPSTREAM_AGENTS.txt",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/AGENTS.md",
+    "sha256": "30fea4b454976846d3adab6dcab6b3f68181d3402f8ec1acdea3998bbf2666fb"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/README.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/README.md",
+    "sha256": "933a7d5fc401d55715ac7f64a10d9c4626fcf55c4361b98bce6644808107c080"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/Rom.Files.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/Rom.Files.md",
+    "sha256": "7c4c05bd6af427f1c64bd724b67589e79375e545540d9822d8fdc7bcdd7defba"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/UserTesting.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/UserTesting.md",
+    "sha256": "dac642509db5b80615308e8201e5b3b1ee6f0a840d6c94faa3ed69429da70aa1"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/Blue-Maze-Bug.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/Blue-Maze-Bug.md",
+    "sha256": "156c82273cc351a82129614cbaa68e346329ad53611c70da55753e2a60c0a55d"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/ColorMap.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/ColorMap.md",
+    "sha256": "dc0b166f8d98890421aaa6efe4cc13a10453e0e111f827ddfb987ffc4c6623cc"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/CompiledSprites.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/CompiledSprites.md",
+    "sha256": "7b957002a3ef1d71835705aae4096b2f87c06c29676d8b1d243f23257d5c84cf"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/IIgs-Design.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/IIgs-Design.md",
+    "sha256": "a40e1c304a10295af67296b0f51db0715680f6af871a19579b0263c6332817d2"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/IIgs-LogicPort.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/IIgs-LogicPort.md",
+    "sha256": "62f51a490269ab648ce004f28dd39c890008bc1e778248cd8a06666ad79035f6"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/IIgs-MemoryMap.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/IIgs-MemoryMap.md",
+    "sha256": "a9ca3966e7a9f9e2b3c7fd872da11959fb0e794624d2fcb606a6a32ad368bd30"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/docs/MsPacManLift.md",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/docs/MsPacManLift.md",
+    "sha256": "f5f86210951d3277d2f0d19a8662b5fafa92d8c548a4ceab142f9794189ffaf8"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/mspac.asm",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/mspac.asm",
+    "sha256": "a9135a643ecfc450da784319978ce806a052637a1eaee3c787be89dc50c5ddd7"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/src/mspac.asm",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/src/mspac.asm",
+    "sha256": "de255ac0b9589e1d0371dca448778b43d75aa92ce02aad6758b6c56beb7c1534"
+  },
+  {
+    "path": "docs/references/jawaidbazyar2/src/ram.inc",
+    "repository": "jawaidbazyar2/mspacman",
+    "commit": "e75f441a0a50534e358d977c54624f684e8f10d0",
+    "url": "https://raw.githubusercontent.com/jawaidbazyar2/mspacman/e75f441a0a50534e358d977c54624f684e8f10d0/src/ram.inc",
+    "sha256": "65499ba942f6f00932f797d84af5f211d8bdfd8e40cd1bc2e95afba68f050217"
+  },
+  {
+    "path": "docs/references/ScottLawrence/LICENSE",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/LICENSE",
+    "sha256": "91b55120ba501f15cc1448a99cdbec9a290a7ad42186cab2929a39dda88af224"
+  },
+  {
+    "path": "docs/references/ScottLawrence/README.md",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/README.md",
+    "sha256": "d95a28b689342dea3993b7b548dae99d77f73f098913a02d35eb485f78a75edb"
+  },
+  {
+    "path": "docs/references/ScottLawrence/disassemble/mspac.asm",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/disassemble/mspac.asm",
+    "sha256": "a9135a643ecfc450da784319978ce806a052637a1eaee3c787be89dc50c5ddd7"
+  },
+  {
+    "path": "docs/references/ScottLawrence/guide/pacman/Coding.txt",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/guide/pacman/Coding.txt",
+    "sha256": "9252da932780fc7236ae01f35efbd3f59be630494f927e71716a6898c81a7384"
+  },
+  {
+    "path": "docs/references/ScottLawrence/guide/pacman/GameDesign.txt",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/guide/pacman/GameDesign.txt",
+    "sha256": "eb898176b3730b49e5a3ec39064ad04547282e02462c61106d0ad9710fc0e963"
+  },
+  {
+    "path": "docs/references/ScottLawrence/guide/pacman/Hardware.txt",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/guide/pacman/Hardware.txt",
+    "sha256": "d636e8f708c871faad8d929477b212644c392da086294b0fb0b222801cd07331"
+  },
+  {
+    "path": "docs/references/ScottLawrence/guide/pacman/pacman.mmap.txt",
+    "repository": "BleuLlama/GameDocs",
+    "commit": "7f542ae50a2d0c7045c3ed826497b32941eafa0a",
+    "url": "https://raw.githubusercontent.com/BleuLlama/GameDocs/7f542ae50a2d0c7045c3ed826497b32941eafa0a/guide/pacman/pacman.mmap.txt",
+    "sha256": "4b47767127d2050bc14691decf23e6146a76aa9059dc85feb4c2b8fc4646fec3"
+  },
+  {
+    "path": "docs/references/mame/pacman.cpp",
+    "repository": "mamedev/mame",
+    "commit": "mame0256",
+    "url": "https://raw.githubusercontent.com/mamedev/mame/mame0256/src/mame/pacman/pacman.cpp",
+    "sha256": "fdbde041c450d0532b56736414e41d857745d11c05fc6fb30e1ec9b897fd28d3"
+  }
+]

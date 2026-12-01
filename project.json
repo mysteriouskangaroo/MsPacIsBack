@@ -1,0 +1,16 @@
+{
+  "name": "MsPacIsBack",
+  "driver": "mspacman",
+  "mame": "C:\\games\\mame\\wolfmame256\\mame.exe",
+  "rom_inputs": "roms/mspacman",
+  "assembler": "tools/sjasmplus-1.24.1/sjasmplus-1.24.1.win/sjasmplus.exe",
+  "ghidra": "ghidra_12.2_PUBLIC_20261016/ghidra_12.2_PUBLIC",
+  "language": "z80:LE:16:default",
+  "seven_zip": "C:/Program Files/7-Zip/7z.exe",
+  "merged_deployment": {
+    "tree": "mspac-is-back",
+    "template": "roms/mspacman.7z",
+    "rom_directory": "C:/games/mame/MAME 0.158 ROMs",
+    "template_folder": "roms/mspacman"
+  }
+}

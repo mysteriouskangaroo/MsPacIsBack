@@ -1,0 +1,62 @@
+{
+  "tree": "speedup-originals",
+  "source_sha256": "2dc350f75d42a90fff288650bcbb8f57133608a5f9dc4880c04268816996b745",
+  "structural_verification": {
+    "status": "passed",
+    "tree": "speedup-originals",
+    "created_utc": "2026-12-01T02:01:29.674972+00:00",
+    "source_sha256": "2dc350f75d42a90fff288650bcbb8f57133608a5f9dc4880c04268816996b745",
+    "checks": [
+      "pacman.6e: 4096 bytes; raw loader 0000-0FFF",
+      "pacman.6f: 4096 bytes; raw loader 1000-1FFF",
+      "pacman.6h: 4096 bytes; raw loader 2000-2FFF",
+      "pacman.6j: 4096 bytes; raw loader 3000-3FFF",
+      "u5: 2048 bytes; raw loader 8000-87FF",
+      "u6: 4096 bytes; raw loader 9000-9FFF",
+      "u7: 4096 bytes; raw loader B000-BFFF",
+      "pacman.6e: startup even/odd sums = 00/00",
+      "pacman.6f: startup even/odd sums = 00/00",
+      "pacman.6h: startup even/odd sums = 00/00",
+      "disabled bank: checksum-failure branch 301A retained (JR NZ,3031)",
+      "enabled bank: checksum-failure branch 301A retained (JR NZ,3031)",
+      "Forty daughterboard patches decoded from the pinned MAME driver"
+    ],
+    "packaged": true,
+    "driver": "mspacmnf",
+    "emulator_validated": false,
+    "limitations": "Initial byte reconstruction; structural checks do not validate gameplay or hardware.",
+    "archive": "C:\\code\\MsPacIsBack\\src\\speedup-originals\\build\\roms\\mspacmnf.zip",
+    "archive_sha256": "875b8e4ea0e94d720f6d71ba762a94834024beec7a8458af8523a53daec73023"
+  },
+  "mame_smoke": {
+    "passed": true,
+    "frames": 1100,
+    "checks": {
+      "ram_changed": true,
+      "coin": true,
+      "start": true,
+      "startup": true,
+      "video_changed": true
+    },
+    "samples": {
+      "game_video": 1127995845,
+      "attract_pc": 9105,
+      "attract_ram": 1132899605,
+      "game_pc": 9106,
+      "attract_video": 1199874901,
+      "main_mode": 3,
+      "game_ram": 810223589,
+      "credits_before": 0,
+      "credits_after": 1
+    },
+    "created_utc": "2026-12-01T02:01:31.097366+00:00",
+    "archive_sha256": "875b8e4ea0e94d720f6d71ba762a94834024beec7a8458af8523a53daec73023",
+    "source_sha256": "2dc350f75d42a90fff288650bcbb8f57133608a5f9dc4880c04268816996b745",
+    "mame": "C:\\games\\mame\\wolfmame256\\mame.exe",
+    "limits": "Scripted startup/attract/coin/start/video checks only; audio disabled; no full gameplay or hardware validation."
+  },
+  "behavior_changes": [
+    "Roaming ghost movement opportunities multiplied by 5/4 during active gameplay."
+  ],
+  "previous_stock_baseline": "../../build/pre-speedup-variation/BASELINE.json"
+}

@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "target": "mspacmnf: original speedup-chip daughterboard set",
+  "imported_utc": "2026-12-01T01:45:25.397869+00:00",
+  "status": "initial byte reconstruction; partial reference hints",
+  "chips": [
+    {
+      "name": "pacman.6e",
+      "loader_origin": 0,
+      "size": 4096,
+      "source": "chips/pacman_6e.asm"
+    },
+    {
+      "name": "pacman.6f",
+      "loader_origin": 4096,
+      "size": 4096,
+      "source": "chips/pacman_6f.asm"
+    },
+    {
+      "name": "pacman.6h",
+      "loader_origin": 8192,
+      "size": 4096,
+      "source": "chips/pacman_6h.asm"
+    },
+    {
+      "name": "pacman.6j",
+      "loader_origin": 12288,
+      "size": 4096,
+      "source": "chips/pacman_6j.asm"
+    },
+    {
+      "name": "u5",
+      "loader_origin": 32768,
+      "size": 2048,
+      "source": "chips/u5.asm"
+    },
+    {
+      "name": "u6",
+      "loader_origin": 36864,
+      "size": 4096,
+      "source": "chips/u6.asm"
+    },
+    {
+      "name": "u7",
+      "loader_origin": 45056,
+      "size": 4096,
+      "source": "chips/u7.asm"
+    }
+  ],
+  "driver": "mspacmnf",
+  "package_names": {
+    "pacman.6f": "pacfast.6f"
+  }
+}

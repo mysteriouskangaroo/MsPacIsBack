@@ -1,0 +1,53 @@
+-- Runs only against the source-built archive selected by project.py.
+local cpu = manager.machine.devices[":maincpu"]
+local mem = cpu.spaces["program"]
+local frames = 0
+local samples = {}
+local coin = manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
+local start = manager.machine.ioport.ports[":IN1"].fields["1 Player Start"]
+local function digest(first, count)
+    local value = 0
+    for i=first,first+count-1 do value = (value * 33 + mem:read_u8(i)) % 2147483647 end
+    return value
+end
+emu.register_frame_done(function()
+    frames = frames + 1
+    if frames == 720 then
+        samples.attract_pc = cpu.state["PC"].value
+        samples.attract_ram = digest(0x4c00, 0x400)
+        samples.attract_video = digest(0x4000, 0x400)
+        samples.credits_before = mem:read_u8(0x4e6e)
+        manager.machine.video:snapshot()
+    end
+    if frames == 760 then coin:set_value(1) end
+    if frames == 764 then coin:set_value(0) end
+    if frames == 800 then
+        samples.credits_after = mem:read_u8(0x4e6e)
+        start:set_value(1)
+    end
+    if frames == 804 then start:set_value(0) end
+    if frames == 1100 then
+        samples.game_pc = cpu.state["PC"].value
+        samples.game_ram = digest(0x4c00, 0x400)
+        samples.game_video = digest(0x4000, 0x400)
+        samples.main_mode = mem:read_u8(0x4e00)
+        manager.machine.video:snapshot()
+        local checks = {
+            startup = samples.attract_ram ~= 0 and samples.attract_video ~= 0,
+            coin = samples.credits_after > samples.credits_before,
+            start = samples.main_mode == 3,
+            ram_changed = samples.attract_ram ~= samples.game_ram,
+            video_changed = samples.attract_video ~= samples.game_video
+        }
+        local passed = true
+        for key,value in pairs(checks) do if not value then passed = false end end
+        local f = assert(io.open("smoke-result.json", "w"))
+        f:write('{"passed":' .. tostring(passed) .. ',"frames":' .. frames .. ',"checks":{')
+        local sep = ""
+        for key,value in pairs(checks) do f:write(sep .. '"' .. key .. '":' .. tostring(value)); sep="," end
+        f:write('},"samples":{'); sep=""
+        for key,value in pairs(samples) do f:write(sep .. '"' .. key .. '":' .. tostring(value)); sep="," end
+        f:write('}}\n'); f:close()
+        manager.machine:exit()
+    end
+end, "frame")

@@ -1,0 +1,17 @@
+# Supplied ROMs, installed tools, and generated artifacts remain local.
+/roms/
+/tools/downloads/
+/tools/sjasmplus-*/
+/dasm-*/
+/ghidra_*/
+/build/
+/src/**/build/
+/src/**/ghidra/*.rep/
+/src/**/ghidra/*.gpr
+/src/**/ghidra/*.lock*
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

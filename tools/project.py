@@ -1,0 +1,578 @@
+"""Source build and local validation for the stock Ms. Pac-Man daughterboard set.
+
+Only `bootstrap` reads supplied CPU ROMs. Builds read text assembly and, when
+packaging is enabled, the six user-supplied graphics/PROM assets.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import stat
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CHIPS = [('pacman.6e',0x0000,0x1000),('pacman.6f',0x1000,0x1000),
+         ('pacman.6h',0x2000,0x1000),('pacman.6j',0x3000,0x1000),
+         ('u5',0x8000,0x0800),('u6',0x9000,0x1000),('u7',0xb000,0x1000)]
+ASSETS = [('5e',4096),('5f',4096),('82s123.7f',32),('82s126.4a',256),
+          ('82s126.1m',256),('82s126.3m',256)]
+TREES = ('originals','speedup-originals','mspac-is-back')
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(value if isinstance(value,str) else json.dumps(value,indent=2)+'\n',encoding='utf-8')
+
+
+def config():
+    return json.loads((ROOT/'project.json').read_text(encoding='utf-8-sig'))
+
+
+def resolve(value):
+    path=Path(value)
+    return path if path.is_absolute() else ROOT/path
+
+
+def source_digest(asm):
+    digest=hashlib.sha256()
+    for path in sorted(asm.rglob('*.asm')):
+        digest.update(path.relative_to(asm).as_posix().encode()+b'\0'+path.read_bytes()+b'\0')
+    return digest.hexdigest()
+
+
+def bitswap(value, positions):
+    result=0
+    for bit in positions:
+        result=(result<<1)|((value>>bit)&1)
+    return result
+
+
+def patch_pairs():
+    # Keep the address pairs derived from the pinned MAME implementation, not
+    # from ROM inputs. This also makes the provenance independently reviewable.
+    text=(ROOT/'docs/references/mame/pacman.cpp').read_text(encoding='utf-8-sig')
+    section=text.split('void pacman_state::mspacman_install_patches',1)[1].split('void pacman_state::init_mspacman',1)[0]
+    pairs=[(int(a,16),int(b,16)) for a,b in re.findall(r'ROM\[0x([0-9a-f]+)\+i\]\s*=\s*ROM\[0x([0-9a-f]+)\+i\]',section,re.I)]
+    if len(pairs)!=40 or len({a for a,b in pairs})!=40:
+        raise ValueError('Expected forty distinct 8-byte daughterboard patch destinations')
+    return pairs
+
+
+def decode(chips):
+    disabled=bytearray(65536)
+    for name,origin,size in CHIPS[:4]:
+        disabled[origin:origin+size]=chips[name]
+        disabled[origin+0x8000:origin+0x8000+size]=chips[name]
+    enabled=bytearray(65536)
+    enabled[:0x3000]=disabled[:0x3000]
+    data_bits=(0,4,5,7,6,3,2,1)
+    for i in range(0x1000):
+        enabled[0x3000+i]=bitswap(chips['u7'][bitswap(i,(11,3,7,9,10,8,6,5,4,2,1,0))],data_bits)
+    for i in range(0x800):
+        enabled[0x8000+i]=bitswap(chips['u5'][bitswap(i,(8,7,5,9,10,6,3,4,2,1,0))],data_bits)
+        offset=bitswap(i,(3,7,9,10,8,6,5,4,2,1,0))
+        enabled[0x8800+i]=bitswap(chips['u6'][0x800+offset],data_bits)
+        enabled[0x9000+i]=bitswap(chips['u6'][offset],data_bits)
+        enabled[0x9800+i]=chips['pacman.6f'][0x800+i]
+    enabled[0xa000:0xb000]=chips['pacman.6h']
+    enabled[0xb000:0xc000]=chips['pacman.6j']
+    for destination,source in patch_pairs():
+        enabled[destination:destination+8]=enabled[source:source+8]
+    return disabled,enabled
+
+
+def reference_hints():
+    text=(ROOT/'docs/references/ScottLawrence/disassemble/mspac.asm').read_bytes().decode('latin1')
+    hints={}
+    for line in text.splitlines():
+        match=re.match(r'^([0-9A-Fa-f]{4})\s+([0-9A-Fa-f]{2,8})\s+(.+)$',line)
+        if not match or len(match[2])%2:
+            continue
+        address=int(match[1],16)
+        data=bytes.fromhex(match[2])
+        hints.setdefault(address,[]).append((data,match[3].strip()))
+    return hints
+
+
+def bootstrap(args):
+    asm=ROOT/'src/originals/asm'
+    if (asm/'manifest.json').exists():
+        raise ValueError('Canonical source already imported; bootstrap will not overwrite it')
+    inputs=resolve(config()['rom_inputs'])
+    hints=reference_hints()
+    inventory=[]
+    # Explicit one-time import. All later builds are independent of these files.
+    for name,origin,size in CHIPS:
+        raw=(inputs/name).read_bytes()
+        if len(raw)!=size:
+            raise ValueError(f'{name}: expected {size} bytes, found {len(raw)}')
+        source='chips/'+name.replace('.','_')+'.asm'
+        lines=[f'; Stock Ms. Pac-Man physical chip: {name}',
+               f'; Raw loader origin ${origin:04X}; {size} bytes. Z80; SjASMPlus.',
+               '; U5/U6/U7 are scrambled storage, not direct CPU addresses.',
+               '; Initial reconstruction: byte declarations with verified reference hints.',
+               '; Hints are present only where the flat reference bytes match this region.',
+               '; No claim is made that the complete game has been analyzed.',
+               f'    ORG ${origin:04X}',f'CHIP_{name.replace(".","_").upper()}_START:']
+        offset=0
+        while offset<size:
+            address=origin+offset
+            hint=None
+            if name.startswith('pacman.'):
+                for data,comment in hints.get(address,[]):
+                    if raw[offset:offset+len(data)]==data:
+                        hint=(data,comment)
+                        break
+            length=len(hint[0]) if hint else min(16,size-offset)
+            # Stop an unknown row at the next potentially documented instruction.
+            if hint is None and name.startswith('pacman.'):
+                for i in range(1,length):
+                    if address+i in hints:
+                        length=i
+                        break
+            fragment=raw[offset:offset+length]
+            comment=f'${address:04X}'
+            if hint:
+                comment+=' | reference: '+hint[1]
+            if name=='pacman.6e' and offset==0:
+                lines.append('RESET:')
+            lines.append('    DB '+','.join(f'${b:02X}' for b in fragment)+' ; '+comment)
+            offset+=length
+        lines += [f'    ASSERT $ == ${origin+size:04X}']
+        write(asm/source,'\n'.join(lines)+'\n')
+        inventory.append({'name':name,'loader_origin':origin,'size':size,'source':source})
+    write(asm/'manifest.json',{'format':1,'target':'stock mspacman daughterboard',
+          'imported_utc':now(),'status':'initial byte reconstruction; partial reference hints',
+          'chips':inventory})
+    write(ROOT/'build/input-inventory.json',{'created_utc':now(),
+          'files':[{'name':name,'size':(inputs/name).stat().st_size} for name,_,_ in CHIPS]+
+                  [{'name':name,'size':(inputs/name).stat().st_size} for name,size in ASSETS]})
+    print('Imported seven stock CPU chips into canonical assembly. Original inputs remain untouched.')
+
+
+def check_layout(manifest):
+    expected={name:(origin,size) for name,origin,size in CHIPS}
+    found={}
+    for chip in manifest['chips']:
+        if chip['name'] in found:
+            raise ValueError('Duplicate chip: '+chip['name'])
+        found[chip['name']]=(chip['loader_origin'],chip['size'])
+        path=Path(chip['source'])
+        if path.is_absolute() or '..' in path.parts:
+            raise ValueError('Source path leaves assembly directory')
+    if found!=expected:
+        raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
+    regions=sorted((origin,origin+size,name) for name,(origin,size) in found.items())
+    for a,b in zip(regions,regions[1:]):
+        if a[1]>b[0]:
+            raise ValueError('Overlapping physical loader regions')
+
+
+def check_source_layout(path, origin):
+    text=path.read_text(encoding='utf-8')
+    origins=[]
+    for line in text.splitlines():
+        code=line.split(';',1)[0].strip()
+        match=re.match(r'ORG\s+\$([0-9a-f]+)$',code,re.I)
+        if match:
+            origins.append(int(match[1],16))
+        elif re.match(r'(ORG|DISP|ENT|PHASE|DEPHASE|DEVICE|INCBIN|OUTPUT|SAVEBIN|INCLUDE)\b',code,re.I):
+            raise ValueError(f'{path.name}: unreviewed layout or binary-input directive: {code}')
+    if origins!=[origin]:
+        raise ValueError(f'{path.name}: expected exactly one ORG at {origin:04X}')
+
+
+def structural(chips,disabled,enabled):
+    checks=[]
+    for name,origin,size in CHIPS:
+        if len(chips[name])!=size:
+            raise ValueError(f'{name}: expected {size}, got {len(chips[name])}')
+        checks.append(f'{name}: {size} bytes; raw loader {origin:04X}-{origin+size-1:04X}')
+    if disabled[:8]!=bytes.fromhex('f33e3fed47c30b23'):
+        raise ValueError('Unreviewed Z80 reset entry; expected stock DI/LD A,3F/LD I,A/JP 230B sequence')
+    # The stock test at 3000 accumulates even/odd byte lanes. It is NOT a
+    # whole-ROM FF checksum. Trap 0038 disables decoding before base-ROM reads.
+    for name,_,_ in CHIPS[:3]:
+        sums=[sum(chips[name][lane::2])&255 for lane in (0,1)]
+        if sums!=[0,0]:
+            raise ValueError(f'{name}: startup even/odd sums failed: {sums}; preserve the stock check')
+        checks.append(f'{name}: startup even/odd sums = 00/00')
+    for label,bank in [('disabled',disabled),('enabled',enabled)]:
+        if bank[0x301a:0x301c]!=bytes.fromhex('2015'):
+            raise ValueError(f'{label}: stock checksum-failure branch 301A was changed or bypassed')
+        checks.append(f'{label} bank: checksum-failure branch 301A retained (JR NZ,3031)')
+    checks.append('Forty daughterboard patches decoded from the pinned MAME driver')
+    return checks
+
+
+def seven_zip(arguments, output, log_name):
+    executable=resolve(config()['seven_zip'])
+    if not executable.is_file():
+        raise ValueError('7-Zip executable is missing: '+str(executable))
+    process=subprocess.run([str(executable),*arguments],capture_output=True,text=True)
+    write(output/log_name,process.stdout+process.stderr)
+    if process.returncode:
+        raise ValueError('7-Zip failed; see '+str(output/log_name))
+    return process.stdout
+
+
+def archive_entries(archive, output, log_name):
+    listing=seven_zip(['l','-slt','-ba',str(archive)],output,log_name)
+    entries={}
+    for block in listing.replace('\r\n','\n').split('\n\n'):
+        fields=dict(line.split(' = ',1) for line in block.splitlines() if ' = ' in line)
+        if 'Path' not in fields or not fields.get('CRC'):
+            continue
+        name=fields['Path'].replace('\\','/')
+        if name in entries:
+            raise ValueError('Duplicate archive entry: '+name)
+        entries[name]={'size':int(fields['Size']),'crc':fields['CRC']}
+    if not entries:
+        raise ValueError('Merged template contains no file entries')
+    return entries
+
+
+def make_merged_archive(chips, settings, output):
+    """Rebuild the authorized merged set; replace only the source-built clone chip."""
+    source=resolve(settings['template']).resolve()
+    source_folder=resolve(settings['template_folder']).resolve()
+    archive=output/'merged-roms/mspacman.7z'
+    archive.parent.mkdir(parents=True,exist_ok=True)
+    if archive.resolve()==source:
+        raise ValueError('Merged output must not overwrite the supplied template')
+    before=archive_entries(source,output,'merged-template-list.log')
+    entry='mspacmnf/pacfast.6f'
+    if entry not in before:
+        raise ValueError('Local merged template is missing '+entry)
+    temporary=archive.with_name('mspacman.packaging.7z')
+    try:
+        with tempfile.TemporaryDirectory(prefix='merged-',dir=output) as directory:
+            staging=Path(directory)/'input'
+            staging.mkdir()
+            for name,metadata in before.items():
+                original=(source_folder/name).resolve()
+                if not original.is_relative_to(source_folder):
+                    raise ValueError('Template entry escapes the supplied ROM directory')
+                staged=staging/name
+                staged.parent.mkdir(parents=True,exist_ok=True)
+                if name==entry:
+                    staged.write_bytes(chips['pacman.6f'])
+                else:
+                    if not original.is_file() or original.stat().st_size!=metadata['size']:
+                        raise ValueError('Supplied folder does not match template entry '+name)
+                    shutil.copyfile(original,staged)
+            executable=resolve(config()['seven_zip'])
+            process=subprocess.run([str(executable),'a','-t7z','-m0=LZMA','-mx=9',
+                                    '-mtm=off','-mtc=off','-mta=off',str(temporary),'*'],
+                                   cwd=staging,capture_output=True,text=True)
+            write(output/'merged-create.log',process.stdout+process.stderr)
+            if process.returncode:
+                raise ValueError('Could not update merged clone entry; see merged-create.log')
+            seven_zip(['t',str(temporary)],output,'merged-integrity.log')
+            after=archive_entries(temporary,output,'merged-result-list.log')
+            if set(after)!=set(before):
+                raise ValueError('Merged package entry set changed unexpectedly')
+            preserved=[name for name in before if name!=entry]
+            if any(before[name]!=after[name] for name in preserved):
+                raise ValueError('An unrelated merged-set entry was changed')
+            verified=Path(directory)/'verified'
+            seven_zip(['x','-y','-o'+str(verified),str(temporary),entry],output,'merged-clone-check.log')
+            if (verified/entry).read_bytes()!=chips['pacman.6f']:
+                raise ValueError('Merged fast-chip entry differs from the source-built chip')
+            report={'template':str(source),'entry_count':len(before),
+                    'replaced_entries':[entry],'preserved_entries':len(preserved),
+                    'integrity_test':'passed','replacement_matches_assembled_chip':True}
+            write(output/'merged-package.json',report)
+        temporary.replace(archive)
+        return archive,report
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def deploy_merged_archive(archive, settings, output):
+    target=resolve(settings['rom_directory']).resolve()
+    if not target.is_dir():
+        raise ValueError('MAME ROM destination does not exist: '+str(target))
+    destination=target/'mspacman.7z'
+    if archive.name!='mspacman.7z' or destination.resolve().parent!=target:
+        raise ValueError('Deployment must target mspacman.7z in the configured folder')
+    if (target/'mspacman.zip').exists():
+        raise ValueError('mspacman.zip would shadow the new 7z; no installed files changed')
+    backup_directory=ROOT/'build/deployment-backup'
+    backup_directory.mkdir(parents=True,exist_ok=True)
+    state=backup_directory/'mspacman.first-deployment.json'
+    if not state.exists():
+        record={'recorded_utc':now(),'target':str(destination),'existed':destination.exists()}
+        if destination.exists():
+            backup=backup_directory/'mspacman.pre-build.7z'
+            with destination.open('rb') as src, backup.open('xb') as dst:
+                shutil.copyfileobj(src,dst)
+            record['backup']=str(backup)
+        write(state,record)
+    else:
+        record=json.loads(state.read_text())
+        if Path(record['target']).resolve()!=destination.resolve():
+            raise ValueError('Destination differs from the original backup record')
+        if record.get('existed') and not Path(record['backup']).is_file():
+            raise ValueError('First pre-build archive backup is missing; deployment refused')
+    digest=hashlib.sha256(archive.read_bytes()).hexdigest()
+    temporary=target/'mspacman.7z.deploying'
+    try:
+        shutil.copyfile(archive,temporary)
+        if hashlib.sha256(temporary.read_bytes()).hexdigest()!=digest:
+            raise ValueError('Deployment copy does not match the tested merged archive')
+        old_mode=destination.stat().st_mode if destination.exists() else None
+        try:
+            if old_mode is not None:
+                # The authorized installation archive may be read-only. The
+                # immutable project template is separate and never chmodded.
+                destination.chmod(old_mode | stat.S_IWRITE)
+            os.replace(temporary,destination)
+        except Exception:
+            if old_mode is not None and destination.exists():
+                destination.chmod(old_mode)
+            raise
+    finally:
+        temporary.unlink(missing_ok=True)
+    return {'status':'passed','deployed_utc':now(),'archive':str(destination),
+            'archive_sha256':digest,'first_deployment_record':str(state),
+            'backup':record.get('backup')}
+
+
+
+def build(args):
+    tree=ROOT/'src'/args.tree
+    asm=tree/'asm'
+    output=tree/'build'
+    output.mkdir(parents=True,exist_ok=True)
+    # A failed build cannot leave a previous package looking current.
+    archive=None
+    merged_archive=output/'merged-roms/mspacman.7z'
+    merged_archive.unlink(missing_ok=True)
+    report=output/'verification.json'
+    # Remove packages left by an earlier target choice as well.
+    for previous in (output/'roms').glob('*.zip'):
+        previous.unlink()
+    write(report,{'status':'running' ,'created_utc':now(),'tree':args.tree})
+    try:
+        manifest=json.loads((asm/'manifest.json').read_text(encoding='utf-8-sig'))
+        driver=manifest.get('driver','mspacman')
+        if driver not in ('mspacman','mspacmnf'):
+            raise ValueError('Unreviewed MAME target: '+driver)
+        archive=output/('roms/'+driver+'.zip')
+        check_layout(manifest)
+        assembler=resolve(args.assembler or config()['assembler'])
+        if not assembler.is_file():
+            raise ValueError('Assembler missing; run tools/Get-Sjasmplus.ps1 or pass --assembler')
+        chips={}
+        for chip in manifest['chips']:
+            name=chip['name']
+            check_source_layout(asm/chip['source'],chip['loader_origin'])
+            binary=output/'chips'/name
+            binary.parent.mkdir(parents=True,exist_ok=True)
+            # A new raw file and listing are generated from each independent chip.
+            binary.unlink(missing_ok=True)
+            compensation=manifest.get('checksum_compensation',{}).get(name)
+            definitions={}
+            if compensation:
+                if compensation['offset']!=chip['size']-2 or len(compensation['defines'])!=2:
+                    raise ValueError('Only reviewed final even/odd checksum slots are supported')
+                definitions={key:0 for key in compensation['defines']}
+            def assemble(pass_number):
+                command=[str(assembler),'--nologo','--syntax=abf',f'--raw={binary}',
+                         f'--lst={output/(name+".lst")}',f'--sym={output/(name+".sym")}']
+                command += [f'-D{key}={value}' for key,value in definitions.items()]
+                command.append(chip['source'])
+                result=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+                write(output/(name+f'.pass{pass_number}.assembly.log'),result.stdout+result.stderr)
+                if result.returncode:
+                    raise ValueError(f'Assembler failed for {name}: {result.stdout}{result.stderr}')
+                return binary.read_bytes()
+            data=assemble(1)
+            if compensation:
+                for lane,key in enumerate(compensation['defines']):
+                    definitions[key]=(-sum(data[lane:-2:2]))&255
+                data=assemble(2)
+                if list(data[-2:])!=list(definitions.values()):
+                    raise ValueError('Final listing/image compensation mismatch')
+                write(output/(name+'.checksum.json'),{'passes':2,'definitions':definitions,
+                      'even_sum':sum(data[0::2])&255,'odd_sum':sum(data[1::2])&255})
+            chips[name]=data
+        disabled,enabled=decode(chips)
+        checks=structural(chips,disabled,enabled)
+        if driver=='mspacmnf':
+            if disabled[0x180b]!=1 or enabled[0x180b]!=1:
+                raise ValueError('Original fast-chip Pac-Man movement gate was not retained')
+            checks.append('Original speedup gate at 180B retained in both CPU banks')
+        write(output/'layout.json',{'physical_chips':manifest['chips'],
+              'cpu_views':{'ROM_LOW':[0,0x3fff],'ROM_HIGH':[0x8000,0xbfff]},
+              'patches':[{'destination':a,'source':b,'length':8} for a,b in patch_pairs()]})
+        (output/'cpu-disabled.bin').write_bytes(disabled)
+        (output/'cpu-enabled.bin').write_bytes(enabled)
+        digest=source_digest(asm)
+        result={'status':'passed','tree':args.tree,'created_utc':now(),
+                'source_sha256':digest,'checks':checks,'packaged':False,'driver':driver,
+                'emulator_validated':False,
+                'limitations':'Initial byte reconstruction; structural checks do not validate gameplay or hardware.'}
+        if not args.skip_packaging:
+            inputs=resolve(config()['rom_inputs'])
+            assets={}
+            for name,size in ASSETS:
+                data=(inputs/name).read_bytes()
+                if len(data)!=size:
+                    raise ValueError(f'{name}: expected {size} bytes; found {len(data)}')
+                assets[name]=data
+            archive.parent.mkdir(parents=True,exist_ok=True)
+            temporary=archive.with_suffix('.packaging')
+            try:
+                with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED) as package:
+                    for name,data in {**chips,**assets}.items():
+                        package.writestr(manifest.get('package_names',{}).get(name,name),data)
+                with zipfile.ZipFile(temporary) as package:
+                    if package.testzip() is not None or len(package.namelist())!=13:
+                        raise ValueError('Incomplete or corrupt package')
+                temporary.replace(archive)
+            finally:
+                temporary.unlink(missing_ok=True)
+            result.update(packaged=True,archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+            merged_settings=config().get('merged_deployment',{})
+            if merged_settings.get('tree')==args.tree:
+                archive,merge_report=make_merged_archive(chips,merged_settings,output)
+                result.update(archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
+                              package_layout='merged mspacman.7z',merged_package=merge_report)
+        write(report,result)
+        write(output/'verification.txt','\n'.join(['PASS: source assembly and structural verification',*checks,
+              'Source digest: '+digest,'Packaging: '+str(result['packaged']),
+              'MAME/gameplay/hardware: not established by this report'])+'\n')
+        if not args.skip_packaging and config().get('merged_deployment',{}).get('tree')==args.tree:
+            smoke(args)
+            result['startup_smoke_validated']=True
+            result['deployment']=deploy_merged_archive(archive,config()['merged_deployment'],output)
+            write(report,result)
+            write(output/'deployment.json',result['deployment'])
+            with (output/'verification.txt').open('a',encoding='utf-8') as report_text:
+                report_text.write('Merged package: '+str(archive)+'\n')
+                report_text.write('Preserved entries: '+str(result['merged_package']['preserved_entries'])+'\n')
+                report_text.write('Replaced: mspacmnf/pacfast.6f\n')
+                report_text.write('Startup/coin/start smoke: passed (not full gameplay validation)\n')
+                report_text.write('Deployed: '+result['deployment']['archive']+'\n')
+            print('DEPLOYED '+result['deployment']['archive'])
+        print(f'PASS {args.tree}: seven source-built CPU chips; structural checks passed; packaged={result["packaged"]}')
+    except Exception as error:
+        if archive is not None:
+            archive.unlink(missing_ok=True)
+        write(report,{'status':'failed','created_utc':now(),'error':str(error)})
+        merged_archive.unlink(missing_ok=True)
+        write(output/'verification.txt','FAIL: '+str(error)+'\n')
+        write(output/'deployment.json',{'status':'not-deployed','error':str(error)})
+        raise
+
+
+def smoke(args):
+    output=ROOT/'src'/args.tree/'build'
+    result_path=output/'mame-smoke.json'
+    result_path.unlink(missing_ok=True)
+    verification=json.loads((output/'verification.json').read_text())
+    driver=verification.get('driver','mspacman')
+    archive=Path(verification.get('archive',str(output/('roms/'+driver+'.zip'))))
+    if verification['status']!='passed' or not verification['packaged']:
+        raise ValueError('Build and package this tree before running MAME')
+    if source_digest(ROOT/'src'/args.tree/'asm')!=verification['source_sha256']:
+        raise ValueError('Source changed since build; rebuild before running MAME')
+    archive_hash=hashlib.sha256(archive.read_bytes()).hexdigest()
+    if archive_hash!=verification['archive_sha256']:
+        raise ValueError('Packaged archive changed after structural verification')
+    runtime=output/'mame-smoke'
+    runtime.mkdir(parents=True,exist_ok=True)
+    evidence=runtime/'smoke-result.json'
+    evidence.unlink(missing_ok=True)
+    base=[str(resolve(config()['mame'])),driver,'-noreadconfig',
+          '-rompath',str(archive.parent)]
+    # MAME's normal -verifyroms would reject intentionally changed images by
+    # catalog hash. Do not use it as the validation of a source modification.
+    command=base+['-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo',
+          '-seconds_to_run','25','-autoboot_delay','0','-autoboot_script',str(ROOT/'tests/mame-smoke.lua'),
+          '-cfg_directory',str(runtime/'cfg'),'-nvram_directory',str(runtime/'nvram'),
+          '-snapshot_directory',str(runtime/'snap'),'-state_directory',str(runtime/'sta')]
+    try:
+        process=subprocess.run(command,cwd=runtime,text=True,capture_output=True,timeout=90)
+        write(runtime/'mame.log',process.stdout+process.stderr)
+        if process.returncode:
+            raise ValueError(f'MAME returned {process.returncode}: {process.stdout}{process.stderr}')
+        if not evidence.exists():
+            raise ValueError('MAME produced no scripted evidence; inspect mame-smoke/mame.log')
+        result=json.loads(evidence.read_text())
+        result.update(created_utc=now(),archive_sha256=archive_hash,source_sha256=verification['source_sha256'],
+                      mame=config()['mame'],limits='Scripted startup/attract/coin/start/video checks only; audio disabled; no full gameplay or hardware validation.')
+        if hashlib.sha256(archive.read_bytes()).hexdigest()!=archive_hash:
+            raise ValueError('Archive changed while MAME was testing it')
+        write(result_path,result)
+        if not result['passed']:
+            raise ValueError('Scripted smoke checks failed: '+str(result['checks']))
+        print(f'PASS {args.tree}: exact packaged archive completed MAME startup/attract/coin/start checks')
+    except Exception as error:
+        if not result_path.exists():
+            write(result_path,{'passed':False,'created_utc':now(),'error':str(error),'archive_sha256':archive_hash})
+        raise
+
+
+def fork(args):
+    source=ROOT/'src/originals'
+    target=ROOT/'src/mspac-is-back'
+    if (target/'asm/manifest.json').exists():
+        raise ValueError('Variation already exists; refusing to overwrite it')
+    verification=json.loads((source/'build/verification.json').read_text())
+    smoke_result=json.loads((source/'build/mame-smoke.json').read_text())
+    digest=source_digest(source/'asm')
+    if verification['status']!='passed' or not smoke_result['passed'] or digest!=smoke_result['source_sha256']:
+        raise ValueError('Canonical source must pass assembly and packaged MAME smoke before forking')
+    for path in (source/'asm').rglob('*'):
+        if path.is_file() and path.suffix in ('.asm','.json'):
+            destination=target/'asm'/path.relative_to(source/'asm')
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(path,destination)
+    for name in ('HARDWARE_MAP.md','GAME_RULE_TRACES.md'):
+        shutil.copy2(source/name,target/name)
+    write(target/'BASELINE.json',{'tree':'originals','source_sha256':digest,'created_utc':now(),
+          'structural_verification':verification,'mame_smoke':smoke_result,
+          'behavior_changes':[]})
+    print('Created mspac-is-back from the source-built, MAME-smoke-checked canonical baseline.')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    sub=parser.add_subparsers(dest='command',required=True)
+    sub.add_parser('bootstrap').set_defaults(function=bootstrap)
+    build_parser=sub.add_parser('build')
+    build_parser.add_argument('--tree',choices=TREES,default='originals')
+    build_parser.add_argument('--skip-packaging',action='store_true')
+    build_parser.add_argument('--assembler')
+    build_parser.set_defaults(function=build)
+    smoke_parser=sub.add_parser('smoke')
+    smoke_parser.add_argument('--tree',choices=TREES,default='originals')
+    smoke_parser.set_defaults(function=smoke)
+    sub.add_parser('fork').set_defaults(function=fork)
+    args=parser.parse_args()
+    try:
+        args.function(args)
+    except Exception as error:
+        print('FAIL: '+str(error),file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
