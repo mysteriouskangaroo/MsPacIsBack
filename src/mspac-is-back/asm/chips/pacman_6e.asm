@@ -630,7 +630,7 @@ CLEAR_BONUS_ANCHOR:
     LD A,($4FC8)
     OR A
     JR Z,CLEAR_BONUS_DIGIT
-    LD DE,$B900                 ; exceptional10000 uses five compact native-white tiles.
+    LD DE,$BCF9                 ; exceptional10000 uses five compact native-white tiles.
     LD BC,$0500
     POP AF
     XOR A                      ; static endpoint row already includes pts!.

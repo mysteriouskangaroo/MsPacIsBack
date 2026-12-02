@@ -21,6 +21,7 @@ local effects={}
 local max_irq_where,max_active_irq='',0
 local irq_state=0
 local readout,visible_frames,latch_at={},0,0
+local dot_starts,death_starts,life_jingles,before_lives=0,0,0,0
 local function rw(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
 local function bcd(a)local n,m=0,1;for i=0,2 do local d=mem:read_u8(a+i);n=n+m*((d&15)+10*(d>>4));m=m*100 end;return n end
@@ -74,7 +75,7 @@ emu.register_frame_done(function()
    local expected=state%4==2 and 0x0102 or 0x0100
    check(cpu.state.BC.value==expected,'white/black entry queued wrong display task')
    if mem:read_u8(0x4fc7)~=0 then
-    bonus_irq=true;before_score=score();clear_ticks=rw(0x4fc3+2*mem:read_u8(0x4e09));flash_at=frame;awarded=true
+    bonus_irq=true;before_score=score();before_lives=mem:read_u8(0x4e14);clear_ticks=rw(0x4fc3+2*mem:read_u8(0x4e09));flash_at=frame;awarded=true
     check(mem:read_u8(0x4e04)==14,'award outside first flash')
     check(frame-latch_at<=20,'long frozen pause before blinking')
    end
@@ -88,13 +89,18 @@ emu.register_frame_done(function()
    if awarded and (data==1 or data==2 or data==16) then effects[data]=true end
   end)
   taps[#taps+1]=mem:install_read_tap(0x2e48,0x2e48,'bonus_original_effect_parameters',function()
+   if awarded and cpu.state.IX.value==0x4e9c and mem:read_u8(0x4e9e)==1 then life_jingles=life_jingles+1;audio_loads=audio_loads+1 end
    if not awarded or mem:read_u8(0x4fcd)==0 or cpu.state.IX.value~=0x4ebc then return end
    local bit=mem:read_u8(0x4ebe)
-   if bit~=1 and bit~=2 and bit~=16 then return end
+   check(bit==2 or bit==16,'unexpected clearing effect')
    check(cpu.state.HL.value==0xbb80,'cue selected Ms. Pac-Man effect table')
-   local offset=bit==1 and 0 or bit==2 and 8 or 32
-   for i=0,7 do check(mem:read_u8(0x4ebf+i)==mem:read_u8(0xbb80+offset+i),'original Pac-Man effect parameter')end
+   local params=bit==2 and {0x42,0x04,0x03,0x06,0x00,0x03,0x0c,0x00} or {0x41,0x20,0xff,0x86,0xfe,0x1c,0x0f,0xff}
+   for i,v in ipairs(params)do check(mem:read_u8(0x4ebe+i)==v,'original Pac-Man effect/repeat parameter')end
+   if bit==2 then dot_starts=dot_starts+1 else death_starts=death_starts+1 end
    audio_loads=audio_loads+1
+  end)
+  taps[#taps+1]=mem:install_read_tap(0x2ead,0x2ead,'bonus_dot_repeat',function()
+   if awarded and mem:read_u8(0x4fcd)~=0 and cpu.state.IX.value==0x4ebc and mem:read_u8(0x4ebe)==2 then dot_starts=dot_starts+1 end
   end)
   taps[#taps+1]=mem:install_write_tap(0x505f,0x505f,'bonus_voice3_volume',function(_,data)if awarded and data~=0 then volume_writes=volume_writes+1 end end)
   taps[#taps+1]=mem:install_write_tap(0x5000,0x5000,'bonus_irq_time',function(_,data)
@@ -153,20 +159,31 @@ emu.register_frame_done(function()
    if level>0 then check(rw(0x4fc3)<=1,'completed player timer not reset')end
    if level==18 then finish();return end
    word(0x4fc3,({0,1800,2700,5396,5400,6000})[level%6+1]);complete=frame
+   -- A real first-board clear includes pellet points. Force its clearing
+   -- award across10000 so the extra-life sound collision cannot be missed.
+   if level==0 then mem:write_u8(0x4e80,0);mem:write_u8(0x4e81,0x75);mem:write_u8(0x4e82,0)end
    awarded=false;cue_writes=0;effects={};visible_frames=0;readout={}
+   dot_starts=0;death_starts=0;life_jingles=0
   elseif state==3 and frame-complete>=5 then
    mem:write_u8(0x4e0e,hybrid.totals[hybrid.layout(level)])
   elseif awarded and frame==flash_at+3 then
-   local expected=math.max(0,math.floor(1000*(5400-clear_ticks)/5400+0.5))*10
+   local expected=math.max(0,math.floor(500*(5400-clear_ticks)/5400+0.5))*10
    check(score()==(before_score+expected)%1000000,'main-loop score award')
+   if level==0 then check(mem:read_u8(0x4e14)==before_lives+1,'bonus-earned life was lost')end
    check(cue_writes==1 and mem:read_u8(0x4fc7)==0,'single cue/award ownership')
    if level==0 or level==9 then screen:snapshot('board-'..(level+1)..'-clearing.png')end
   elseif awarded and frame==flash_at+200 then
-   local positive=math.max(0,math.floor(1000*(5400-clear_ticks)/5400+0.5))*10>0
-   check(positive and effects[1] and effects[2] or not positive and effects[16],'expected dot pair or death cue did not run')
+   local positive=math.max(0,math.floor(500*(5400-clear_ticks)/5400+0.5))*10>0
+   local earned=mem:read_u8(0x4e14)>before_lives
+   if earned then
+    check(life_jingles==1 and dot_starts==0 and death_starts==0,'extra-life jingle must take priority over clearing sounds')
+   else
+    check(positive and dot_starts==3 and death_starts==0 or not positive and dot_starts==0 and death_starts==1,'expected THREE dot sweeps or original death cue did not run')
+    check(life_jingles==0,'unexpected extra-life jingle')
+   end
    check(mem:read_u8(0x4fcd)==0,'sound ownership did not expire before next board')
    check(cue_writes==1,'cue retriggered during flashes')
-   records[#records+1]=string.format('{"board":%d,"ticks":%d,"award":%d,"score":%d,"cue_writes":%d}',level+1,clear_ticks,score()-before_score,score(),cue_writes)
+   records[#records+1]=string.format('{"board":%d,"ticks":%d,"award":%d,"score":%d,"cue_writes":%d,"dot_sweeps":%d,"death_cues":%d,"extra_life_jingles":%d}',level+1,clear_ticks,score()-before_score,score(),cue_writes,dot_starts,death_starts,life_jingles)
    count=count+1
   end
   if complete>0 and level==count and state~=3 then complete=0 end

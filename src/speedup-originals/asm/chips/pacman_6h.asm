@@ -1578,6 +1578,8 @@ CHIP_PACMAN_6H_START:
     DB $00,$ED,$B0,$E1,$DD,$7E,$06,$E6,$7F,$DD,$77,$0C,$DD,$7E,$04,$DD ; $2E44
     DB $77,$0E,$DD,$7E,$09,$47,$0F,$0F,$0F,$0F,$E6,$0F,$DD,$77,$0B,$E6 ; $2E54
     DB $08,$20,$07,$DD,$70,$0F,$DD,$36,$0D,$00,$DD,$35,$0C,$20,$5A,$DD ; $2E64
+; Native effect repeat count is IX+8, descriptor byte5:2E79 decrements it.
+; Nonzero repeats restart duration/frequency at2E89/2EAD; zero retires the request.
     DB $7E,$08,$A7,$28,$10,$DD,$35,$08,$20,$0B,$7B,$2F,$DD,$A6,$00,$DD ; $2E74
     DB $77,$00,$C3,$EE,$2D,$DD,$7E,$06,$E6,$7F,$DD,$77,$0C,$DD,$CB,$06 ; $2E84
     DB $7E,$28,$16,$DD,$7E,$05,$ED,$44,$DD,$77,$05,$DD,$CB,$0D,$46,$DD ; $2E94

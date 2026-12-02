@@ -49,23 +49,24 @@ Based on the original `mspacmnf` speedup-chip version.
 - Overall level, difficulty, fruit selection, palette/intermission progression
   and early-level tunnel slowdown policy are not reset by returning to layout 1.
 - Attract, intermissions, frame timers, fruit and animations retain their cadence.
-- Natural clears earn a speed bonus:10,000 points at zero elapsed time,
+- Natural clears earn a speed bonus:5,000 points at zero elapsed time,
   decreasing linearly to zero at90 seconds, rounded to the nearest10 points.
   The timer uses the native60-tick game second, starts after READY and stops
   on the final pellet. Energizer play counts; ghost-eating pauses, death
   animations and READY delays do not. Each player's time survives deaths and
   player changes, resetting only when that player clears a board.
 - The flashing maze's house shows two upright rows with actual values, such
-  as `45 sec` and `5000 pts!`, separated by an empty row. Eight half-flashes
+  as `45 sec` and `2500 pts!`, separated by an empty row. Eight half-flashes
   hold the results about four game seconds from the first blink, with white
   text visible through both flashing colors. The pre-blink pause is about0.2
-  game seconds. Positive awards play two ORIGINAL
+  game seconds. Positive awards play three repetitions of the ORIGINAL
   Pac-Man dot-eating sounds; zero plays the ORIGINAL Pac-Man death sound.
+  When the bonus earns an extra life, its original jingle takes priority over
+  the clearing cue.
   Ordinary Ms. Pac-Man sounds remain. Rack-test skips earn no award or cue.
 - Existing scoring and collision handlers remain in use. Extra ghost movement
   checks contact before and after its additional step.
-- Energizer blue time follows the table independently of native difficulty:
-  6 seconds on board1;5 on2-3;4 on4-5;3 on6-9;2 on10-18;none from19.
+- Energizer blue time follows the table - native difficulty is obsolete.
   No-blue energizers retain the native reverse-only timer value1, not zero.
 - From board10, every timed reversal selects a new5-12-second interval.
   Initial reversal deadlines and energizer pauses remain native; eye warnings
@@ -75,6 +76,7 @@ Based on the original `mspacmnf` speedup-chip version.
   board1 remains visibly filled. Blinky's extra low-dot boost is not the meter input.
   Energizer fill is floor(duration*16/6) pixels, with6 seconds equal100%;
   it reads the full board duration, not its remaining countdown.
+- The game ends after stage 54 is completed and awards a 100,000 point bonus. 
 
 ## Board Parameter Configuration
 
@@ -99,9 +101,8 @@ Board   Energizer Time  Ghost Speed                 Randomized            Fruit
 16	    2	              50%                         Yes                   Banana-question
 17	    2               50%                         Yes                   Galaxian-question
 18	    2               50%                         Yes                   Apple-question
-19-37   0 (none)        50%                         Yes                   Continues rotation between 4 ? awards
-38-56   0 (none)        70%                         Yes                   Continues rotation between 4 ? awards
-57-75   0 (none)        80%                         Yes                   Continues rotation between 4 ? awards
+19-36   0 (none)        70%                         Yes                   Continues rotation between 4 ? awards
+37-54   0 (none)        80%                         Yes                   Continues rotation between 4 ? awards
 
 
 Build: `./build.ps1`. Play: `./tools/Start-Mame.ps1` (selects `mspacmnf`).

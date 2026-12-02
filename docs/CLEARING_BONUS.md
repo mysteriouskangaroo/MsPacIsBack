@@ -1,8 +1,8 @@
 # Timed clearing bonus
 
-Natural clears earn10000 points at zero elapsed time, decreasing linearly to
+Natural clears earn5000 points at zero elapsed time, decreasing linearly to
 zero at90 game seconds, rounded to the nearest10.30/45/60 seconds award
-6670/5000/3330. The native convention is60 video ticks per game second.
+3330/2500/1670. The native convention is60 video ticks per game second.
 The display shows whole seconds; score rounding uses the entire frame count.
 Saturation at65535 frames prevents wraparound and displays1092 sec.
 
@@ -13,16 +13,16 @@ resets it. Rack-test advances receive no award or cue.
 
 ## Presentation and audio
 
-Two upright rows show actual values, for example `45 sec` and `5000 pts!`,
+Two upright rows show actual values, for example `45 sec` and `2500 pts!`,
 with an empty row between. Compact lowercase white3x5 units fit the six-cell
-house interior. Normal digits retain their font;10000 has a compact endpoint.
+house interior. Normal digits retain their font; the5000 maximum fits the ordinary four-digit row.
 The anchors follow the rotated house without rotating text. Eight30-frame
 half-flashes hold results for240 ticks, about four game seconds.
 The pre-flash handoff is12 ticks instead of120. The readout appears on the
 first flash and stays white throughout both white and black maze phases.
 HIGH SCORE and the other top-of-screen text remain intact.
 
-Positive awards play two ORIGINAL Pac-Man dot effects; zero plays the
+Positive awards play three repetitions of the ORIGINAL Pac-Man dot effect; zero plays the
 ORIGINAL Pac-Man death effect. Physical6J retains these definitions, which
 differ from the enabled U7 Ms. Pac-Man definitions. The existing sound hardware
 synthesizes the effects; no samples, waveform-clock edits or sound-PROM changes
@@ -31,11 +31,19 @@ are needed. The channel3 selector uses the original table only for this cue.
 | Effect | Physical6J / CPU mirror | Eight parameter bytes |
 | --- | --- | --- |
 | Dot0 |3B80 / BB80 |42 18 FD 06 00 01 0C 00 |
-| Dot1 |3B88 / BB88 |42 04 03 06 00 01 0C 00 |
+| Dot1, repeated3 times |3B88 / BB88 |42 04 03 06 00 03 0C 00 |
 | Death |3BA0 / BBA0 |41 20 FF 86 FE 1C 0F FF |
 
-The engine prioritizes request bit1, then bit0; death uses bit4. Ownership
+Positive awards request bit1 alone. Only BB8D's repeat count changes from1
+to3; the original dot waveform, frequency sweep, six-tick duration and volume
+remain. The engine restarts that full sweep twice, producing three chomps.
+Death uses bit4 with all eight original Pac-Man parameters unchanged. Ownership
 ends after the request mask drains, restoring ordinary Ms. Pac-Man effects.
+Native scoring and extra-life awards remain intact. If a clearing bonus earns
+a life, channel1 request bit0 queued by2B3F takes priority: B8FF returns no
+competing dot/death request, and the original Ms. Pac-Man extra-life jingle
+plays. Otherwise the selected clearing cue plays. Ordinary gameplay also
+retains its extra-life jingle.
 
 ## Source and allocation
 
@@ -47,14 +55,23 @@ and variation Ghidra projects. `GAME_RULE_TRACES.md` connects those traces.
 consumes the latch before awarding. Preserve09EA's direct black-flash entry
 and the caller's BC0102/BC0100 parameters. Repeated flashes and rack skips
 cannot award again. A bounded16-step division
-implements `10*floor((5*max(5400-frames,0)+13)/27)`. Native2A65 BCD scoring
-retains extra life/high score;10000 uses two5000 updates, including native
-sequential rollover/high-score semantics.
+implements `10*floor((5*max(5400-frames,0)+27)/54)`. Native2A65 BCD scoring
+retains extra life/high score; every award up to5000 uses one native update,
+including the ordinary carry and rollover semantics.
+
+The5000-maximum follow-up changes only physical6J offsets08CD/08D1: rounding
+bias13->27 and divisor27->54. Code locations, instruction lengths and the
+fixed16-step divide stay intact. The old10000 score/display fallback remains
+allocated but cannot be reached by the current calculation. Recorded evidence
+is in `../src/mspac-is-back/build/clearing-bonus-5000-verification.json`.
 
 RAM4FC3/4 and4FC5/6 are player clocks;4FC7 clear latch;4FC8-CC formatting;
 4FCD sound ownership. All lie above initial SP4FC0, which grows downward.
 Code occupies retired low6E0420-045E/051F-057B and HIGH6J B713-B7CA, plus existing
 padding B54E-B57F/B8BB-B909/BE9B-BEBD. The maze generator now stops at38BB.
+The retained, now-unreachable compact10000 text lives at BCF9-BCFD, in the seven bytes of
+zero-read padding after the fruit helper. B8FF-B909 now holds the clear-only
+sound-priority selector; the fruit helper and silent streams3CDE/3CDF stay intact.
 U7 text, raw36A5 pointers, diagnostics, sound tables/terminators, sprite RAM
 and decoder traps remain intact. The channel3 sound-table hook is2D2E.
 Native24D7 fills the whole playfield's color RAM before recoloring wall tiles;
@@ -81,15 +98,19 @@ Full capacities, physical byte order, daughterboard scrambling and compensated
 
 `python tools/test_clearing_bonus.py` and `--installed` test the exact normal
 build archive and recorded clone-local overrides, checking hashes before/after.
-6039 isolated cases cover every frame through5400, later/saturated values,
+6041 isolated cases cover every frame through5400, later/saturated values,
 all pause/mode gates, both players, four orientation/board boundaries, score
-carries/rollover/extra life, duplicate entry, the two lowercase rows,10000,
-resets, sound ownership and exact emitted white glyph pixels.
+carries/rollover/extra life, duplicate entry, the two lowercase rows,5000 maximum and half-up rounding ties,
+resets, sound ownership, priority clearing-earned life jingles, retained
+ordinary extra-life jingles, and exact emitted white glyph pixels.
 
 The main-loop scenario starts a two-player game and exercises a native
 ghost-eaten pause, two death/READY/player handoffs and18 natural completions.
 It verifies timer retention/exclusions, score awards, one-shot cues, original
-Pac-Man parameter loads, sound-register activity,240 actual flashing frames,
+Pac-Man parameter loads, exactly three complete dot sweeps per positive award
+or one original death cue per zero award when no life is earned, a first-board
+threshold-crossing life with its original jingle taking priority, sound-register
+activity,240 actual flashing frames,
 unchanged readout tiles and white colors on every flashing frame, the retained
 HIGH SCORE header, a pre-flash handoff of at most20 frames, and upright/rotated
 screenshots. Generated evidence lives in

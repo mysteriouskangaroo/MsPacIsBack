@@ -927,7 +927,7 @@ BONUS_CLEAR_BODY:
     CALL $B8BB                 ; rounded award points (multiples of10).
     LD A,H
     OR L
-    LD A,3                     ; two alternating original Pac-Man dot effects.
+    LD A,2                     ; original Pac-Man dot sweep, repeated THREE times by BB8D.
     JR NZ,BONUS_CUE_SELECTED
     LD A,$10                   ; zero points: original Pac-Man death effect.
 BONUS_CUE_SELECTED:
@@ -935,8 +935,8 @@ BONUS_CUE_SELECTED:
     CALL BONUS_DECIMAL
     LD E,2
     CALL $051F
-; Pack low four digits into native DE BCD. The10000 endpoint is two5000
-; additions through2A65, retaining native high score, rollover and extra life.
+; Pack low four digits into native DE BCD. The maximum5000 uses one native
+;2A65 award. Retain the now-unreachable10000 fallback to preserve code layout.
     LD HL,$4FC9
     CALL BONUS_PACK_PAIR+$8000
     LD D,A
@@ -950,14 +950,14 @@ BONUS_CUE_SELECTED:
     CALL $2A65
     POP DE
 BONUS_AWARD:
-    CALL $2A65
+    CALL $2A65                 ; native points/life award AND its priority extra-life jingle.
     POP HL
     LD C,60
     CALL BONUS_DIVIDE
     CALL BONUS_DECIMAL
     LD E,0
     CALL $051F
-    LD A,($4FCD)
+    CALL $B8FF                 ; extra-life bit0 wins; otherwise return our Pac-Man cue.
     LD ($4EBC),A               ; original tables selected only for this owned cue.
     POP BC
     JP $0042                   ; same queue path after a natural first-flash award.
@@ -1185,7 +1185,8 @@ HYBRID_BEGIN_ENQUEUE:
     DS $38BB-$,$00
 ; END GENERATED HYBRID 37CB
 ; DE elapsed frames. Nearest10, half upward:
-; points=10*floor((5*max(5400-DE,0)+13)/27). Uses the native60Hz tick.
+; points=10*floor((5*max(5400-DE,0)+27)/54). Uses the native60Hz tick.
+; Maximum5000 at zero frames,2500 at45 seconds, zero at90 seconds.
 ; No table interpolation, score-scale change, or floating-point arithmetic.
 BONUS_CALCULATE EQU $+$8000
     LD HL,5400
@@ -1200,9 +1201,9 @@ BONUS_POSITIVE:
     ADD HL,HL
     ADD HL,HL
     ADD HL,DE
-    LD DE,13
+    LD DE,27                   ; half the divisor: round exact ties upward.
     ADD HL,DE
-    LD C,27
+    LD C,54                    ; halve the award, retaining the90-second deadline.
     CALL BONUS_DIVIDE
     LD D,H
     LD E,L
@@ -1243,9 +1244,18 @@ BONUS_SOUND_TABLE EQU $+$8000
 BONUS_SOUND_FINISHED:
     LD ($4FCD),A
     RET
-    ASSERT $ <= $3900
-    DS $3900-$,$00
-    DB $0E,$12,$13,$0C,$0D      ; B900: compact10000 pts! exceptional endpoint.
+    ASSERT $ == $38FF
+; Called only when publishing a clearing cue, after native scoring. Keep
+; channel1's extra-life request and give it priority: return0 instead of a
+; competing dot/death request. Otherwise return the selected Pac-Man mask.
+; A suppressed cue's owner is retired by the next B8E9 selector tick.
+BONUS_CUE_PRIORITY EQU $+$8000
+    LD A,($4E9C)
+    AND 1
+    DEC A
+    RET Z
+    LD A,($4FCD)
+    RET
     ASSERT $ <= $390A
     DS $390A-$,$00
     DB $04,$03,$4D,$45,$4D,$4F,$52,$59,$40
@@ -1327,7 +1337,10 @@ BONUS_SOUND_FINISHED:
     DB $70 ; $3B78 | reference: 04 00 00 00 00 08 00		; unused ???
     DB $04,$00,$00,$00,$00,$08,$00 ; $3B79
     DB $42,$18,$FD,$06,$00,$01,$0C,$00 ; $3B80
-    DB $42,$04,$03,$06,$00,$01,$0C,$00 ; $3B88
+; HIGH BB88 is selected only for the owned clearing cue. Preserve the original
+; Pac-Man dot waveform/frequency/sweep/volume; repeat count1->3 at BB8D gives
+; three complete six-tick chomps. Enabled low3B88 remains native U7 gameplay.
+    DB $42,$04,$03,$06,$00,$03,$0C,$00 ; $3B88
     DB $56 ; $3B90 | reference: 0c ff 8c 00 02 08 00		; fruit eating sound
     DB $0C,$FF,$8C,$00,$02,$0F,$00 ; $3B91
     DB $05,$00,$02,$20,$00,$01,$0C,$00 ; $3B98
@@ -1421,6 +1434,10 @@ FRUIT_POPUP_TIMER_NEXT:
     LD HL,$87F8                ; replaced8784 LD HL,87F8.
     RET
     ASSERT $ == $3CF9
+; Previously audited zero-read padding, adjacent to the fruit helper but
+; beyond both live silent-stream terminators3CDE/3CDF. HIGH mirror data only.
+BONUS_MAXIMUM_TEXT EQU $+$8000
+    DB $0E,$12,$13,$0C,$0D      ; BCF9: compact10000 pts! exceptional endpoint.
     DS $3D00-$,$00
 ; BEGIN GENERATED HYBRID 3D00
     DB $3B,$BA,$0F,$00,$00,$3F,$BA,$14,$00,$00,$3F,$BA,$14,$00,$00,$3B

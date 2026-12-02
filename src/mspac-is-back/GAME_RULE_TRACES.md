@@ -691,14 +691,16 @@ completion before state0C. Rack-test08D5 goes directly to0E without latching.
 09EC wraps the native color-task enqueue, consuming the latch BEFORE scoring;
 later flashes cannot award again.09EA remains a direct black-flash entry and
 the wrapper preserves BC0102/BC0100, preventing unintended display tasks.
-B8BB computes `10*floor((5*max(5400-frames,0)+13)/27)` with a bounded16-step
-divide. Native2A65 preserves BCD carry, extra life and high score;10000 uses
-two5000 additions. Displayed seconds are whole seconds, but score rounding
-uses the complete frame count.
+B8BB computes `10*floor((5*max(5400-frames,0)+27)/54)` with a bounded16-step
+divide, giving5000 at zero frames,2500 at45 seconds and zero at90 seconds.
+Native2A65 preserves BCD carry, extra life and high score in one award.
+Displayed seconds are whole seconds, but score rounding uses the complete
+frame count.
 
 051F draws elapsed `sec` and award `pts!` rows with an empty row between.
 Only anchors change on rotated stages; text stays upright. Seven5E glyphs
-0A-0E/12/13 provide compact lowercase units and10000; native digits remain.
+0A-0E/12/13 provide compact lowercase units and retained legacy10000 art;
+native digits show the5000 maximum.
 09F0 timer42->45 extends eight half-flashes from12 to30 frames, about four
 game seconds total.09D9 shortens the initial delay from120 to12 ticks.
 Native24D7 overwrites all playfield colors, so24F3 calls0420 after its fill
@@ -707,9 +709,18 @@ and the readout characters stay intact throughout the sequence.
 
 The physical6J tableBB80 contains ORIGINAL Pac-Man effects, differing from
 Ms. Pac-Man's enabled U7 table3B80.2D2E->B8E9 selects BB80 only while4FCD
-owns a clearing cue. Positive awards request channel3 bits1+0 (two dot
-sounds); zero requests bit4 (Pac-Man death). The engine drains the request,
+owns a clearing cue. Positive awards request channel3 bit1; high BB8D changes
+only the original dot effect's repeat count1->3. Native2E79 decrements IX+8
+and2EAD restarts the six-tick sweep twice, giving three complete chomps.
+Zero requests bit4 with all eight original Pac-Man death bytes intact.
+The engine drains the request,
 then the selector retires ownership. Ordinary Ms. Pac-Man selection, both
-original tables and sound PROMs remain intact. These effects are synthesized,
+original low U7 tables and sound PROMs remain intact. Native2A65 scoring still
+queues channel1 request bit0 through2B3F when a bonus crosses the life threshold.
+B8FF gives that extra-life jingle priority, returning0 instead of a competing
+clearing request. Otherwise it returns the selected Pac-Man cue. The life,
+earned-life flag, jingle and ordinary gameplay remain native. Unused compact10000
+text remains in audited BCF9-BCFD padding.
+These effects are synthesized,
 not sampled recordings. `AnnotateMsPacManClearingBonus.java` reproduces the
 native/variation instruction comments. See `../../docs/CLEARING_BONUS.md`.
