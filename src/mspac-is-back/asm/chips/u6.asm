@@ -14,13 +14,13 @@ COLLECT_MOVING_BONUS:
     LD DE,($4DD2)
     LD A,H
     SUB D
-    ADD A,$03
-    CP $06
+    ADD A,$05                 ; 10px pickup window: signed delta -5..+4.
+    CP $0A                    ; covers the bounce without full-sprite pickups.
     JR NC,BONUS_NOT_COLLECTED
     LD A,L
     SUB E
-    ADD A,$03
-    CP $06
+    ADD A,$05
+    CP $0A
     JR NC,BONUS_NOT_COLLECTED
     LD A,$01
     LD ($4C0D),A
@@ -31,7 +31,7 @@ COLLECT_MOVING_BONUS:
     JP $19B2                   ; original award queue, active-fruit clear and timer.
 BONUS_NOT_COLLECTED:
     POP AF
-    JP $19CD
+    JP $19CD                  ; shared exit consumes tunnel flag before items.
     ASSERT $ == $8841
     DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
     DB $FF,$FF,$FF,$00,$00,$FF,$FF,$00,$00,$00,$00,$01,$00,$00,$00,$01 ; $8850

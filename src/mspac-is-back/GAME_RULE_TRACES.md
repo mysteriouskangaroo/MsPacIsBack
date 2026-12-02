@@ -115,6 +115,16 @@ evidence, not a complete analysis of all modes or credit handling.
 
 ## Roaming ghost movement trace
 
+The variation now closes the stock tile-swap window after player movement:
+1047 CALLs existing1FE8 (171D tile contact +1789 frightened pixel contact),
+then LD A,(4DA4)/OR A/RET NZ stops this slice on contact. The scheduler CALL
+moves to104F with one NOP1052; continuation1053 and the earlier native checks
+stay fixed. These8 bytes reuse8 of9 former NOPs, with no new RAM or chip
+capacity. On a same-slice crossing, the intermediate shared tile now reaches
+the native death or edible200/400/800/1600 handoff before the ghost moves.
+Extra-pass checks remain. See docs/GHOST_COLLISION_FIX.md for reproduction,
+real IRQ death/respawn/blue-pause results, timing and physical-board limits.
+
 The stock vblank body at `008D` masks interrupts, updates sound and sprite
 hardware, then calls timers (`018C`) and the game-mode dispatcher
 (`0192 -> 03C8`). The active-level path calls `1017` twice at `08EB/08EE`.
@@ -677,6 +687,19 @@ credits and free play, then real input restarts through the first READY.
 
 
 ## Retire old fruit-score timers before a replacement fruit
+
+The later pickup-boundary repair is separate from popup ownership:
+198E now checks nonzero4DD2 and active4DD4 before calling8818. The original
+edge test1852-1866 still sets4DBF for X-tile<21 or>=3B; relocated19A0 reads
+and clears it on every no-fruit/miss/post-award path.19CD jumps19A0, so edge
+fruit can be awarded while dots/energizers still return before item lookup.
+The old13-byte gate and original fruit setup fit the rewrite at198E-19AF;
+U5 overlay80A8-80AF mirrors its final8 bytes. U6 comparisons change only
+four constants: add5/compare10 accepts signed -5..+4 on EACH axis. Native
+19B2 award,19C4 timer,19CB pickup tone and19D2 item path stay intact.
+No new padding, RAM, graphics or decoder-trap reads. Focused7272-case tests
+include real1806 player steps, not only a pre-seeded tunnel flag; broader
+IRQ lifecycle/sound/score tests remain separate. See docs/FRUIT_COLLISION_FIX.md.
 
 Pickup sound follows the same ownership boundary:19CB sets bit2 at4EBC.
 If fruit2 starts bouncing before the first pickup tone ends,8729's bit5

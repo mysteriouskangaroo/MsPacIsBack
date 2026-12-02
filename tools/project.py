@@ -452,6 +452,27 @@ def structural(chips,disabled,enabled):
     return checks
 
 
+def verify_ghost_collision(disabled, enabled):
+    """Protect the extra check and its early exit before ghost movement."""
+    expected=bytes.fromhex('cd0618cde81f3aa44db7c0cd9a1f00')
+    for bank in (disabled,enabled):
+        if bank[0x1044:0x1053]!=expected or bank[0x1fe8:0x1fee]!=bytes.fromhex('cd1d17c38917'):
+            raise ValueError('Post-player contact must call native tile/blue checks and return on4DA4 before ghost movement104F')
+    return 'Ghost tile swap:1047 CALL1FE8 / LD A,(4DA4) / OR A / RET NZ; original ghost scheduler CALL1F9A moved to104F; continuation1053/native tile+blue handlers retained;8 of9 existing NOP bytes consumed,1 remains; only physical6F/checksum changes, no new RAM/chip capacity or decoder-trap access'
+
+
+def verify_fruit_collision(disabled, enabled):
+    """Pin the reviewed in-place rewrite, including the physical U5 overlay."""
+    body=bytes.fromhex('3ad24da7280c3ad44da728062a084dc3188821bf4d7e3600a7c03eff329d4dc3d219')
+    if enabled[0x198e:0x19b0]!=body or disabled[0x198e:0x19b0]!=body:
+        raise ValueError('Fruit checks must precede the consumed tunnel gate; base6F/U5 overlay must agree')
+    if enabled[0x80a8:0x80b0]!=body[-8:] or enabled[0x19cd:0x19d2]!=bytes.fromhex('c3a0190000'):
+        raise ValueError('All fruit exits must retain the tunnel gate before native item lookup19D2')
+    if enabled[0x8818:0x8841]!=bytes.fromhex('f5ed5bd24d7c92c605fe0a30187d93c605fe0a30103e01320d4cf1cd3080320c4c79c3b219f1c3cd19'):
+        raise ValueError('Moving fruit must use10x10 signed -5..+4 pickup bounds and native award/miss exits')
+    return 'Fruit collision: existing6F198E-19AF/19CD-19D1 and U5 overlay80A8-80AF reordered in place; fruit checked before edge-tunnel gate, gate consumed on every exit, native dot/energizer protection retained; U6 only four constants change for10x10 (-5..+4) bounds; no additional ROM/RAM/graphics or decoder-trap access'
+
+
 def verify_attract_instructions(enabled, asm):
     """Validate source-described help records in the reviewed physical6J mirror."""
     specification=json.loads((asm/'attract-instructions.json').read_text())
@@ -1062,6 +1083,8 @@ def build(args):
             if enabled[0x19c4:0x19c8]!=bytes.fromhex('f7540500') or enabled[0x3678:0x367f]!=bytes.fromhex('21000022d24dc9') or (hybrid_data is None and enabled[0x8b17]!=0) or enabled[0xbcde:0xbce0]!=bytes(2):
                 raise ValueError('Retain native popup duration/cleanup and maze1/empty-sound terminators8B17/3CDE/3CDF')
             checks.append('Fruit lifecycle: release8784 calls8-byte04EA thunk to retire only old pickup-sound bit2 at4EBC, then unchanged BCE0..BCF8 cancels only task05 timer bytes before new position878E;16 bounded slots; native sound descriptors/bounce/other requests/timer54/cleanup/awards/exit retained;35 extra T-states per release; no new RAM or per-frame work; physical chip capacities unchanged')
+            checks.append(verify_fruit_collision(disabled,enabled))
+            checks.append(verify_ghost_collision(disabled,enabled))
             checks.append('Galaxian: bananas on7/8, fixed Galaxian9, four-stage energizer risk/reward from10;7650 packed-BCD award; nine fixed history pairs; original scene artwork retained')
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:

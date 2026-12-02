@@ -10,6 +10,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import project
+from test_fruit_collision import collision_changes
 
 
 def main():
@@ -134,6 +135,12 @@ def main():
     for name,_,_ in project.CHIPS:
         before=(ROOT/'src/speedup-originals/build/chips'/name).read_bytes()
         after=(ROOT/'src/mspac-is-back/build/chips'/name).read_bytes()
+        changed_bytes=sum(x!=y for x,y in zip(before,after))
+        # The independent collision suite and build guard pin these exact
+        # instructions/overlay/constants; keep the ghost/player audit narrow.
+        adjusted=bytearray(before)
+        for address in collision_changes(name):adjusted[address]=after[address]
+        before=bytes(adjusted)
         differences=[i for i,(x,y) in enumerate(zip(before,after)) if x!=y]
         if name=='pacman.6f':
             assert all(any(a<=i<b for a,b in [(0x317,0x318),(0x31f,0x320),(0x327,0x328),(0x34c,0x34d),(0x5b4,0x5bd),(0x5e6,0x600),(0x608,0x687),(0x47,0x53),(0x257,0x25f),(0x2d7,0x2df),(0x41f,0x427),(0x490,0x498),(0x4fe,0x501),(0x510,0x513),(0x52e,0x531),(0x56f,0x572),(0x584,0x587),(0x599,0x59c),(0x5ae,0x5b1),(0x87d,0x880),(0x883,0x886),(0x8bf,0x8c2),(0x8c5,0x8c8),(0xf9a,0x1000)]) for i in differences)
@@ -183,7 +190,7 @@ def main():
             assert all(0x30f<=i<0x6a5 or 0x713<=i<0x90a or 0xb08<=i<0xb30 or i==0xb8d or 0x9d2<=i<0xa4f or 0xd00<=i<0xe4f or 0xce0<=i<0xd00 or 0xe5c<=i<0xffa for i in differences)
         else:
             assert not differences,'Unexpected change to '+name
-        source_only_differences.append({'chip':name,'changed_bytes':len(differences)})
+        source_only_differences.append({'chip':name,'changed_bytes':changed_bytes})
     report={'passed':all(c['passed'] for c in checks),'seeded':True,'inverted':args.inverted,
             'checks':checks,'artifacts':reports,'source_build_differences':source_only_differences,
             'limits':'Controlled straight-segment RAM-seeded cases; not full gameplay, audio or hardware timing validation.'}

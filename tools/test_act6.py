@@ -7,6 +7,8 @@ import os
 import subprocess
 import tempfile
 import project
+from test_fruit_collision import collision_changes
+from test_ghost_collision import ghost_collision_changes
 
 
 def main():
@@ -43,6 +45,8 @@ def main():
             allowed.update((*range(0x4ea,0x4f2),0xffe,0xfff)) # Separately tested fruit-sound release wrapper.
         if name=='u5':
             allowed.update(project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0))for a in range(0x8784,0x8787))
+        allowed.update(collision_changes(name)) # Separately verified pickup instructions/overlay/constants.
+        allowed.update(ghost_collision_changes(name)) # Independently checked post-player contact guard.
         assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),('Unexpected game-over CPU change',name)
     for name,_ in project.ASSETS:
         assert(predecessor/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),('Game-over cleanup must preserve graphics/PROM',name)

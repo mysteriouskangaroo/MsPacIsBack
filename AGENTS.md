@@ -532,6 +532,31 @@ changes are6E/6J/U7/5E; physical timing/chip review remains outstanding.
 
 ## Fruit popup ownership
 
+Ghost tile-swap fix: after player1044,1047 CALL1FE8 checks native171D/1789;
+LD A,(4DA4)/OR A/RET NZ stops on contact. Scheduler CALL1F9A is now104F,
+one NOP remains1052, continuation1053 intact.8 of9 existing NOP bytes used;
+no RAM/chip capacity growth. Only6F/checksum changes. Preserve native
+normal/blue/eyes contact rules and single score/pause/death handoff.
+Run test_ghost_collision.py normally/--installed/--reproduce-only and
+--gameplay; --lifecycle-control permits identical preexisting-contact
+old/new transition comparisons.11,648 movement cases plus64 real IRQ cases.
+Retain speed, fruit, HUD/maze/board, score, attract and intermission tests.
+Report active-play IRQs separately from existing multi-frame redraw intervals;
+never claim all IRQs fit a frame based on active-play samples alone.
+See docs/GHOST_COLLISION_FIX.md; physical timing and interactive play remain
+unverified by scripted MAME scenarios.
+
+Fruit collision now checks active moving fruit BEFORE the edge-tunnel gate.
+Existing6F198E-19AF is reordered in place;19A0 consumes/clears4DBF on every
+exit, returning for tunnel steps before dot/energizer lookup.19CD jumps19A0.
+U5 overlay80A8-80AF MUST mirror relocated base6F19A8-19AF. Preserve native
+award19B2, expiry19C4, pickup sound19CB and item entry19D2. U6 changes only
+four constants for10x10 signed -5..+4 bounds; no new ROM/RAM/graphics.
+Run tools/test_fruit_collision.py normally/--installed/--reproduce-only:
+7272 boundary/active-state/player/orientation/native-movement/item cases;
+retain real IRQ popup/sound/bonus regressions. Physical chips6F/U5/U6 change.
+See docs/FRUIT_COLLISION_FIX.md for placement, evidence and timing limits.
+
 Release8784 now CALLs04EA, an8-byte thunk in prior6E04EA-04F1 padding:
 LD HL4EBC / RES2,(HL) / JP BCE0. Retire the obsolete pickup-sound request
 before fruit2 bounces can repeatedly preempt/restart it; preserve all other

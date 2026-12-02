@@ -2,6 +2,8 @@
 from pathlib import Path
 import argparse,hashlib,json,os,subprocess,tempfile
 import project
+from test_fruit_collision import collision_changes
+from test_ghost_collision import ghost_collision_changes
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -24,6 +26,8 @@ def main():
         for name,_,_ in project.CHIPS:
             old=(baseline/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             allowed=set(range(0x4ea,0x4f2))|{0xffe,0xfff}if name=='pacman.6e'else{project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0))for a in range(0x8784,0x8787)}if name=='u5'else set()
+            allowed.update(collision_changes(name)) # Independently bounded/tested in-place pickup fix.
+            allowed.update(ghost_collision_changes(name)) # Independent8-byte post-player contact guard.
             assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),name
         for name,_ in project.ASSETS:assert(baseline/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
     where=out/('fruit-sound-reproduction'if args.reproduce_only else'fruit-sound-installed'if args.installed else'fruit-sound')
@@ -55,6 +59,6 @@ def main():
             assert end and end[0]['frame']-last[0]['frame']==23,(index,'native24-tick pickup tone')
         cases.append(dict(level=case['level'],player=case['player'],same_irq=case['same_irq'],action=case['action'],pickups=len(pickups),tone_starts=len(starts)))
     verify();project.write(out/('fruit-sound-reproduction-report.json'if args.reproduce_only else'fruit-sound-installed-report.json'if args.installed else'fruit-sound-report.json'),dict(passed=True,reproduced=args.reproduce_only,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),cases=cases,trace=trace,limits='Seeded contacts/thresholds; native IRQ, collision, sound arbitration and output-register traces. Not human listening, physical-board timing or complete gameplay validation.'))
-    print('PASS fruit sound: '+('reproduced old pickup restarting between replacement-fruit bounces'if args.reproduce_only else'old request retires at release; no repeated pickup starts; final pickup plays native24-tick tone; scores/popups intact; only8-byte6E thunk/U5 call/checksum change'))
+    print('PASS fruit sound: '+('reproduced old pickup restarting between replacement-fruit bounces'if args.reproduce_only else'old request retires at release; no repeated pickup starts; final pickup plays native24-tick tone; scores/popups intact; chip differences limited to release wrapper and separately checked collision fix'))
 
 if __name__=='__main__':main()

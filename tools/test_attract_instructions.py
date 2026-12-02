@@ -2,6 +2,8 @@
 from pathlib import Path
 import argparse, hashlib, json, os, subprocess, tempfile
 import project
+from test_fruit_collision import collision_changes
+from test_ghost_collision import ghost_collision_changes
 from test_hud_border import png
 from test_attract_title import assert_attract_raster
 
@@ -69,6 +71,8 @@ def main():
     # Independent centered challenge uses only these audited low-U7 allocations.
     allowed['u7'].update(project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in (*range(0x3b08,0x3b2a),*range(0x3ce0,0x3d00),0x3e86,0x3e87))
     for name,_,_ in project.CHIPS:
+        allowed.setdefault(name,set()).update(collision_changes(name)) # Separately tested collision body/overlay/constants.
+        allowed[name].update(ghost_collision_changes(name)) # Separately tested movement checkpoint.
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in allowed.get(name,set())),name
     art=json.loads((asm/'graphics/help-scores.json').read_text())

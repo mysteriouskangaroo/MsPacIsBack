@@ -49,7 +49,13 @@ RISK_ICON_LOOKUP:
     DB $4D,$CD,$61,$95,$CD,$66,$29,$22,$32,$D1,$4D,$21,$AC,$4E,$CB,$F6 ; $8090
     DB $08,$4E ; $80A0: finish original LD A,(4E08) at $2297.
     JP $21D0                   ; overlay $229A: ACT 4 wrapper for the second Act III.
-    DB $BE,$22,$0C,$08,$4D,$11,$94,$80,$C3,$18,$88 ; $80A5
+    DB $BE,$22,$0C             ; $80A5: finish the preceding overlay.
+; Overlay19A8-19AF: relocated original19CD initialization, then item lookup.
+; Base6F and this daughterboard window must agree; no new overlay is added.
+    ASSERT $ == $80A8
+    LD A,$FF
+    LD ($4D9D),A
+    JP $19D2
     ASSERT $ == $80B0
 HISTORY_NEXT_PAIR:
     INC DE

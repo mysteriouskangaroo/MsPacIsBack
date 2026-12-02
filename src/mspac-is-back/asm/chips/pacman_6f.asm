@@ -39,9 +39,18 @@ CHIP_PACMAN_6F_START:
     DB $A7 ; $1042 | reference: and     a		; is there a collsion ?
     DB $C0 ; $1043 | reference: ret     nz		; yes, return
     DB $CD,$06,$18 ; $1044 | reference: call    #1806		; handle all pac-man movement
+; Catch the intermediate position before a ghost can step out of the tile
+; Ms. Pac-Man just entered. Reuse8 of the9 existing NOP bytes, no new RAM.
+; Native contact handles normal death/blue score once; stop this movement
+; slice on4DA4 just as original103F-1043 does before player movement.
+POST_PLAYER_GHOST_CONTACT:
+    CALL CHECK_GHOST_CONTACT   ; $1047: existing171D tile +1789 blue contact.
+    LD A,($4DA4)
+    OR A
+    RET NZ
 GHOST_MOVEMENT_CALLSITE:
-    CALL GHOSTS_BY_BOARD   ; $1047: replaces only the four ghost gates.
-    DS 9,$00                   ; retain the caller continuation at $1053.
+    CALL GHOSTS_BY_BOARD       ; $104F: original normal + fractional ghost passes.
+    NOP                        ; last remaining byte before unchanged1053.
     ASSERT $ == $1053
     DB $3A,$04,$4E ; $1053 | reference: ld      a,(#4e04)	; load A with level state subroutine #
     DB $FE,$03 ; $1056 | reference: cp      #03		; is a game being played ?
@@ -1063,15 +1072,40 @@ HUD_ENERGY_DRAW:
     DB $22,$08,$4D ; $1985 | reference: ld      (#4d08),hl	; store the new sprite position into pacman position
     DB $CD,$18,$20 ; $1988 | reference: call    #2018		; convert sprite position into a tile position
     DB $22,$39,$4D ; $198B | reference: ld      (#4d39),hl	; store tile position into pacman's tile position
-    DB $DD,$21,$BF,$4D ; $198E | reference: ld      ix,#4dbf	; load IX with tunnel indicator address
-    DB $DD,$7E,$00 ; $1992 | reference: ld      a,(ix+#00)	; load A with tunnel indiacator.  1=pacman in a tunnel
-    DB $DD,$36,$00,$00 ; $1995 | reference: ld      (ix+#00),#00	; clear the tunnel indicator
-    DB $A7 ; $1999 | reference: and     a		; is pacman in a tunnel ?
-    DB $C0 ; $199A | reference: ret     nz		; yes, return
-    DB $3A,$D2,$4D,$A7,$28,$2C,$3A,$D4,$4D,$A7,$28,$26,$2A,$08,$4D,$11 ; $199B
-    DB $94,$80,$A7,$ED,$52,$20,$1B,$06,$19,$4F,$CD,$42,$00,$0E,$15,$81 ; $19AB
+; Check moving fruit before consuming the edge-tunnel flag. A visible fruit
+; remains collectible there; dots/energizers still return without a tile read.
+; Fits the old198E-19AF body exactly. U5's19A8 overlay must mirror the tail.
+    ASSERT $ == $198E
+CHECK_ACTIVE_MOVING_FRUIT:
+    LD A,($4DD2)
+    AND A
+    JR Z,FRUIT_THEN_TUNNEL_GATE
+    LD A,($4DD4)               ; zero means a popup, not an edible fruit.
+    AND A
+    JR Z,FRUIT_THEN_TUNNEL_GATE
+    LD HL,($4D08)
+    JP $8818                  ; miss and successful award both reach the gate.
+    ASSERT $ == $19A0
+FRUIT_THEN_TUNNEL_GATE:
+    LD HL,$4DBF
+    LD A,(HL)
+    LD (HL),$00               ; consume on EVERY path, including fruit pickup.
+    AND A
+    RET NZ                    ; preserve tunnel protection for maze items.
+    ASSERT $ == $19A8
+    LD A,$FF                  ; original19CD-19D1, relocated into the old gate.
+    LD ($4D9D),A
+    JP $19D2                  ; original logical-tile lookup, dots/energizers.
+    ASSERT $ == $19B0
+    DB $20,$1B                ; bypassed old Pac-Man-only fruit comparison.
+    DB $06,$19,$4F,$CD,$42,$00,$0E,$15,$81 ; $19B2: native award task.
     DB $4F,$06,$1C,$CD,$42,$00,$CD,$04,$10,$F7,$54,$05,$00,$21,$BC,$4E ; $19BB
-    DB $CB,$D6,$3E,$FF,$32,$9D,$4D,$2A,$39,$4D,$CD,$65,$00,$7E,$FE,$10 ; $19CB
+    DB $CB,$D6                 ; $19CB: native pickup tone request.
+    JP FRUIT_THEN_TUNNEL_GATE ; $19CD: shared no-fruit/miss/post-award exit.
+    NOP
+    NOP
+    ASSERT $ == $19D2
+    DB $2A,$39,$4D,$CD,$65,$00,$7E,$FE,$10 ; original tile/item path.
     DB $28,$03,$FE,$14,$C0,$DD,$21,$0E,$4E,$DD,$34,$00,$E6,$0F,$CB,$3F ; $19DB
     DB $06,$40,$70,$06,$19,$4F,$CB,$39,$CD,$42,$00,$3C,$FE,$01,$CA,$FD ; $19EB
     DB $19,$87,$32,$9D,$4D,$CD,$08,$1B,$CD,$6A,$1A,$21,$BC,$4E,$3A,$0E ; $19FB

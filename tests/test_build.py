@@ -15,6 +15,17 @@ spec.loader.exec_module(project)
 
 
 class SourceValidationTests(unittest.TestCase):
+    def test_post_player_contact_guard_rejects_missing_check_or_early_exit(self):
+        bank=bytearray(65536)
+        bank[0x1044:0x1053]=bytes.fromhex('cd0618cde81f3aa44db7c0cd9a1f00')
+        bank[0x1fe8:0x1fee]=bytes.fromhex('cd1d17c38917')
+        project.verify_ghost_collision(bank,bank)
+        for address in (0x1044,0x1047,0x1048,0x104b,0x104d,0x104e,0x104f,0x1050,0x1fe8,0x1feb):
+            bad=bytearray(bank);bad[address]^=1
+            with self.subTest(address=hex(address)):
+                with self.assertRaises(ValueError):project.verify_ghost_collision(bank,bad)
+                with self.assertRaises(ValueError):project.verify_ghost_collision(bad,bank)
+
     def test_attract_question_guards_retired_quote(self):
         original=bytearray(4096)
         original[0x260:0x270]=bytes.fromhex('000000000000000000ddee00ddee0000')
