@@ -1,7 +1,7 @@
 {
   "format": 1,
   "attract_instructions": true,
-  "target": "mspacmnf: repeating mazes, alternating playfield rotation from board 30, fixed HUD, board-tier ghost speeds (+33/+50/+70% over stock board 1)",
+  "target": "mspacmnf:18 stages, four native/four hybrid/classic Pac-Man, normal and180-degree variants, fixed HUD",
   "imported_utc": "2026-12-01T01:45:25.397869+00:00",
   "status": "initial byte reconstruction; partial reference hints",
   "chips": [
@@ -78,8 +78,8 @@
     }
   },
   "playfield_rotation": {
-    "first_board": 30,
-    "cycle_length": 16,
+    "first_board": 5,
+    "cycle_length": 18,
     "spare_wall_tiles": {
       "ce": 194,
       "cf": 195,
@@ -162,5 +162,18 @@
   "centered_hud_graphics": {
     "source": "graphics/hud-centered.asm",
     "size": 224
-  }
+  },
+  "hybrid_maze_cycle": true,
+  "hybrid_wall_graphics": [
+    {
+      "source": "graphics/hybrid-walls-a.asm",
+      "offset": 3200,
+      "size": 96
+    },
+    {
+      "source": "graphics/hybrid-walls-b.asm",
+      "offset": 3936,
+      "size": 64
+    }
+  ]
 }

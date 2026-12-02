@@ -42,7 +42,7 @@ def main():
                  '-nothrottle','-skip_gameinfo','-seconds_to_run','1200','-autoboot_delay','0',
                  '-autoboot_script',str(ROOT/'tests/ghost-speed.lua'),'-cfg_directory','cfg',
                  '-nvram_directory','nvram','-state_directory','sta','-snapshot_directory','snap']
-        env=dict(os.environ,MSPAC_TEST_LEVELS='29' if args.inverted else '0,1,4,12,13',
+        env=dict(os.environ,MSPAC_TEST_LEVELS='35' if args.inverted else '0,1,4,12,13',
                  MSPAC_TABLE_LEVELS='29,45,61' if args.inverted else '0,1,3,4,12,13,29,45,61,255')
         run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=120,env=env)
         (runtime/'mame.log').write_text(run.stdout+run.stderr,encoding='utf-8')
@@ -147,11 +147,9 @@ def main():
                 return project.decode(fake)[1]
             before_view,after_view=view(before),view(after)
             changed=[i for i,(x,y) in enumerate(zip(before_view,after_view)) if x!=y]
-            # Layout4's lone perimeter token reuses existing C7/C6 artwork.
-            # Admit exactly F4->C7 here, not a general maze-data patch range.
-            assert before_view[0x92e7]==0xf4 and after_view[0x92e7]==0xc7
-            changed.remove(0x92e7)
-            assert all(any(a<=i<b for a,b in [(0x8833,0x883a),(0x9590,0x95c3),(0x93dc,0x93f9),(0x94bd,0x94df),(0x94fb,0x94fe),(0x9513,0x9516),(0x9531,0x9537),(0x9542,0x9545),(0x9549,0x954c),(0x9550,0x9553),(0x9797,0x979a),(0x97a9,0x97b0),(0x97c4,0x9800)]) for i in changed),'Unexpected U6 change'
+            # Maze streams are now generated into explicitly owned data pools;
+            # exact source/allocation checks and nine-maze runtime tests cover them.
+            assert all(any(a<=i<b for a,b in [(0x8833,0x883a),(0x9590,0x95c3),(0x93dc,0x93f9),(0x88c1,0x946a),(0x94bd,0x94ec),(0x95c8,0x95c9),(0x94fb,0x94fe),(0x9513,0x9516),(0x9531,0x9537),(0x9542,0x9545),(0x9549,0x954c),(0x9550,0x9553),(0x9797,0x979a),(0x97a9,0x97b0),(0x97c4,0x9800)]) for i in changed),'Unexpected U6 change'
         elif name=='u5':
             def view5(raw):
                 fake={chip:bytes(size) for chip,_,size in project.CHIPS}
@@ -176,11 +174,11 @@ def main():
             expected[0x3e88:0x3e8a]=bytes.fromhex('7104')
             assert modified==expected,'Unexpected U7 code/data change'
         elif name=='pacman.6e':
-            assert all(0x65<=i<0x68 or 0x471<=i<0x57c or i==0x676 or 0x792<=i<0x795 or 0x952<=i<0x955 or 0xe62<=i<0xe65 or 0xf3c<=i<0x1000 for i in differences)
+            assert all(0x65<=i<0x68 or 0x471<=i<0x57c or i==0x676 or 0x792<=i<0x795 or 0x952<=i<0x955 or 0x988<=i<0x98b or 0xe62<=i<0xe65 or 0xf3c<=i<0x1000 for i in differences)
         elif name=='pacman.6h':
             assert all(any(a<=i<b for a,b in [(0x110,0x120),(0x128,0x195),(0xb4b,0xb4c),(0xb73,0xb74),(0xbfe,0xbff),(0xc00,0xc01),(0x3de,0x3e0),(0x1a8,0x297),(0x2a7,0x30b),(0xb31,0xb33),(0xc03,0xc06),(0xc0c,0xc0f),(0xc13,0xc16),(0xc2e,0xc44),(0x419,0x41c),(0x448,0x44b),(0x487,0x48a),(0x534,0x541),(0xc5e,0xc61),(0xfba,0x1000)]) for i in differences)
         elif name=='pacman.6j':
-            assert all(0x400<=i<0x6a5 or 0xce0<=i<0xcf9 or 0xe5c<=i<0xffa for i in differences)
+            assert all(0x400<=i<0x6a5 or 0x7cb<=i<0x90a or 0x9d2<=i<0xa4f or 0xd00<=i<0xe4f or 0xce0<=i<0xcf9 or 0xe5c<=i<0xffa for i in differences)
         else:
             assert not differences,'Unexpected change to '+name
         source_only_differences.append({'chip':name,'changed_bytes':len(differences)})

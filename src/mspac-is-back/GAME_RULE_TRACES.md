@@ -142,63 +142,50 @@ at all tier/stock-speed boundaries and later maze-orientation changes.
 See `../../docs/GHOST_SPEED_VALIDATION.md` for current evidence and limits.
 
 
-## Shared maze selection and the repeating variation cycle
+## Shared selection: nine geometries and eighteen presentations
 
-The enabled daughterboard's `94BD` reads the current player's zero-based
-level at `4E13`. Its caller supplies HL pointing to a four-word table; BC
-returns the selected pointer, HL advances to its high byte and DE is retained.
-The stock first-thirteen table at `94DF` is `0,0,1,1,1,2,2,2,2,3,3,3,3`.
-After that the stock routine alternates layouts 3/4 every four boards.
-Signed branches at `94C3/94D8` can mis-index the stock table at high levels.
+Selector94BD accepts the original table identifier inHL, matches its unique
+low byte against an eight-record directory, indexes a nine-word table with
+B7CE, returnsBC plusHL at the selected high byte, and preservesDE. B7CB
+computes4E13 modulo18 with at most four subtractions. Geometry order is
+0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7,8,8. Presentation stages4-7,12-15,17 rotate.
+Overall level/difficulty/bonus/intermission/palette progression is untouched.
 
-The task dispatcher reaches the wall renderer at `2419 -> 946A`; maze walls
-are written to `4000-43FF`. Dot rendering and saving use `2448/2487 -> 9484`,
-with the current player's coded dot map at `4E16-4E33`. Energizer state is at
-`4E34-4E37`; `94EC`, `9504`, and `9524` draw, save and flash the four
-maze-specific screen locations. The active-level loop's `08E1 -> 94A1`
-compares dots eaten at `4E0E` with the selected completion total, then reaches
-`08E5` to write `4E04=0C`. All of these consumers call the same `94BD` lookup.
+Wall task2419->946A->BE8F expands a depth-three63-pair dictionary through
+B7D1 and writes logical tiles through0F48. B7D7 supplies mirror glyphs;
+2FBA supplies their exact180-degree counterparts. Dot draw2448->BEBE and
+save2487->BEF1 callB7D4: IY is a bit cursor into source-packed delta offsets,
+not a byte pointer. Exactly240 offsets preserve the native30-byte player
+bitmap. Energizer draw/save/flash94EC/9504/9524 and completion08E1->94A1 use
+the same geometry. Two-player exchange0AA6 carries4E13 with player state.
 
-The seven tables used by geometry consumers are walls `9474`, dots `9499`,
-completion `94B5`, energizers `951C`, random scatter destinations `9578`,
-fruit entrances `87F8` and exits `8800`. `87CD` chooses fruit movement paths
-from those per-maze tables; fruit *type/score* at `875F/879D` is independent.
-There are no new score or sound writes in the selector. Existing completion,
-level-transition and sound-clear paths remain in use (`0A7C`). The original
-current-player block exchange at `0AA6` carries `4E13` with the player's
-other state, so the geometry follows the incoming player.
+Eight keys identify walls9474,dots9499,totals94B5,powers951C,scatter9578,
+fruit entrances87F8,exits8800 and early tunnel masks95DF. Each has nine
+entries. Native fruit route selection87CD and common29-step8808 circuit
+remain unchanged. Original four scripts are retained; hybrids/classic scripts
+follow their exact grids. Bonus type/score selection875F/879D remains separate.
+Unsigned95C8 gate preserves early-board tunnel policy without indexing beyond
+a two-entry native mask table. No selector writes score, sound or new RAM.
 
-The maze-selector change replaces decoded `94BD-94DE`, retaining the opening table
-and all callers. Unsigned `CP 0D / JR C` selects the opening for levels 0-12;
-otherwise `((level-13) & 0F) >> 2` selects layout index 0-3. Thus boards 14-17
-use layout 1, 18-21 layout 2, 22-25 layout 3, 26-29 layout 4, 30-33 layout 1,
-and so on. The lookup never writes `4E13` or introduces new RAM. Separate
-palette `9590`, fruit `875F`, intermission, difficulty and early-level
-slowdown-marker `95C3` policies retain their overall-level behavior. This is
-not a general fix for the game's other high-level bugs or level-counter wrap.
+Source-only generator inputs and allocation ownership are documented in
+../../docs/HYBRID_MAZES.md and asm/hybrid-generated.json. Preserve93DC-93F8
+sprite/Chase code between U6 data pools. HIGH6J helpers must not be confused
+with enabled lowU7; all trap addresses/startup/diagnostics/music remain intact.
+Normal physical U5/U6 encoding and startup compensation still apply.
 
-Variation U6 is commented assembly at decoded `8800-97FF`; the source build
-scrambles its address/data lines back to physical U6 and requires a complete
-decode round-trip. Before the later rotation changes, other bytes matched the unchanged **source-built** fast
-reference; no original CPU files/hashes are used for that comparison. The
-reproducible Ghidra annotations are in `AnnotateMsPacManMazeCycle.java`.
-
-The merged archive retains all 76 unrelated members. Because MAME searches
-CRC matches before nested names, adding a changed `mspacmnf/u6` inside the
-archive alone does not override the parent's original `u6`. The approved
-build/deployment additionally supplies the identical chip as loose
-`mspacmnf/u6` next to the archive. The smoke test checks the *loaded decoded
-U6*, against the source-built view, as well as startup/coin/start.
-
+The real transition regression found upright mazes paired with rotated actors
+on6/14/18 after intermissions. First queued wall drawing occurred before253D
+cleared4F00. 0988 now CALLsB7DA to clear that completed flag for mode3/state23
+BEFORE enqueuing the original task00/param01. Live scenes/attract retain it.
+Tests reproduce both dot-completion and actual rack-test paths, compare real
+wall orientation, and retain the later93DC color-publication guard.
 
 ## Playfield-only rotation with a fixed HUD
 
-The requested first inverted cycle starts on board 30 (level 29), followed
-by sixteen normal boards, then alternating sixteen-board cycles. Entry 0F3C
-returns 0 before level 29; otherwise `1 XOR (((level-29)>>4)&1)`. It also
-requires mode `4E00=3` and original intermission indicator `4F00=0`. No new RAM
-is allocated. The current-player level exchange automatically selects the
-incoming player's orientation. Overall level and geometry selector are separate.
+Entry0F3C uses the18-stage phase described above, requiring mode4E00=3
+and intermission4F00=0. The completed flag is retired before drawing, so
+walls, dots, collision reads, READY and actors agree after every cutscene.
+No new RAM is allocated; current-player exchange selects incoming orientation.
 
 Hardware flip latch 5003 would rotate the score and bottom icons. Instead,
 0F3F transforms the main tile addresses 4040-43BF and color addresses

@@ -838,27 +838,204 @@ HUD_CENTER_MAP EQU $+$8000
     DB $42,$55,$54,$54,$4F,$4E,$2F,$87,$2F,$80,$B2,$02,$31,$40,$50,$4C ; $3793
     DB $41,$59,$45,$52,$40,$4F,$4E,$4C,$59,$40,$2F,$85,$2F,$80,$B2,$02 ; $37A3
     DB $31,$40,$4F,$52,$40,$32,$40,$50,$4C,$41,$59,$45,$52,$53,$2F,$85 ; $37B3
-    DB $00,$2F,$00,$80,$00,$96,$03,$42,$4F,$4E,$55,$53,$40,$50,$55,$43 ; $37C3
-    DB $4B,$4D,$41,$4E,$40,$46,$4F,$52,$40,$40,$40,$30,$30,$30,$40,$5D ; $37D3
-    DB $5E,$5F,$2F,$8E,$2F,$80,$BA,$02,$5C,$40,$28,$29,$2A,$2B,$2C,$2D ; $37E3
-    DB $2E,$40,$31,$39,$38,$30,$2F,$83,$2F,$80,$C3,$02,$43,$48,$41,$52 ; $37F3
-    DB $41,$43,$54,$45,$52,$40,$3A,$40,$4E,$49,$43,$4B,$4E,$41,$4D,$45 ; $3803
-    DB $2F,$8F,$2F,$80,$65,$01,$26,$41,$4B,$41,$42,$45,$49,$26,$2F,$81 ; $3813
-    DB $2F,$80,$45,$01,$26,$4D,$41,$43,$4B,$59,$26,$2F,$81,$2F,$80,$48 ; $3823
-    DB $01,$26,$50,$49,$4E,$4B,$59,$26,$2F,$83,$2F,$80,$48,$01,$26,$4D ; $3833
-    DB $49,$43,$4B,$59,$26,$2F,$83,$2F,$80,$76,$02,$10,$40,$31,$30,$40 ; $3843
-    DB $5D,$5E,$5F,$2F,$9F,$2F,$80,$78,$02,$14,$40,$35,$30,$40,$5D,$5E ; $3853
-    DB $5F,$2F,$9F,$2F,$80,$5D,$02,$28,$29,$2A,$2B,$2C,$2D,$2E,$2F,$83 ; $3863
-    DB $2F,$80,$C5,$02,$40,$4F,$49,$4B,$41,$4B,$45,$3B,$3B,$3B,$3B,$2F ; $3873
-    DB $81,$2F,$80,$C5,$02,$40,$55,$52,$43,$48,$49,$4E,$3B,$3B,$3B,$3B ; $3883
-    DB $3B,$2F,$81,$2F,$80,$C8,$02,$40,$4D,$41,$43,$48,$49,$42,$55,$53 ; $3893
-    DB $45,$3B,$3B,$2F,$83,$2F,$80,$C8,$02,$40,$52,$4F,$4D,$50,$3B,$3B ; $38A3
-    DB $3B,$3B,$3B,$3B,$3B,$2F,$83,$2F,$80,$12,$02,$81,$85,$2F,$83,$2F ; $38B3
-    DB $90,$32,$02,$40,$82,$85,$40,$2F,$83,$2F,$90,$32,$02,$40,$83,$85 ; $38C3
-    DB $40,$2F,$83,$2F,$90,$32,$02,$40,$84,$85,$40,$2F,$83,$2F,$90,$32 ; $38D3
-    DB $02,$40,$86,$8D,$8E,$2F,$83,$2F,$90,$32,$02,$87,$88,$8D,$8E,$2F ; $38E3
-    DB $83,$2F,$90,$32,$02,$89,$8A,$8D,$8E,$2F,$83,$2F,$90,$32,$02,$8B ; $38F3
-    DB $8C,$8D,$8E,$2F,$83,$2F,$90,$04,$03,$4D,$45,$4D,$4F,$52,$59,$40 ; $3903
+    DB $00,$2F,$00,$80,$00,$96,$03,$42
+; BEGIN GENERATED HYBRID 37CB
+HYBRID_PAIR_TABLE EQU $8CC0
+HYBRID_DOT_VALUES EQU $8D3E
+HYBRID_MIRROR_TABLE EQU $8D45
+; Shared helpers execute ONLY through physical6J HIGH B7CB..B909.
+; Enabled low37CB is separate U7 text. Native diagnostic390A remains intact.
+; Fixed six-entry ABI; constants for packed data come from the source generator.
+HYBRID_STAGE EQU $+$8000
+    JP HYBRID_STAGE_BODY+$8000
+HYBRID_GEOMETRY EQU $+$8000
+    JP HYBRID_GEOMETRY_BODY+$8000
+HYBRID_WALL EQU $+$8000
+    JP HYBRID_WALL_BODY+$8000
+HYBRID_DOT EQU $+$8000
+    JP HYBRID_DOT_BODY+$8000
+HYBRID_MIRROR EQU $+$8000
+    JP HYBRID_MIRROR_BODY+$8000
+HYBRID_BEGIN_BOARD EQU $+$8000
+    JP HYBRID_BEGIN_BOARD_BODY+$8000
+; Board byte remains authoritative; modulo18 changes only presentation.
+HYBRID_STAGE_BODY:
+    LD A,($4E13)
+; Bounded binary reduction: at most four subtractions even on board256.
+; Sprite/collision callers use this frequently; avoid a level-dependent loop.
+    CP 144
+    JR C,HYBRID_STAGE_72
+    SUB 144
+HYBRID_STAGE_72:
+    CP 72
+    JR C,HYBRID_STAGE_36
+    SUB 72
+HYBRID_STAGE_36:
+    CP 36
+    JR C,HYBRID_STAGE_18
+    SUB 36
+HYBRID_STAGE_18:
+    CP 18
+    RET C
+    SUB 18
+    RET
+;0..3 originals,4..7 same rotated,8..11 mixtures,12..15 rotated,16/17 Pac.
+; Preserve BC/DE/HL for selector94BD and all sprite/collision callers.
+HYBRID_GEOMETRY_BODY:
+    CALL HYBRID_STAGE
+    CP 16
+    JR NC,HYBRID_CLASSIC
+    AND $0B
+    CP 8
+    RET C
+    SUB 4
+    RET
+HYBRID_CLASSIC:
+    LD A,8
+    RET
+; Compressed wall tokens41..7F expand through a63-pair ROM dictionary.
+; Maximum dictionary depth THREE: bounded stack; no decompression RAM.
+; BC is the outer stream, HL logical tile; preserve BC across recursive pairs.
+HYBRID_WALL_BODY:
+    CP $41
+    JR C,HYBRID_WALL_SKIP
+    CP $80
+    JR NC,HYBRID_WALL_TILE
+    PUSH BC
+    PUSH HL
+    SUB $41
+    ADD A,A
+    LD HL,HYBRID_PAIR_TABLE
+    RST $10
+    LD C,A
+    INC HL
+    LD B,(HL)
+    POP HL
+    PUSH BC
+    CALL HYBRID_WALL
+    POP AF                     ; second token was saved in B, now A.
+    CALL HYBRID_WALL
+    POP BC
+    RET
+HYBRID_WALL_SKIP:
+    LD E,A
+    LD D,0
+    ADD HL,DE
+    DEC HL
+    RET
+HYBRID_WALL_TILE:
+    INC HL
+    CALL $0F48
+    PUSH AF
+    PUSH HL
+    LD DE,$83E0
+    LD A,L
+    AND $1F
+    ADD A,A
+    LD H,0
+    LD L,A
+    ADD HL,DE
+    POP DE
+    AND A
+    SBC HL,DE
+    POP AF
+    CALL HYBRID_MIRROR
+    CALL $0F48
+    EX DE,HL
+    RET
+HYBRID_MIRROR_BODY:
+    PUSH HL
+    SUB $C0
+    LD HL,HYBRID_MIRROR_TABLE
+    RST $10
+    POP HL
+    RET
+; IY is aBIT pointer: ((CPU address-8000)*8)+phase. Packed dot streams
+; remain entirely within U6; reconstitute8000+IY/8. Consume exactly240
+; offsets in the existing30-byte bitmap loops, including trailing zeroes.
+; Return E=offset, preserve AF/BC/HL and D; no persistent RAM allocation.
+HYBRID_DOT_BODY:
+    PUSH AF
+    PUSH BC
+    PUSH HL
+    PUSH DE
+    LD B,3
+    CALL HYBRID_BIT_WINDOW+$8000
+    RLCA
+    RLCA
+    RLCA
+    AND 7
+    CP 7
+    JR Z,HYBRID_DOT_LITERAL
+    LD HL,HYBRID_DOT_VALUES
+    RST $10
+    JR HYBRID_DOT_DONE
+HYBRID_DOT_LITERAL:
+    LD B,8
+    CALL HYBRID_BIT_WINDOW+$8000
+HYBRID_DOT_DONE:
+    POP DE
+    LD E,A
+    POP HL
+    POP BC
+    POP AF
+    RET
+; Return eight bits at the current bit cursor; advance by B(3 or8).
+; One sentinel byte per stream makes the two-byte read valid at its tail.
+HYBRID_BIT_WINDOW:
+    PUSH IY
+    POP HL
+    LD A,L
+    AND 7
+    LD C,A
+    SRL H
+    RR L
+    SRL H
+    RR L
+    SRL H
+    RR L
+    SET 7,H
+    LD D,(HL)
+    INC HL
+    LD E,(HL)
+HYBRID_BITS_ADVANCE:
+    INC IY
+    DJNZ HYBRID_BITS_ADVANCE
+    LD A,C
+    OR A
+    JR Z,HYBRID_BITS_READY
+HYBRID_BITS_SHIFT:
+    SLA E
+    RL D
+    DEC C
+    JR NZ,HYBRID_BITS_SHIFT
+HYBRID_BITS_READY:
+    LD A,D
+    RET
+
+; 0988 queues maze clear/color/walls/dots BEFORE actor reset253D.
+; Retire the completed scene before ANY queued drawing: otherwise board6/14/18
+; draws an upright maze under stale4F00=1, then rotates actors after253D.
+; Preserve the original first RST28/task00,param01 and every caller register.
+HYBRID_BEGIN_BOARD_BODY:
+    PUSH AF
+    LD A,($4E00)
+    CP 3
+    JR NZ,HYBRID_BEGIN_ENQUEUE
+    LD A,($4E04)
+    CP $23                     ; entry state;0988 increments to24 after enqueue.
+    JR NZ,HYBRID_BEGIN_ENQUEUE
+    XOR A
+    LD ($4F00),A
+HYBRID_BEGIN_ENQUEUE:
+    POP AF
+    RST $28
+    DB $00,$01
+    RET
+    ASSERT $ <= $390A
+    DS $390A-$,$00
+; END GENERATED HYBRID 37CB
+    DB $04,$03,$4D,$45,$4D,$4F,$52,$59,$40
     DB $40,$4F,$4B,$2F,$8F,$2F,$80,$04,$03,$42,$41,$44,$40,$40,$40,$40 ; $3913
     DB $52,$40,$4D,$2F,$8F,$2F,$80,$08,$03,$31,$40,$43,$4F,$49,$4E,$40 ; $3923
     DB $40,$31,$40,$43,$52,$45,$44,$49,$54,$40,$2F,$8F,$2F,$80,$08,$03 ; $3933
@@ -870,15 +1047,18 @@ HUD_CENTER_MAP EQU $+$8000
     DB $2F,$8F,$2F,$80,$0A,$03,$42,$4F,$4E,$55,$53,$40,$2F,$8F,$2F,$80 ; $3993
     DB $0C,$03,$50,$55,$43,$4B,$4D,$41,$4E,$2F,$8F,$2F,$80,$0E,$03,$54 ; $39A3
     DB $41,$42,$4C,$45,$40,$40,$2F,$8F,$2F,$80,$0E,$03,$55,$50,$52,$49 ; $39B3
-    DB $47,$48,$54,$2F,$8F,$2F,$80,$0A,$02,$30,$30,$30,$2F,$8F,$2F,$80 ; $39C3
-    DB $6B,$01,$26,$41,$4F,$53,$55,$4B,$45,$26,$2F,$85,$2F,$80,$4B,$01 ; $39D3
-    DB $26,$4D,$55,$43,$4B,$59,$26,$2F,$85,$2F,$80,$6E,$01,$26,$47,$55 ; $39E3
-    DB $5A,$55,$54,$41,$26,$2F,$87,$2F,$80,$4E,$01,$26,$4D,$4F,$43,$4B ; $39F3
-    DB $59,$26,$2F,$87,$2F,$80,$CB,$02,$40,$4B,$49,$4D,$41,$47,$55,$52 ; $3A03
-    DB $45,$3B,$3B,$2F,$85,$2F,$80,$CB,$02,$40,$53,$54,$59,$4C,$49,$53 ; $3A13
-    DB $54,$3B,$3B,$3B,$3B,$2F,$85,$2F,$80,$CE,$02,$40,$4F,$54,$4F,$42 ; $3A23
-    DB $4F,$4B,$45,$3B,$3B,$3B,$2F,$87,$2F,$80,$CE,$02,$40,$43,$52,$59 ; $3A33
-    DB $42,$41,$42,$59,$3B,$3B,$3B,$3B,$2F,$87,$2F,$80,$01,$01,$03,$01 ; $3A43
+    DB $47,$48,$54,$2F,$8F,$2F,$80,$0A,$02,$30,$30,$30,$2F,$8F,$2F
+; BEGIN GENERATED HYBRID 39D2
+    DB $59,$94,$1C,$00,$00,$6D,$92,$21,$00,$00,$6D,$92,$21,$00,$00,$59
+    DB $94,$1C,$00,$00,$EA,$AB,$AF,$2A,$A0,$55,$F5,$D5,$57,$05,$14,$E6
+    DB $B9,$14,$8C,$0C,$EB,$B9,$17,$8C,$F4,$3D,$94,$20,$14,$F4,$44,$92
+    DB $1D,$14,$0C,$F5,$57,$05,$15,$14,$05,$BA,$13,$00,$00,$58,$93,$18
+    DB $00,$00,$6D,$92,$21,$00,$00,$59,$94,$1C,$00,$00,$EA,$AF,$AA,$AA
+    DB $55,$F5,$57,$55,$15,$1E,$BA,$10,$7C,$0C,$22,$BA,$13,$7C,$F4,$22
+    DB $BA,$13,$7C,$F4,$1E,$BA,$10,$7C,$0C,$55,$55,$05,$14,$AA,$AA,$0A
+    DB $A8,$AA,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+; END GENERATED HYBRID 39D2
+    DB $01,$01,$03,$01
     DB $01,$01,$03,$02,$02,$02,$01,$01,$01,$01,$02,$04,$04,$04,$06,$02 ; $3A53
     DB $02,$02,$02,$04,$02,$04,$04,$04,$06,$02,$02,$02,$02,$01,$01,$01 ; $3A63
     DB $01,$02,$04,$04,$04,$06,$02,$02,$02,$02,$06,$04,$05,$01,$01,$03 ; $3A73
@@ -1029,28 +1209,30 @@ FRUIT_POPUP_TIMER_NEXT:
     RET
     ASSERT $ == $3CF9
     DS $3D00-$,$00
-    DB $96,$03,$42,$4F          ; original text record; preserve its address.
-    DB $4E,$55,$53,$40,$50,$41,$43,$3B,$4D,$41,$4E,$40,$46,$4F,$52,$40 ; $3D04
-    DB $40,$40,$30,$30,$30,$40,$5D,$5E,$5F,$2F,$8E,$2F,$80,$3A,$03,$5C ; $3D14
-    DB $40,$31,$39,$38,$30,$40,$4D,$49,$44,$57,$41,$59,$40,$4D,$46,$47 ; $3D24
-    DB $25,$43,$4F,$25,$2F,$83,$2F,$80,$3D,$03,$5C,$40,$31,$39,$38,$30 ; $3D34
-    DB $40,$4D,$49,$44,$57,$41,$59,$40,$4D,$46,$47,$25,$43,$4F,$25,$2F ; $3D44
-    DB $83,$2F,$80,$C5,$02,$3B,$53,$48,$41,$44,$4F,$57,$40,$40,$40,$2F ; $3D54
-    DB $81,$2F,$80,$65,$01,$26,$42,$4C,$49,$4E,$4B,$59,$26,$40,$2F,$81 ; $3D64
-    DB $2F,$80,$C8,$02,$3B,$53,$50,$45,$45,$44,$59,$40,$40,$40,$2F,$83 ; $3D74
-    DB $2F,$80,$68,$01,$26,$50,$49,$4E,$4B,$59,$26,$40,$40,$2F,$83,$2F ; $3D84
-    DB $80,$CB,$02,$3B,$42,$41,$53,$48,$46,$55,$4C,$40,$40,$2F,$85,$2F ; $3D94
-    DB $80,$6B,$01,$26,$49,$4E,$4B,$59,$26,$40,$40,$40,$2F,$85,$2F,$80 ; $3DA4
-    DB $CE,$02,$3B,$50,$4F,$4B,$45,$59,$40,$40,$40,$40,$2F,$87,$2F,$80 ; $3DB4
-    DB $6E,$01,$26,$43,$4C,$59,$44,$45,$26,$40,$40,$2F,$87,$2F,$80,$C5 ; $3DC4
-    DB $02,$3B,$41,$41,$41,$41,$41,$41,$41,$41,$3B,$2F,$81,$2F,$80,$65 ; $3DD4
-    DB $01,$26,$42,$42,$42,$42,$42,$42,$42,$26,$2F,$81,$2F,$80,$C8,$02 ; $3DE4
-    DB $3B,$43,$43,$43,$43,$43,$43,$43,$43,$3B,$2F,$83,$2F,$80,$68,$01 ; $3DF4
-    DB $26,$44,$44,$44,$44,$44,$44,$44,$26,$2F,$83,$2F,$80,$CB,$02,$3B ; $3E04
-    DB $45,$45,$45,$45,$45,$45,$45,$45,$3B,$2F,$85,$2F,$80,$6B,$01,$26 ; $3E14
-    DB $46,$46,$46,$46,$46,$46,$46,$26,$2F,$85,$2F,$80,$CE,$02,$3B,$47 ; $3E24
-    DB $47,$47,$47,$47,$47,$47,$47,$3B,$2F,$87,$2F,$80,$6E,$01,$26,$48 ; $3E34
-    DB $48,$48,$48,$48,$48,$48,$26,$2F,$87,$2F,$80,$0C,$03,$50,$41,$43 ; $3E44
+; BEGIN GENERATED HYBRID 3D00
+    DB $3B,$BA,$0F,$00,$00,$3F,$BA,$14,$00,$00,$3F,$BA,$14,$00,$00,$3B
+    DB $BA,$0F,$00,$00,$85,$8D,$F5,$8D,$6B,$8E,$DF,$8E,$5A,$8F,$CF,$8F
+    DB $3C,$90,$B4,$90,$23,$91,$08,$46,$88,$49,$00,$4D,$B0,$50,$50,$54
+    DB $D0,$57,$80,$5B,$F8,$5E,$D0,$62,$A1,$91,$24,$92,$AC,$92,$17,$93
+    DB $80,$93,$CD,$93,$DA,$93,$DB,$93,$24,$92,$A2,$91,$25,$92,$AD,$92
+    DB $18,$93,$81,$93,$A2,$91,$35,$94,$60,$94,$AD,$92,$AA,$91,$AA,$91
+    DB $B5,$92,$18,$93,$AA,$91,$AA,$91,$AA,$91,$AA,$91,$AA,$91,$D1,$91
+    DB $4C,$92,$D1,$92,$3E,$93,$A1,$93,$0D,$94,$45,$94,$F1,$B9,$27,$BA
+    DB $FF,$91,$81,$92,$02,$93,$6C,$93,$F9,$93,$21,$94,$D2,$B9,$0A,$BA
+    DB $00,$BD,$13,$92,$95,$92,$16,$93,$16,$93,$16,$93,$16,$93,$16,$93
+    DB $16,$93,$16,$93,$74,$14,$BD,$99,$26,$BD,$B5,$38,$BD,$1C,$4A,$BD
+    DB $78,$5C,$BD,$F8,$6E,$BD,$00,$80,$BD,$DF,$92,$BD,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+; END GENERATED HYBRID 3D00
+    DB $0C,$03,$50,$41,$43
     DB $3B,$4D,$41,$4E,$2F,$8F,$2F,$80 ; $3E54
     ASSERT $ == $3E5C
 ; Source-built 6J mirror at BE5C. Raw 3E5C-3FF9 was unused zero padding.
@@ -1073,39 +1255,16 @@ FRUIT_POPUP_TIMER_NEXT:
     JP PLAYER_ANIMATION_X      ; BE89: retain mouth phase while facing opposite.
     JP PLAYER_ANIMATION_Y      ; BE8C.
 ROTATED_WALLS EQU $+$8000
-    CALL $946A                 ; BC=maze wall stream, HL=4000.
+    CALL $946A                 ; BC=compressed maze wall stream, HL=4000.
 WALL_STREAM_LOOP:
     LD A,(BC)
-    AND A
+    INC BC
+    OR A
     RET Z
-    JP M,WALL_STREAM_TILE+$8000
-    LD E,A
-    LD D,$00
-    ADD HL,DE
-    DEC HL
-    INC BC
-    LD A,(BC)
-WALL_STREAM_TILE:
-    INC HL
-    CALL $0F48                 ; rotated address + exact rotated wall glyph.
-    PUSH AF
-    PUSH HL
-    LD DE,$83E0
-    LD A,L
-    AND $1F
-    ADD A,A
-    LD H,$00
-    LD L,A
-    ADD HL,DE
-    POP DE
-    AND A
-    SBC HL,DE
-    POP AF
-    XOR $01
-    CALL $0F48
-    EX DE,HL
-    INC BC
+    CALL $B7D1                 ; bounded shared-dictionary expansion; HL advances.
     JR WALL_STREAM_LOOP
+    ASSERT $ <= $3EBE
+    DS $3EBE-$,$00              ; retain the fixed downstream helper addresses.
 ROTATED_DOTS_DRAW EQU $+$8000
     LD HL,$9499
     CALL $94BD
@@ -1119,7 +1278,7 @@ DOT_DRAW_ROW:
     LD C,$08
     LD A,(IX+$00)
 DOT_DRAW_BIT:
-    LD E,(IY+$00)
+    CALL $B7D4                 ; saved-dot stream: next exact offset, AF retained.
     ADD HL,DE
     RLCA
     JR NC,DOT_DRAW_SKIP
@@ -1128,12 +1287,12 @@ DOT_DRAW_BIT:
     CALL $0F45
     POP AF
 DOT_DRAW_SKIP:
-    INC IY
     DEC C
     JR NZ,DOT_DRAW_BIT
     INC IX
     DJNZ DOT_DRAW_ROW
     JP $94EC                   ; modified original energizer writer.
+    DS $3EF1-$,$00
 ROTATED_DOTS_SAVE EQU $+$8000
     LD HL,$9499
     CALL $94BD
@@ -1146,7 +1305,7 @@ ROTATED_DOTS_SAVE EQU $+$8000
 DOT_SAVE_ROW:
     LD C,$08
 DOT_SAVE_BIT:
-    LD E,(IY+$00)
+    CALL $B7D4                 ; saved-dot stream: next exact offset, AF retained.
     ADD HL,DE
     CALL $0F42
     CP $10
@@ -1155,12 +1314,12 @@ DOT_SAVE_BIT:
     CCF
 DOT_SAVE_SET:
     RL (IX+$00)
-    INC IY
     DEC C
     JR NZ,DOT_SAVE_BIT
     INC IX
     DJNZ DOT_SAVE_ROW
     JP $9504                   ; modified original energizer reader.
+    DS $3F24-$,$00
 POWER_DRAW EQU $+$8000
     LD A,(DE)
     PUSH HL

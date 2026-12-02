@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Execute packaged source-built palette and wall routines. Scenario seeding is
 -- RAM-only; the shipped game requires none of this harness.
 local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
@@ -14,7 +16,7 @@ local function palette(n)
  if n<2 then return 0x1d elseif n<5 then return 0x16 elseif n<9 then return 0x14 elseif n<13 then return 7 end
  return ({0x18,0x1d,0x16,0x14,7})[math.floor(((n-13)%20)/4)+1]
 end
-local function inverted(n) return n>=29 and math.floor((n-29)/16)%2==0 end
+local function inverted(n)return hybrid.rotated(n)end
 local function mapped(a,n)
  if not inverted(n) or a%32==0 then return a end
  return (a&0xfc00)|((a~0x3e0)&0x3e0)|((-a)&31)
@@ -63,7 +65,7 @@ emu.register_frame_done(function()
  check(mem:read_u8(0x4e13)==c.level and mem:read_u8(0x4e41)==0x68,"level/player state changed case"..index)
  check(mem:read_u8(0x4fae)==c.parameter,"E task parameter changed case"..index)
  check(cpu.state.SP.value==0x4fc0,"unbalanced stack case"..index)
- local maze=c.level<2 and 1 or c.level<5 and 2 or c.level<9 and 3 or c.level<13 and 4 or math.floor(((c.level-13)%16)/4)+1
+ local maze=hybrid.layout(c.level)
  local snapshot=""
  if c.kind=="board" and (c.level==2 or (c.level>=13 and c.level<=173 and (c.level-13)%4==0)) then
   snapshot="board-"..(c.level+1)..".png";screen:snapshot(snapshot)

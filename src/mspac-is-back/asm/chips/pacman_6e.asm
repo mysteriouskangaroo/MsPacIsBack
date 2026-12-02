@@ -1073,9 +1073,8 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $3E,$01 ; $0982 | reference: ld      a,#01		; A := #01
     DB $32,$00,$4E ; $0984 | reference: ld      (#4e00),a	; set game mode to demo
     DB $C9 ; $0987 | reference: ret     		; return (to #057F)
-    DB $EF ; $0988 | reference: rst     #28		; set task #00, parameter = #01. - clears the maze
-    DB $00 ; $0989 | reference: 01
-    DB $01 ; $098A
+    CALL $B7DA                 ; retire completed scene BEFORE queuing the maze.
+                              ; helper retains original RST28/task00,param01.
     DB $EF ; $098B | reference: rst     #28		; set task #01, parameter = #01. - colors the maze
     DB $01 ; $098C | reference: 01
     DB $01 ; $098D
@@ -1763,15 +1762,13 @@ ROTATION_PHASE:
     LD A,($4F00)                ; original intermission indicator, not new RAM.
     OR A
     JR NZ,ROTATION_NORMAL
-    LD A,($4E13)                ; current player's zero-based overall board.
-    SUB $1D                    ; board 30 starts loop three, the first rotated cycle.
-    JR C,ROTATION_NORMAL
+    CALL $B7CB                 ; zero-based presentation index modulo18.
+    CP 16
+    JR NC,ROTATION_CLASSIC
     RRCA
-    RRCA
-    RRCA
-    RRCA
-    AND $01
-    XOR $01                    ; first cycle inverted, then toggle every sixteen.
+    RRCA                       ; stages4..7 and12..15 rotate.
+ROTATION_CLASSIC:
+    AND 1                      ; stage16 classic normal,17 classic rotated.
     RET
 ROTATION_NORMAL:
     XOR A

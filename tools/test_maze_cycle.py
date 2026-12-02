@@ -61,7 +61,7 @@ def main():
     # Preserve invisible wall/filler bitmaps as well as the visible maze. Only
     # the six previously approved rotation glyphs may differ in the wall set.
     original=(root/'roms/mspacman/5e').read_bytes()
-    wall_differences=[code for code in range(0xc0,0x100) if code not in range(0xc2,0xc8) and gfx[16*code:16*code+16]!=original[16*code:16*code+16]]
+    wall_differences=[code for code in range(0xc0,0x100) if code not in (set(range(0xc2,0xce))|set(range(0xf6,0xfa))) and gfx[16*code:16*code+16]!=original[16*code:16*code+16]]
     result['wall_graphics_differences']=wall_differences
     if conflicts or wall_differences:result['passed']=False
     (output/('maze-cycle-installed-report.json' if args.installed else 'maze-cycle-report.json')).write_text(json.dumps(result,indent=2)+'\n')
@@ -69,7 +69,7 @@ def main():
     assert not conflicts,'HUD artwork reuses live maze glyphs: '+str(conflicts[:12])
     if not result['passed']:
         raise ValueError('Maze checks failed: '+str(result['failures'][:8])+f' ({len(result["failures"])} failures total)')
-    print('PASS maze cycle: 256 levels x 7 tables; 93 rendered levels with partial dot/energizer restore, completion and difficulty advance; two-player exchange; HUD/maze glyph separation and unchanged wall/filler graphics')
+    print('PASS maze cycle: 256 levels x 8 tables, nine geometries/18 presentations; 93 rendered levels with partial dot/energizer restore, completion and difficulty advance; two-player exchange; HUD/maze glyph separation and guarded seam artwork and native wall aliases')
     return 0
 
 

@@ -99,28 +99,50 @@ Use the overall board, not the cycling maze number, to select the speed tier. Bl
 ghosts retain original frightened speed, using per-ghost 4DA7-4DAA flags.
 Returning eyes and house movement are explicitly excluded by the user.
 
-Maze progression retains the stock first thirteen boards (2 on layout 1, 3 on
-layout 2, 4 each on layouts 3 and 4). Board 14 begins a repeating sixteen-board
-cycle: four each on layouts 1, 2, 3 and 4. Use shared selector 94BD, not a
-reset of overall level 4E13. Difficulty, fruit, palettes and intermissions
-continue using the overall level. U6 variation source is decoded assembly at
-8800-97FF; the reviewed source_encoding=u6-decoded build step scrambles it
-back into the physical 4096-byte U6. Other trees retain physical byte source.
+Maze progression now repeats EIGHTEEN single-board presentations from a new game:
+1-4 native Ms. mazes1-4;5-8 their180-degree rotations;9-12 mixtures1-4;
+13-16 their rotations;17 original Pac-Man;18 original Pac-Man rotated.
+Mixtures are1top/3bottom(split18),1top/4bottom(split16),2top/3bottom(split16),
+2top/4bottom(split16), using exact28x31 grids in asm/hybrid-mazes.json.
+Keep overall4E13 authoritative for difficulty, bonuses, speed tiers, colors and
+intermissions; modulo18 changes geometry/orientation only. U6 source is decoded
+8800-97FF, U5 decoded8000-87FF; preserve reviewed physical-chip encoding.
 
-From board 30, rotate the playfield 180 degrees for sixteen boards, then normal
-for sixteen; alternate each full cycle thereafter. Keep scores upright at the
-top and fruit history/remaining-life icons upright at the bottom. Actor positions and moving fruit rotate with the maze, but all artwork stays
-upright, with facing matched to travel. Joystick directions stay screen-relative.
-Rotate occupied rows 1..31, preserving blank row 0, to keep the original maze
-bounds; offset sprites with that same center. READY must draw/clear in the
-empty corridor just above the rotated house (offset 024E instead of 0252). Gate rotation
-by gameplay mode and the original intermission flag. Never rotate the whole
-screen through latch 5003 to implement this fixed-HUD feature. U5 variation
-source is decoded 8000-87FF and uses reviewed u5-decoded encoding. Six spare
-5e wall glyphs C2-C7 receive exact rotated copies during packaging; CI does not
-read graphics. Preserve startup checksums in 6E/6F/6H with two-pass assembly.
-Run tools/test_maze_cycle.py and tools/test_playfield_rotation.py (also with
---installed), plus tools/test_ghost_speed.py --inverted, for rotation changes.
+Generate all nine geometries from source with tools/generate_hybrid_mazes.py
+--write; a normal build independently rejects stale generated assembly/art/data.
+maze-sources.json and graphics/hybrid-wall-source.json are source descriptions,
+not permission to read original CPU ROMs during builds or CI. Eight keyed
+nine-word tables serve walls/dots/totals/energizers/scatter/fruit entry/exit and
+early tunnel masks. Dot words encode BIT cursors, not CPU addresses. Walls use
+an acyclic63-pair dictionary with maximum depth3; dots retain exactly240 offsets
+and the native30-byte saved bitmap. No new persistent RAM is allocated.
+
+Data pools are decodedU6 88C1-93DB and93F9-9469 plus HIGH6J B9D2-BA4E and
+BD00-BE4E. Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
+helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
+startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
+3B30-3CDF, fruit repair3CE0-3CF8, diagnostic3E4F and all decode traps.
+
+Keep scores, fruit history, lives and meters fixed/upright. Actor positions and
+moving fruit rotate, artwork stays upright and controls stay screen-relative.
+Occupied maze rows1..31 share the original center, row0 remains blank. READY
+uses the clear corridor above the rotated house(offset024E). Never implement
+this with whole-screen flip latch5003. Retain two-pass6E/6F/6H startup checks.
+Besides priorC2-C7 rotated wall glyphs, onlyC8-CD andF6-F9 are allocated for
+thin outline-only hybrid joins; native uses of duplicateF6-F9 remap to pixel-identical
+E6/E7/EA/EB. Mixture3 joins must stay two pixels wide: filled bodies overlap
+adjacent actor artwork. Preserve every other native wall/filler bitmap. Tunnel mouths use
+native curl tiles, including the non-walkable outside cells when needed.
+
+0988 CALLB7DA retires4F00 only for mode3/state23 BEFORE queuing maze drawing,
+then performs original RST28/task00,param01. Do not defer this to actor reset:
+post-intermission boards6/14/18 otherwise draw upright mazes with rotated actors.
+Keep the later93DC sprite-retirement guard as well. Real transition tests must
+compare rendered walls with the expected orientation, not only actor colors.
+Run test_maze_cycle.py, test_playfield_rotation.py, test_hybrid_mazes.py and
+board-start checks both normally and --installed. Also run board-start checks
+with --rack-skip, ghost_speed --inverted, HUD, palettes, bonuses and intermissions.
+See docs/HYBRID_MAZES.md for source ownership, test evidence and hardware limits.
 
 Sprite initialization must retire stale cutscene copying before writing new
 actor colors during gameplay next-board state 4E04=24. Preserve intermission

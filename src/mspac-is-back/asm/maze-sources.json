@@ -1,0 +1,253 @@
+{
+  "provenance": "Extracted once from commented source-built MsPacIsBack and speedup-originals; never original CPU ROM inputs.",
+  "variation_source_sha256": "adc4a76215645e9e7cea58ae6e16616cc044c8b3979f02f99889d385111a8983",
+  "canonical_source_sha256": "2b31db7d0398e2dd8f43d21533c693d574cc5122424b675e2947e3c906ef8da5",
+  "mazes": [
+    {
+      "name": "Maze 1",
+      "walls": "40fcd0d2d2d2d2d4fcda02dcfcfcfcfcfcfcda02dcfcfcfcd0d2d2d2d2d2d2d2d4fcda05dcfcda02dcfcfcfcfcfcfcda02dcfcfcfcda08dcfcda02e6ea02e7d2eb02e7d2d2d2d2d2d2eb02e7d2d2d2eb02e6e8e8e8ea02dcfcda02dee415dec0c0c0e402dcfcda02dee402e6e8e8e8e8ea02e6e8e8e8ea02e6ea02e6ea02dec0c0c0e402dcfcda02e7eb02e7e9e9e9f5e402def3e9e9eb02dee402dee402e7e9e9e9eb02dcfcda09dee402dee405dee402dee408dcfcfae8e8ea02e6e8ea02dee402dee402e6e8e8f4e402dee402e6e8e8e8ea02dcfcfbe9e9eb02dec0e402e7eb02e7eb02e7e9e9f5e402e7eb02def3e9e9eb02dcfcda05dec0e40bdee405dee405dcfcda02e6ea02dec0e402e6ea02ecd3d3d3ee02dee402e6ea02dee402e6ea02dcfcda02dee402e7e9eb02dee402dcfcfcfcda02e7eb02dee402e7eb02dee402dcfcda02dee406dee402f0fcfcfcda05dee405dee402dcfcda02dee402e6e8e8e8f4e402cefcfcfcda02e6e8e8f4e402e6e8e8f4e402dc00",
+      "dots": "62020113010101020104031306040301010101010101010101010101010101010101060403100306040310030604010101010101010c0301010101010107040c030607040c030604010101040c010101030101010403040f03030403040f03030403010101010f010101030403190403190403010101010f010101030403040f03030403040f030304010101040c0101010301010107040c030607040c030604010101010101010c030101010101010403100306040310030604030101010101010101010101010101010101010106040313060402011301010102010000000000000000000000000000000000000000",
+      "completion": 224,
+      "scatter": "1d221d394020403b",
+      "powers": [
+        16483,
+        16508,
+        17283,
+        17308
+      ],
+      "entrances": [
+        {
+          "script": "80aaaabfaa",
+          "count": 19,
+          "position": 3220
+        },
+        {
+          "script": "800a54555555ff5f55",
+          "count": 34,
+          "position": 62612
+        },
+        {
+          "script": "eaff5755f557ff154055",
+          "count": 39,
+          "position": 62540
+        },
+        {
+          "script": "eaaf02eaffffaa",
+          "count": 28,
+          "position": 3148
+        }
+      ],
+      "exits": [
+        {
+          "script": "55405555bf",
+          "count": 20,
+          "position": 0
+        },
+        {
+          "script": "aa80aaaabfaa",
+          "count": 23,
+          "position": 0
+        },
+        {
+          "script": "aa80aa0280aaaa",
+          "count": 26,
+          "position": 0
+        },
+        {
+          "script": "550000005555fdaa",
+          "count": 29,
+          "position": 0
+        }
+      ],
+      "tunnel_mask": "4909170917090ee0e0e029091709170900"
+    },
+    {
+      "name": "Maze 2",
+      "walls": "40fcda02ded8d2d2d2d2d2d2d2d6d8d2d2d2d2d4fcfcfcfcda02ded8d2d2d2d2d4fcda02dee408dee405dcfcfcfcfcda02dee405dcfcda02dee402e6e8e8e8ea02dee402e6ea02e7d2d2d2d2eb02e7eb02e6ea02dcfcda02dee402def3e9e9eb02dee402dee40cdee402dcfcda02dee402dee405dee402def2e8e8e8ea02e6ea02e6e8e8f4e402dcfcda02e7eb02dee402e6ea02e7eb02e7e9e9e9e9eb02dee402e7e9e9e9eb02dcfcda05dee402dee40cdee408dcfcfae8e8ea02dee402def2e8e8e8e8ea02e6e8e8ea02def2e8e8ea02e6ea02dcfcfbe9e9eb02e7eb02e7e9e9e9e9e9eb02e7e9f5e402def3e9e9eb02dee402dcfcda12dee402dee405dee402dcfcda02e6ea02e6e8e8e8e8ea02ecd3d3d3ee02e7eb02e7eb02e6ea02dee402dcfcda02dee402e7e9e9e9f5e402dcfcfcfcda08dee402e7eb02dcfcda02dee406dee402f0fcfcfcda02e6e8e8e8ea02dee405dcfcda02def2e8e8e8ea02dee402cefcfcfcda02dec0c0c0e402def2e8e8ea02dc00",
+      "dots": "660101010101030101010b0101070603030a0307060303010101010101010101010307030101010307030607030303070306070303010101010101010101010301010101010107030d060307030d0603040101010101010d0301010103040310030303040310010101030304030101010112010101040715040715040301010101120101010403100101010303040310030303040101010101010d030101010307030d060307030d0603070303010101010101010101010301010101010107030303070306070301010103070306070603030101010101010101010103070603030a03080101010101030101010b0101",
+      "completion": 244,
+      "scatter": "1d221d394020403b",
+      "powers": [
+        16485,
+        16507,
+        17285,
+        17307
+      ],
+      "entrances": [
+        {
+          "script": "02aaaa802a",
+          "count": 19,
+          "position": 3268
+        },
+        {
+          "script": "0240557f55155005",
+          "count": 30,
+          "position": 62660
+        },
+        {
+          "script": "eaff5755f5ff577f5505",
+          "count": 38,
+          "position": 62484
+        },
+        {
+          "script": "eaffffffeaafaa02",
+          "count": 29,
+          "position": 3092
+        }
+      ],
+      "exits": [
+        {
+          "script": "557f55d5ff",
+          "count": 18,
+          "position": 0
+        },
+        {
+          "script": "aabfaa2aa0eaffff",
+          "count": 29,
+          "position": 0
+        },
+        {
+          "script": "aa2aa0020000a0aa02",
+          "count": 33,
+          "position": 0
+        },
+        {
+          "script": "5515a02a005405000055fd",
+          "count": 44,
+          "position": 0
+        }
+      ],
+      "tunnel_mask": "42160a160a160a202020dee02220202020160a160a1600"
+    },
+    {
+      "name": "Maze 3",
+      "walls": "40fcd0d2d2d2d2d2d2d6e402e7d2d2d2d2d2d2d2d2d2d2d6d8d2d2d2d2d2d2d2d4fcda07dee40ddee408dcfcda02e6e8e8ea02dee402e6e8e8ea02e6e8e8e8ea02e7eb02e6ea02e6ea02dcfcda02def3e9eb02e7eb02e7e9f5e402e7e9e9f5e405dee402dee402dcfcda02dee409dee405dee402e6e8e8f4e402dee402dcfcda02dee402e6e8e8e8e8ea02e7eb02e6ea02e7eb02e7e9e9e9eb02e7eb02dcfcda02dee402e7e9e9e9f5e405dee40edcfcda02dee406dee402e6e8e8f4e402e6e8e8e8ea02e6e8e8e8e8e8f4fcda02e7eb02e6e8ea02e7eb02e7e9e9e9eb02def3e9e9eb02def3e9e9e9e9f5fcda05dec0e40bdee405dee405dcfcfae8e8ea02dec0e402e6ea02ecd3d3d3ee02dee402e6ea02dee402e6ea02dcfcfbe9e9eb02e7e9eb02dee402dcfcfcfcda02e7eb02dee402e7eb02dee402dcfcda09dee402f0fcfcfcda05dee405dee402dcfcda02e6e8e8e8e8ea02dee402cefcfcfcda02e6e8e8f4e402e6e8e8f4e402dc00",
+      "dots": "62010201010301010101010101010101010401010101010405030b0303030405030b0101010303040301010101010b060304031006030403100101010101010101010403010101010f0a03040f0a010101040c0101010301010107040c03030307040c03030304010101010101010c030101010304071504071504010101010101010c030101010307040c03030307040c03030304010101040c010101030101010403040f0a03010101010f0a03100101010101010101010403100603040301010101010b06030405030b01010103030405030b03030304010201010301010101010101010101010401010101010000",
+      "completion": 242,
+      "scatter": "402d1d221d394020",
+      "powers": [
+        16484,
+        16504,
+        17284,
+        17304
+      ],
+      "entrances": [
+        {
+          "script": "eaffabfaaaaa",
+          "count": 21,
+          "position": 3156
+        },
+        {
+          "script": "eaff575555d55755",
+          "count": 30,
+          "position": 62548
+        },
+        {
+          "script": "eaff575555d55755",
+          "count": 30,
+          "position": 62548
+        },
+        {
+          "script": "aaaabffabfaa",
+          "count": 21,
+          "position": 3156
+        }
+      ],
+      "exits": [
+        {
+          "script": "0500005405547ff50b",
+          "count": 34,
+          "position": 0
+        },
+        {
+          "script": "0a0000a80aa8bffaabaa",
+          "count": 37,
+          "position": 0
+        },
+        {
+          "script": "0a0000a80aa8bffaabaa",
+          "count": 37,
+          "position": 0
+        },
+        {
+          "script": "55415500a00240f557bf",
+          "count": 40,
+          "position": 0
+        }
+      ],
+      "tunnel_mask": "00"
+    },
+    {
+      "name": "Maze 4",
+      "walls": "40fcd0d2d2d2d2d2d2d2d2d4fcfcda02dee402dcfcfcfcfcd0d2d2d2d2d2d2d2d4fcda09dcfcfcda02dee402dcfcfcfcfcda08dcfcda02e6e8e8e8e8ea02e7d2d2eb02dee402e7d2d2d2d2eb02e6e8e8e8ea02dcfcda02e7e9e9e9f5e407dee409def3e9e9eb02dcfcda06dee402e6ea02e6e8f4f2e8ea02e6e8e8ea02dee405dcfcda02e6e8ea02e7eb02dee402e7e9e9e9e9eb02e7e9f5e402e7eb02e6ea02dcfcda02dec0e405dee40bdee405dee402dcfcda02dec0e402e6e8e8f4f2e8e8ea02e6e8e8e8ea02dee402e6e8e8f4e402dcfcda02e7e9eb02e7e9e9f5f3e9e9eb02e7e9e9f5e402e7eb02e7e9e9f5e402dcfcda09dee408dee408dee402dcfcda02e6e8e8e8e8ea02dee402ecd3d3d3ee02dee402e6e8e8e8ea02dee402dcfcda02def3e9e9e9eb02e7eb02dcfcfcfcda02e7eb02e7e9e9f5e402e7eb02dcfcda02dee409f0fcfcfcda08dee405dcfcda02dee402e6e8e8e8e8ea02cefcfcfcda02e6e8e8e8ea02dee402e6e8e8c700",
+      "dots": "620102010101010f010101020104070f06040701010107010101010106040101010103030705030101010404030307050303040401010103010101010101010101030101010304040f030604040f030604010101010101010c0101010101010304071203040712030403010101011201010104031607031607030101010112010101040712030407120304010101010101010c0101010101010304040f030604040f0306040401010103010101010101010101030101010304040303070503030401010101030307050301010104070101010701010101010604070f06040102010101010f0101010201000000000000",
+      "completion": 238,
+      "scatter": "64407c4084439c43",
+      "powers": [
+        16484,
+        16508,
+        17284,
+        17308
+      ],
+      "entrances": [
+        {
+          "script": "80aabefaaa",
+          "count": 20,
+          "position": 3212
+        },
+        {
+          "script": "0050fd55f5d55755",
+          "count": 29,
+          "position": 62604
+        },
+        {
+          "script": "eaff57d55ffd1550015055",
+          "count": 42,
+          "position": 62580
+        },
+        {
+          "script": "eaaffe2aa8aa",
+          "count": 21,
+          "position": 3188
+        }
+      ],
+      "exits": [
+        {
+          "script": "55504155fdaa",
+          "count": 21,
+          "position": 0
+        },
+        {
+          "script": "aaa082aafeaa",
+          "count": 24,
+          "position": 0
+        },
+        {
+          "script": "aaaf022aa0aaaa",
+          "count": 25,
+          "position": 0
+        },
+        {
+          "script": "555f01005055bf",
+          "count": 28,
+          "position": 0
+        }
+      ],
+      "tunnel_mask": "00"
+    },
+    {
+      "name": "Original Pac-Man",
+      "walls": "40fcd0d2d2d2d2d2d2d2d2d4fcfcfcda02dcfcfcfcd0d2d2d2d2d6d8d2d2d2d2d4fcda09dcfcfcfcda02dcfcfcfcda05dee405dcfcda02e6e8ea02e6ea02dcfcfcfcda02dcfcfcfcda02e6ea02e7eb02e6ea02dcfcda02defce402dee402dcfcfcfcda02dcfcfcfcda02dee405dee402dcfcda02defce402dee402dcfcfcfcda02dcfcfcfcda02def2e8e8ea02dee402dcfcda02e7e9eb02e7eb02e7d2d2d2eb02e7d2d2d2eb02e7e9e9e9eb02dee402dcfcda1bdee402dcfcda02e6e8f802f6e8e8e8e8e8e8f802f6e8e8e8ea02e6f802f6e8e8f4e402dcfcda02defce402f7e9e9f5f3e9e9f902f7e9e9e9eb02dee402f7e9e9f5e402dcfcda02defce405dee40bdee405dee402dcfcda02defce402e6ea02dee402ecd3d3d3ee02e6ea02dee402e6ea02dee402dcfcda02e7e9eb02dee402e7eb02dcfcfcfcda02dee402e7eb02dee402e7eb02dcfcda06dee405f0fcfcfcda02dee405dee405dcfcfae8e8e8ea02def2e8e8ea02cefcfcfcda02def2e8e8ea02def2e8e8ea02dc00",
+      "dots": "620102010101010c0101040101010404030c0303030404030c03010101030404030c06030404030c060304010101010101010101010101010101010101010101010101010304040f030604040f030604040101010c03010101030404030c0303030404030c0303030401010101030c01010103010101081808180401010101030c010101030101010404030c0303030404030c03030304040101010c030101010304040f030604040f03060401010101010101010101010101010101010101010101010101030404030c06030404030c06030404030c03010101030404030c030303040102010101010c010104010101",
+      "completion": 244,
+      "scatter": "1d221d394020403b",
+      "powers": [
+        16484,
+        16504,
+        17284,
+        17304
+      ],
+      "tunnel_mask": "00"
+    }
+  ]
+}

@@ -1,10 +1,18 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Real board transitions, including intermissions and the hardware sprite buffer.
 -- Only the dots-eaten counter is seeded to complete a board after five active
 -- frames. ROM code, color RAM, intermission flags and sprite colors are untouched.
 local cpu=manager.machine.devices[":maincpu"]
 local mem=cpu.spaces.program
+local rack_skip=os.getenv("MSPAC_RACK_SKIP")=="1"
+local rack=manager.machine.ioport.ports[":IN0"].fields["Rack Test (Cheat)"]
 local frame,lastlevel,active=0,-1,0
 local records,failures,writes,taps={},{},{},{}
+local min_sp,max_irq_cycles,irq_samples,max_irq_level=0x4fc0,0,0,-1
+local min_sp_pc,min_sp_level=0,-1
+local irq_start=nil
+local flag_writes={}
 local early_handoffs=0
 local legacy_counter_writes=0
 local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
@@ -16,21 +24,40 @@ end
 local function finish()
     if #records~=93 then failures[#failures+1]="expected 93 active board starts; observed "..#records end
     if early_handoffs~=92 then failures[#failures+1]="expected 92 next-board handoffs; observed "..early_handoffs end
+    -- Native animation state ends at4F5B; leave a four-byte guard below stack.
+    if min_sp<0x4f60 then failures[#failures+1]="stack exceeded reviewed scratch range: "..min_sp end
+    if irq_samples==0 or max_irq_cycles>=50688 then failures[#failures+1]="interrupt exceeded one frame or no samples: "..max_irq_cycles end
     local escaped={};for _,v in ipairs(failures) do escaped[#escaped+1]=string.format("%q",v) end
     local f=assert(io.open("board-start-colors-result.json","w"))
-    f:write('{"passed":'..tostring(#failures==0)..',"boards":'..#records..',"frames":'..frame..',"early_handoffs":'..early_handoffs..',"legacy_counter_writes":'..legacy_counter_writes..',"starts":['..table.concat(records,",")..'],"color_writes":['..table.concat(writes,",")..'],"failures":['..table.concat(escaped,",")..']}\n')
+    f:write('{"passed":'..tostring(#failures==0)..',"min_sp":'..min_sp..',"min_sp_pc":'..min_sp_pc..',"min_sp_level":'..min_sp_level..',"max_irq_cycles":'..max_irq_cycles..',"irq_samples":'..irq_samples..',"max_irq_level":'..max_irq_level..',"boards":'..#records..',"frames":'..frame..',"early_handoffs":'..early_handoffs..',"legacy_counter_writes":'..legacy_counter_writes..',"flag_writes":['..table.concat(flag_writes,',')..'],"starts":['..table.concat(records,",")..'],"color_writes":['..table.concat(writes,",")..'],"failures":['..table.concat(escaped,",")..']}\n')
     f:close();manager.machine:exit()
 end
 emu.register_frame_done(function()
     frame=frame+1
     if frame==760 then coin:set_value(1) elseif frame==764 then coin:set_value(0) elseif frame==800 then start:set_value(1) elseif frame==804 then start:set_value(0) end
+    if rack_skip and mem:read_u8(0x4e04)~=3 then rack.user_value=16 end
     if frame==1 then
+        rack.user_value=16
         taps[#taps+1]=mem:install_write_tap(0x4e06,0x4e08,"legacy_cutscene_counters",function(offset,data,mask)
             if frame>700 and data~=0 then legacy_counter_writes=legacy_counter_writes+1;failures[#failures+1]="nonzero legacy Pac-Man scene counter" end
         end)
     end
     if frame==1000 then
+        taps[#taps+1]=mem:install_write_tap(0x4f00,0x4fbf,"observed_stack",function(offset,data,mask)
+            local sp=cpu.state.SP.value
+            if sp>=0x4c00 and sp<=0x4fc0 and sp<min_sp then min_sp=sp;min_sp_pc=cpu.state.PC.value;min_sp_level=mem:read_u8(0x4e13) end
+        end)
+        taps[#taps+1]=mem:install_write_tap(0x5000,0x5000,"observed_irq",function(offset,data,mask)
+            if mem:read_u8(0x4e00)~=3 then irq_start=nil;return end
+            local ticks=emu.time()*3072000
+            if data==0 then irq_start=ticks elseif data==1 and irq_start then
+                local cycles=math.floor(ticks-irq_start+0.5);irq_samples=irq_samples+1
+                if cycles>max_irq_cycles then max_irq_cycles=cycles;max_irq_level=mem:read_u8(0x4e13) end
+                irq_start=nil
+            end
+        end)
         taps[#taps+1]=mem:install_write_tap(0x4f00,0x4f00,"intermission_handoff",function(offset,data,mask)
+            if mem:read_u8(0x4e13)<18 and #flag_writes<400 then flag_writes[#flag_writes+1]=string.format('{"n":%d,"state":%d,"pc":%d,"data":%d}',mem:read_u8(0x4e13),mem:read_u8(0x4e04),cpu.state.PC.value,data) end
             if data==0 and cpu.state.PC.value==0x93f0 and mem:read_u8(0x4e00)==3 and mem:read_u8(0x4e04)==0x24 then early_handoffs=early_handoffs+1 end
         end)
         for _,address in ipairs({0x4c03,0x4c05,0x4c07,0x4c09,0x4c0b}) do
@@ -63,6 +90,20 @@ emu.register_frame_done(function()
                 end
             end
             if mem:read_u8(0x4012)~=0x29 or mem:read_u8(0x400f)~=0x2a or mem:read_u8(0x4032)~=0x8d or mem:read_u8(0x402f)~=0x8e then failures[#failures+1]="board "..(n+1).." centered meters missing" end
+            -- Check the real queued draw, including post-cutscene flag lifetime.
+            local expected=hybrid.images[hybrid.layout(n)]
+            for offset=0x40,0x3bf do
+                local value=expected:byte(offset+1);local a=0x4000+offset
+                if hybrid.rotated(n) and offset%32~=0 then
+                    a=0x8400-a
+                    if value>=0xc0 then value=hybrid.rotation[value-0xbf] end
+                end
+                local actual=mem:read_u8(a)
+                if (actual>=0xc0 or value>=0xc0) and actual~=value then
+                    failures[#failures+1]=string.format("board%d real maze orientation at%04X:%02X/%02X",n+1,a,actual,value)
+                    break
+                end
+            end
             local expected_palette=n<2 and 0x1d or n<5 and 0x16 or n<9 and 0x14 or n<13 and 7 or ({0x18,0x1d,0x16,0x14,7})[math.floor(((n-13)%20)/4)+1]
             local actual_palette=mem:read_u8(0x4441)&0x3f
             if actual_palette~=expected_palette then failures[#failures+1]=string.format("board%d maze palette%02X expected%02X",n+1,actual_palette,expected_palette) end
@@ -72,12 +113,13 @@ emu.register_frame_done(function()
                 if value~="1,3,5,7,9" then failures[#failures+1]="board "..(n+1).." character colors "..value end
             end
         end
-        if active==3 and (n<14 or (n>=13 and (n-13)%4==0) or (n>=29 and n<=44)) then
+        if rack_skip and n==5 and (active==30 or active==120 or active==240) then manager.machine.screens[":screen"]:snapshot("board-6-active-"..active..".png") end
+        if active==3 and (n<18 or n%18==0) then
             manager.machine.screens[":screen"]:snapshot("board-"..(n+1).."-background.png")
         end
-        if active>=5 then
-            local maze=n<2 and 1 or n<5 and 2 or n<9 and 3 or n<13 and 4 or math.floor(((n-13)%16)/4)+1
-            mem:write_u8(0x4e0e,({224,244,242,238})[maze])
+        if active>=(rack_skip and n==5 and 300 or 5) then
+            local maze=hybrid.layout(n)
+            if rack_skip then rack.user_value=0 else mem:write_u8(0x4e0e,hybrid.totals[maze]) end
         end
     end
     if frame>=60000 then finish() end

@@ -15,6 +15,14 @@ spec.loader.exec_module(project)
 
 
 class SourceValidationTests(unittest.TestCase):
+    def test_hybrid_graphics_sources_and_allocations_are_pinned(self):
+        manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+        settings=manifest['hybrid_wall_graphics']
+        self.assertEqual([item['size']for item in settings],[96,64])
+        for key,value in [('source','../roms/5e'),('source','graphics/patch.bin'),('offset',0xfc0),('size',128)]:
+            altered=json.loads(json.dumps(manifest));altered['hybrid_wall_graphics'][0][key]=value
+            with self.assertRaises(ValueError):project.check_layout(altered)
+
     def test_centered_hud_guards_tiles_and_source_paths(self):
         slots=list(project.HUD_CENTER_GLYPHS)
         spec={'glyphs':slots,'original_glyphs':['00'*16]*14}

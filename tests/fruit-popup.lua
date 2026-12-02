@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Test-only RAM seeds: real coin/start, main-loop releases, collisions and IRQ timers.
 local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local canonical=os.getenv("MSPAC_FRUIT_CANONICAL")=="1"
@@ -30,8 +32,8 @@ local function finish()
 end
 local function energizers(level,n)
  local maze=level<2 and 0 or level<5 and 1 or level<9 and 2 or level<13 and 3 or ((level-13)//4)%4
- local table=mem:read_u16(0x951c+2*maze)
- for i=0,3 do local a=mem:read_u16(table+2*i);if not canonical and level>=29 and ((level-29)//16)%2==0 then a=0x8400-a end;mem:write_u8(a,i<n and 0x14 or 0x40)end
+ local table=canonical and mem:read_u16(0x951c+2*maze) or hybrid.power_pointer(level)
+ for i=0,3 do local a=mem:read_u16(table+2*i);if not canonical and hybrid.rotated(level) then a=0x8400-a end;mem:write_u8(a,i<n and 0x14 or 0x40)end
 end
 local function begin()
  index=index+1;if index>#cases then finish();return end

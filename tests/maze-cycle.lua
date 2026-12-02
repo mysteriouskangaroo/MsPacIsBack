@@ -1,22 +1,17 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Execute only source-built game code from the exact packaged merged archive.
 -- RAM-resident call stubs isolate routines; these are seeded integration tests.
 local cpu=manager.machine.devices[":maincpu"]
 local mem=cpu.spaces["program"]
 local frame=0
 local waiting_since=0
-local rotation={192,193,206,207,240,241,250,251,200,201,202,203,204,205,194,195,213,212,211,210,209,208,217,216,215,214,220,220,218,218,228,228,227,226,225,224,222,222,235,234,233,232,231,230,239,238,237,236,196,197,245,244,243,242,235,234,231,230,198,199,252,253,254,255}
+local rotation=hybrid.rotation
 local cases={}
 local failures={}
-local tables={0x9474,0x9499,0x94b5,0x951c,0x9578,0x87f8,0x8800}
-local pointers={
-    {0x88c1,0x8bae,0x8ea8,0x9179},
-    {0x8a3b,0x8d27,0x9018,0x92ec},
-    {0x8b2c,0x8e17,0x9109,0x93f9},
-    {0x8b35,0x8e20,0x9112,0x93fa},
-    {0x8b2d,0x8e18,0x910a,0x9402},
-    {0x8b4f,0x8e40,0x911a,0x940a},
-    {0x8b82,0x8e73,0x9142,0x943c}}
-local totals={224,244,242,238}
+local tables=hybrid.keys
+local pointers=hybrid.tables
+local totals=hybrid.totals
 local phase="lookup"
 local level=0
 local render_stage=0
@@ -25,10 +20,7 @@ local glyph_usage={}
 local expected_image=nil
 local function word(a) return mem:read_u8(a)+256*mem:read_u8(a+1) end
 local function writeword(a,v) mem:write_u8(a,v%256); mem:write_u8(a+1,math.floor(v/256)%256) end
-local function layout(n)
-    if n<2 then return 1 elseif n<5 then return 2 elseif n<9 then return 3 elseif n<13 then return 4 end
-    return math.floor(((n-13)%16)/4)+1
-end
+local layout=hybrid.layout
 local function check(ok,name)
     if not ok then failures[#failures+1]=name.." at zero-based level "..level end
 end
@@ -86,7 +78,7 @@ local function serialize(v)
 end
 local function finish()
     local f=assert(io.open("maze-cycle-result.json","w"))
-    f:write('{"passed":'..tostring(#failures==0)..',"lookup_levels":256,"tables_per_level":7,"rendered_levels":93,"cases":'..serialize(cases)..',"glyph_usage":'..serialize(glyph_usage)..',"failures":'..serialize(failures)..'}\n')
+    f:write('{"passed":'..tostring(#failures==0)..',"lookup_levels":256,"tables_per_level":8,"rendered_levels":93,"cases":'..serialize(cases)..',"glyph_usage":'..serialize(glyph_usage)..',"failures":'..serialize(failures)..'}\n')
     f:close(); manager.machine:exit()
 end
 emu.register_frame_done(function()
@@ -107,7 +99,7 @@ emu.register_frame_done(function()
         for i,address in ipairs(tables) do
             local result=0x4f80+(i-1)*4
             check(word(result)==pointers[i][maze],"wrong table pointer "..string.format("%04X",address))
-            check(word(result+2)==address+(maze-1)*2+1,"HL contract")
+            check(word(result+2)==hybrid.table_addresses[i]+(maze-1)*2+1,"HL contract")
         end
         check(cpu.state["DE"].value==0xbeef,"DE preservation")
         check(mem:read_u8(0x4e13)==level,"overall level preservation")
@@ -134,10 +126,17 @@ emu.register_frame_done(function()
             local entries={}
             for code=0,255 do if usage[code] then entries[#entries+1]={code,usage[code]} end end
             glyph_usage[#glyph_usage+1]={level,entries}
+            -- Independent collision-mask comparison to the supplied ASCII grids.
+            -- Screen addressing: logical x grows against the native column index.
+            for y,row in ipairs(hybrid.tiles[maze]) do for x=1,28 do
+                local a=0x4000+(30-x)*32+y
+                if hybrid.rotated(level) then a=0x8400-a end
+                local c=row:sub(x,x)
+                check((mem:read_u8(a)<0xc0)==(c==" " or c=="." or c=="o"),"source corridor mask "..x..","..y)
+            end end
             local screen=image()
-            if not shapes[maze] then shapes[maze]=screen end
-            local expected=shapes[maze]
-            if level>=29 and math.floor((level-29)/16)%2==0 then
+            local expected=hybrid.images[maze]
+            if hybrid.rotated(level) then
                 local rotated={}
                 for i=1,#expected do
                     local value=expected:byte(i)
@@ -148,7 +147,11 @@ emu.register_frame_done(function()
                 end
                 expected=table.concat(rotated)
             end
-            check(screen==expected,"rendered maze must match its orientation and first appearance")
+            if screen~=expected then
+                local diffs={}
+                for i=1,#screen do if screen:byte(i)~=expected:byte(i) and #diffs<8 then diffs[#diffs+1]=string.format("%04X:%02X/%02X",0x3fff+i,screen:byte(i),expected:byte(i))end end
+                check(false,"source tile mismatch "..table.concat(diffs,","))
+            end
             mem:write_u8(dots[1],0x40); mem:write_u8(energizers[1],0x40)
             expected_image=image()
             local code={0xf3}

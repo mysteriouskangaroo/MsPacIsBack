@@ -1,17 +1,12 @@
 # Playfield rotation
 
-The stock opening and four-of-each returning layout sequence remain intact.
-Boards 30-45 rotate the playfield 180 degrees; 46-61 are normal; 62-77 rotate
-again. The orientation alternates every sixteen boards thereafter, while the
-overall level continues normally. The byte-sized stock level counter and its
-other late-game behaviors have not been redesigned.
-
-Scores stay upright at the top. Fruit history and remaining-life icons stay
-upright at the bottom. Moving fruit and character positions rotate
-with the maze; their artwork stays upright and faces travel. Joystick directions
-remain screen-relative. Attract and intermissions remain unrotated; the second Act III has the separate Missy content change.
-The first thirteen boards form loop one; 14-29 form loop two; rotation begins
-on loop three (30-45).
+The [18-board cycle](HYBRID_MAZES.md) rotates native layouts on5-8,
+hybrids on13-16, and original Pac-Man on18, repeating from19. The overall
+level still advances normally. Scores stay upright at the top; history,
+lives and meters stay at the bottom. Actor positions rotate with the maze,
+artwork stays upright and joystick directions remain screen-relative.
+Attract and live intermissions remain unrotated. Completed intermissions
+retire their flag BEFORE queued next-board drawing, fixing boards6/14/18.
 
 ## Implementation
 
@@ -24,12 +19,18 @@ corridor above the rotated house; showing/clearing it leaves walls intact.
 Logical actor coordinates,
 ghost AI, fruit paths, scoring and difficulty remain in use. U5 overlays must
 be changed in decoded U5 source, rather than overwritten physical 6H bytes.
-Six exact rotated wall glyphs are generated in unused 5e slots C2-C7; all HUD
+Six exact rotated wall glyphs are generated in unused 5e slots C2-C7. Ten
+source-defined thin outline joins inC8-CD/F6-F9 complete the hybrids; all HUD
 glyphs remain intact. CPU chips are always assembled from source. See the
 [rule trace](../src/mspac-is-back/GAME_RULE_TRACES.md) and the reproducible
 `AnnotateMsPacManMazeCycle.java` Ghidra script for addresses and evidence.
 
 ## Local verification
+
+The older dated results below describe the earlier four-maze feature.
+Current nine-maze/18-presentation coverage and storage are in
+[Hybrid mazes](HYBRID_MAZES.md).
+
 
 After `./build.ps1`:
 
@@ -47,10 +48,10 @@ python tools/test_board_start_colors.py --installed
 
 November 30, 2026 (America/New_York): source assembly/structure, actual-package
 startup smoke, 22 ROM-free tests, and all scenarios above passed locally.
-The exact installed archive and six clone companions were tested. Generated
+The exact installed archive and nine clone companions were tested. Generated
 reports record their source/archive/companion digests under the variation build.
 
-- Maze tests check all 256 level bytes against seven geometry tables, render
+- Maze tests check all 256 level bytes against eight geometry tables, render
   boards 1-93, and check dot/energizer counts, partially eaten save/restore,
   completion, difficulty advance and player exchange. Rotated screens are
   compared with their normal layout using exact wall-glyph rotation.
@@ -62,7 +63,7 @@ reports record their source/archive/companion digests under the variation build.
   flip bytes match the original upright rendering at the matching mirrored
   subpixel phase for every facing, blue state,
   fruit and cabinet presentation.
-- Raster tests independently measure all four rendered mazes: occupied pixels
+- Raster tests independently measure all nine rendered mazes: occupied pixels
   retain upright X=0-223, Y=24-271 in either orientation. READY show/clear tests
   use real text tasks in both orientations and assert an initially empty
   corridor and unchanged maze cells outside its six text/color cells. Generated

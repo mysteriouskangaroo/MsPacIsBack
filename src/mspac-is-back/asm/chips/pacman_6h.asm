@@ -1745,10 +1745,12 @@ CUTSCENE_HUD_GATE:
     DB $77,$00,$C3,$F4,$2D ; $2FB5
     ASSERT $ == $2FBA
 ; Exact 180-degree glyphs; missing originals use six clone-local spare tiles.
-    DB $C0,$C1,$CE,$CF,$F0,$F1,$FA,$FB,$C8,$C9,$CA,$CB,$CC,$CD,$C2,$C3
+; BEGIN GENERATED HYBRID 2FBA
+    DB $C0,$C1,$CE,$CF,$F0,$F1,$FA,$FB,$C9,$C8,$CA,$CB,$F7,$F6,$C2,$C3
     DB $D5,$D4,$D3,$D2,$D1,$D0,$D9,$D8,$D7,$D6,$DC,$DC,$DA,$DA,$E4,$E4
     DB $E3,$E2,$E1,$E0,$DE,$DE,$EB,$EA,$E9,$E8,$E7,$E6,$EF,$EE,$ED,$EC
-    DB $C4,$C5,$F5,$F4,$F3,$F2,$EB,$EA,$E7,$E6,$C6,$C7,$FC,$FD,$FE,$FF
+    DB $C4,$C5,$F5,$F4,$F3,$F2,$CD,$CC,$F9,$F8,$C6,$C7,$FC,$FD,$FE,$FF
+; END GENERATED HYBRID 2FBA
     ASSERT $ == $2FFA
     DS $2FFE-$,$00
     DB CHECKSUM_EVEN,CHECKSUM_ODD

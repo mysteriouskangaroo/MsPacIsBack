@@ -18,20 +18,18 @@ Blue ghosts retain their original frightened speed, including in tunnels
 and while flashing.
 Returning eyes and movement inside the ghost house retain their original speed.
 
-Maze layouts keep the stock opening: **2 on layout 1, 3 on layout 2, 4 on
-layout 3, and 4 on layout 4**. From board 14, they repeat **four each on
-layouts 1, 2, 3, and 4**. Overall difficulty, fruit, palette and intermission
-progression continue; returning to layout 1 does not restart the game.
+The maze sequence repeats every **18 boards**, with one stage per presentation:
 
-From **board 30**, the playfield rotates **180 degrees** for one sixteen-board
-cycle. Boards **46-61** return to normal, **62-77** rotate again, and orientation
-continues alternating each full cycle. Scores stay upright at the top; fruit
-history and remaining-life icons stay upright at the bottom. Moving fruit and
-character positions rotate with the maze; artwork stays upright and faces the
-direction of travel. Joystick controls remain screen-relative. Rotation starts
-on loop three: boards 1-13 form the first loop, 14-29 the second, and 30-45
-the third. The maze keeps its original center; READY appears just above the
-rotated ghost house and clears without erasing walls.
+1. Four original Ms. Pac-Man layouts.
+2. Those four layouts rotated180 degrees.
+3. Four hybrids:1top/3bottom,1top/4bottom,2top/3bottom,2top/4bottom.
+4. Those four hybrids rotated180 degrees.
+5. Original Pac-Man, then original Pac-Man rotated180 degrees.
+
+Board19 returns to layout1. Overall difficulty, ghost speed, fruit, palettes
+and intermissions continue advancing. Scores and bottom fruit/lives/meters
+stay upright; actors stay upright and controls remain screen-relative. READY
+appears above the rotated house. See [hybrid mazes and validation](docs/HYBRID_MAZES.md).
 
 After board **13**, the second Act III becomes **ACT 4 MISSY**. Junior waits
 beside his parents, and the stork reveals a baby girl with a tiny red bow.
@@ -44,7 +42,7 @@ See [intermission implementation and checks](docs/MISSY_INTERMISSION.md).
 After **banana on board 7**, **Galaxian on board 8** is worth **7,650 points**.
 From board 9, maximum bonuses cycle apple, pear, banana, Galaxian. Each eaten
 energizer lowers each newly appearing bonus by one step. The bottom history
-scrolls the last seven boards, using distinct question-mark/fruit icons. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md).
+scrolls the last five boards, using distinct question-mark/fruit icons. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md).
 
 ## Build and deploy
 
@@ -59,9 +57,9 @@ The merged template and extracted files come from the project's immutable
 members are preserved (86 output members). MAME prefers matching shared CRCs
 inside a merged archive, so the build also tests/deploys identical loose copies
 of those nine files. Keep the `mspacmnf/` folder beside the archive when copying
-this game. 5E changes six unused wall glyphs and nine formerly blank intermission
+this game. 5E adds six rotated wall glyphs, ten hybrid-join glyphs, and nine formerly blank intermission
 glyphs. Eight blank HUD glyphs add Galaxian and four exact native fruit icons with
-tiny white question marks. Maze filler glyphs stay unchanged. 5F reuses two
+tiny white question marks. Four duplicate wall aliases are remapped to identical artwork before their slots are reused. Other maze/filler glyphs stay unchanged. 5F reuses two
 duplicate sprite aliases for Galaxian and 7650; intermission artwork stays intact. The complete 256-byte
 `src/mspac-is-back/build/assets/82s126.4a` output is also required on real
 hardware: palette02 supplies alien colors, and13 adds white to the risk
@@ -93,9 +91,11 @@ opens MAME settings, **Esc** exits. Use `-Debugger` for the MAME debugger.
 ./tools/Start-Mame.ps1 -Tree originals         # unchanged slow stock reference
 ./tools/Test-GhostSpeed.ps1                    # builds and tests both fast trees
 python tools/test_maze_cycle.py                # maze draw/restore/progression
+python tools/test_hybrid_mazes.py                # all18 presentations and native fruit routes
+python tools/test_board_start_colors.py --rack-skip # real rack-test transitions
 python tools/test_playfield_rotation.py         # orientation, HUD, controls and mouth phases
 python tools/test_board_start_colors.py         # 93 real board transitions and sprite colors
-python tools/test_ghost_speed.py --inverted      # movement on inverted board 30
+python tools/test_ghost_speed.py --inverted      # movement in rotated presentations
 python tools/test_missy_intermission.py --installed # Acts IV/V and original scenes
 python tools/test_galaxian_bonus.py --installed      # bonus, scoring and rolling history
 ./src/mspac-is-back/asm/test-mame.ps1           # narrow startup/coin/start smoke

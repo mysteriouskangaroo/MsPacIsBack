@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Exercise real intermission entry/exit, seeding only overall board and dots.
 -- No program ROM, animation script, sprite, palette or video RAM is patched.
 local cpu=manager.machine.devices[":maincpu"]
@@ -137,8 +139,8 @@ emu.register_frame_done(function()
   warm=warm+1
   if warm==5 then
    local n=levels[index]
-   local maze=n<2 and 1 or n<5 and 2 or (variant and n>=13) and (math.floor(((n-13)%16)/4)+1) or (3+math.floor((n-5)/4)%2)
-   mem:write_u8(0x4e13,n);mem:write_u8(0x4e0e,({224,244,242,238})[maze]);seeded=true
+   local maze=variant and hybrid.layout(n) or (n<2 and 1 or n<5 and 2 or (3+math.floor((n-5)/4)%2))
+   mem:write_u8(0x4e13,n);mem:write_u8(0x4e0e,(variant and hybrid.totals or {224,244,242,238})[maze]);seeded=true
   end
  end
 end,"frame")

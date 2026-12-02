@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local screen=manager.machine.screens[":screen"]
 local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
@@ -29,8 +31,8 @@ emu.register_frame_done(function()
  if mem:read_u8(0x4e13)<requested-1 then
   if mem:read_u8(0x4e04)==3 then
    local n=mem:read_u8(0x4e13)
-   local maze=n<2 and 1 or n<5 and 2 or n<9 and 3 or n<13 and 4 or math.floor(((n-13)%16)/4)+1
-   mem:write_u8(0x4e0e,({224,244,242,238})[maze])
+   local maze=hybrid.layout(n)
+   mem:write_u8(0x4e0e,hybrid.totals[maze])
   end
   return
  end
@@ -40,8 +42,8 @@ emu.register_frame_done(function()
    completed=true;finish();return
   end
   if mem:read_u8(0x4e04)==3 then
-   local n=mem:read_u8(0x4e13);local maze=math.floor(((n-13)%16)/4)+1
-   mem:write_u8(0x4e0e,({224,244,242,238})[maze])
+   local n=mem:read_u8(0x4e13);local maze=hybrid.layout(n)
+   mem:write_u8(0x4e0e,hybrid.totals[maze])
   end
   return
  end

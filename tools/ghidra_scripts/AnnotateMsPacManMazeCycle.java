@@ -2,9 +2,13 @@ import ghidra.app.script.GhidraScript;
 
 public class AnnotateMsPacManMazeCycle extends GhidraScript {
     public void run() throws Exception {
-        // Only the enabled daughterboard view contains this routine.
-        if (getByte(toAddr(0x94bd)) != (byte)0x3a || getByte(toAddr(0x94be)) != (byte)0x13) return;
         String tree=getScriptArgs()[0];
+        if (tree.equals("mspac-is-back") && getByte(toAddr(0x94bd)) == (byte)0xd5) {
+            annotateHybridCycle();
+            return;
+        }
+        // Canonical four-maze selector: retain its original analysis unchanged.
+        if (getByte(toAddr(0x94bd)) != (byte)0x3a || getByte(toAddr(0x94be)) != (byte)0x13) return;
         setEOLComment(toAddr(0x92e7),tree.equals("mspac-is-back")
             ? "Layout4 perimeter fix: C7 mirrored as C6 by242D/2440. Exact original F4/F5 plus eight outer-outline pixels per tile; existing rotation maps to FB/FA. No geometry/stream-length change."
             : "Layout4 final wall token F4, mirrored to F5 by242D/2440. Its bottom-center junction omits16 outer-outline pixels at upright X104..119,Y271; original artwork quirk.");
@@ -58,4 +62,38 @@ public class AnnotateMsPacManMazeCycle extends GhidraScript {
             setPlateComment(toAddr(0x94bd),"Variation retains the stock thirteen-board opening. Unsigned CP 0D / JR C selects that table only for levels 0..12. Otherwise maze=((level-13)&0F)>>2, yielding four boards each on layouts 1/2/3/4 from board 14. Rejoins the shared pointer lookup, preserving DE and never writing 4E13. All geometry-dependent consumers therefore agree. U6 is assembled in decoded CPU address order and scrambled for physical storage by the source build; package as mspacmnf/u6 without changing the parent's U6. Separate overall-level palette, difficulty, fruit, intermission and tunnel-marker policies are retained.");
         }
     }
+    private int word(long address) throws Exception {
+        return (getByte(toAddr(address))&255)|((getByte(toAddr(address+1))&255)<<8);
+    }
+    private void annotateHybridCycle() throws Exception {
+        long[][] pools={{0x88c1,0x93db},{0x93f9,0x9469},{0xb9d2,0xba4e},{0xbd00,0xbe4e}};
+        for(long[] pool:pools) {
+            clearListing(toAddr(pool[0]),toAddr(pool[1]));
+            createData(toAddr(pool[0]),new ghidra.program.model.data.ArrayDataType(
+                ghidra.program.model.data.ByteDataType.dataType,(int)(pool[1]-pool[0]+1),1));
+            setPlateComment(toAddr(pool[0]),"Generated source-only hybrid maze DATA, not executable code. Walls use a depth-three acyclic pair dictionary; dots use packed three-bit tokens/literals; records also hold native/new fruit paths and keyed nine-entry tables. Exact ownership, encodings and source grids are in asm/hybrid-generated.json. Preserve adjacent93DC sprite/Chase code,946A executable entry,3A4F Easter egg and3E4F diagnostic text. CPU mirrors do not create extra storage.");
+        }
+        long[] entries={0x94bd,0xb7cb,0xb7ce,0xb7d1,0xb7d4,0xb7d7,0xb7da,0x0f3c,0xbe8f,0xbebe,0xbef1};
+        String[] names={"HYBRID_TABLE_LOOKUP","HYBRID_STAGE_INDEX","HYBRID_GEOMETRY_INDEX","HYBRID_WALL_EXPANSION","HYBRID_SAVED_DOT_OFFSET","HYBRID_WALL_MIRROR","HYBRID_BEGIN_BOARD","HYBRID_ROTATION_PHASE","HYBRID_WALL_STREAM","HYBRID_DOT_DRAW","HYBRID_DOT_SAVE"};
+        for(int i=0;i<entries.length;i++){createLabel(toAddr(entries[i]),names[i],true);disassemble(toAddr(entries[i]));}
+        setPlateComment(toAddr(0x94bd),"InputHL is a native table identifier. Match its UNIQUE low byte against directory loaded at94BE; each record is key+word pointer. CALLB7CE returns geometry0..8 without changingBC/DE/HL. Read indexed word, returnBC andHL at its high byte; DE is preserved. All wall/dot/completion/energizer/scatter/fruit/early-tunnel consumers share this selector. Dot words are BIT cursors, not CPU pointers. Overall4E13 is never reset; speed, bonus, difficulty, intermissions and five-band palettes retain overall progression.");
+        setPlateComment(toAddr(0xb7cb),"Fixed HIGH6J ABI: B7CB modulo18 stage, B7CE geometry, B7D1 wall token, B7D4 dot offset, B7D7 mirror glyph, B7DA pre-draw board handoff. Source physical37CB-3909 was obsolete Pac-Man attract text; enabled low37CB is separate liveU7. Startup table36A5, MEMORY OK390A, diagnostics through39D1, Easter egg3A4F+, sound3B30-3CDF and diagnostic3E4F remain intact. These helpers require daughterboard decoding enabled for U6 data; no disabled-bank startup caller enters them. No new RAM; bounded call stack only.");
+        setPlateComment(toAddr(0xb7ce),"18-stage geometry order: 0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7,8,8. Stages4-7,12-15 and17 rotate180 degrees. Mixtures use supplied exact28x31 grids:1top/3bottom split18;1top/4bottom split16;2top/3bottom split16;2top/4bottom split16. Geometry8 recovers original Pac-Man walls/dots from canonical source. Separate normal/rotated data copies are unnecessary.");
+        setPlateComment(toAddr(0xb7d1),"Outer BE8F reads a compressed byte and stops at00.41-7F index63 pairs; recursive expansion preserves outerBC, advances logicalHL and has maximum depthTHREE.01-40 are positive native skips; C0-FF are wall glyphs. Literal write calls0F48, constructs the native horizontal mirror address, usesB7D7 glyph lookup and writes the reflected tile. New thin outline-only joins use six audited blank slotsC8-CD and four duplicated aliasesF6-F9; all oldF6-F9 stream uses remap to pixel-identicalE6/E7/EA/EB. Runtime tests preserve all native wall pixels.");
+        setPlateComment(toAddr(0xb7d4),"IY encodes ((address-8000)*8)+bit phase; all packed dot streams are in U6. A three-bit token selects seven common offsets; token7 consumes an eight-bit literal. A two-byte bit window uses a reserved final sentinel. ReturnE=offset, preserveAF/BC/HL andD for original thirty-byte saved-dot loops. Exactly240 offsets, including trailing zeroes. No buffer or extra persistent RAM. Dot draw/save use the same stream and logical-to-screen mapping.");
+        setPlateComment(toAddr(0x0f3c),"Gameplay only: require4E00=3 and4F00=0. CALLB7CB produces overall-level modulo18. For stages0-15, bit2 selects rotation; stage16 classic is normal and17 rotated. AF returns0/1 with correctZ; BC/DE/HL preserved. Existing fixed-HUD address mapping, sprite mouth phase, upright art and screen-relative joystick compensation remain shared by every geometry.");
+        setPlateComment(toAddr(0xb7da),"0988 replaces its first three-byte RST28/task00,param01 with CALLB7DA. In gameplay mode3, entry state23 clears completed intermission flag4F00 BEFORE queuing clear/colors/walls/dots;0988 later increments state to24 while the queued tasks execute. Preserve original enqueue and registers. Late253D retirement alone made boards6/14/18 draw upright walls then rotated actors; real rack-test regression reproduces/fixes this exact mismatch.");
+        setPlateComment(toAddr(0x87cd),"Native four-way fruit route selection remains intact: geometry table lookup94BD, Z80R&3, five-byte record pointer/count/initial position. Existing four maze scripts are retained. New scripts follow exact supplied corridor graphs, entering at paired tunnels, reaching logical(15,17), then original8808/29-step house circuit to(16,17), then a valid exit. New paths are generated as native reversed-order two-bit directions. Timer/popup repair8784->BCE0 remains unchanged.");
+        setPlateComment(toAddr(0x93dc),"Preserved21-byte sprite-retirement helper and eight-byte Chase continuation. Generated maze data stops BEFORE93DC and resumes93F9. Their original callers253D/8796 and intermission timing remain unchanged; never allocate through this executable island.");
+        setPlateComment(toAddr(0x95c3),"Preserve overall-level first-three-board tunnel slowdown policy, now using unsigned JP NC. Native two source masks and explicit empty masks for other layouts are selected through the eighth keyed table(DF). All eight tables contain nine words, so new layouts cannot index beyond a two-word native table. This changes no later-board ghost-speed tier.");
+        long directory=word(0x94bf);
+        createLabel(toAddr(directory),"HYBRID_GEOMETRY_DIRECTORY",true);
+        for(int i=0;i<8;i++) {
+            int key=getByte(toAddr(directory+3*i))&255;
+            int table=word(directory+3*i+1);
+            createLabel(toAddr(table),"HYBRID_TABLE_KEY_"+Integer.toHexString(key).toUpperCase(),true);
+            setPlateComment(toAddr(table),"Nine generated words for native table key"+Integer.toHexString(key)+". Word order originals1-4, mixtures1-4, originalPac-Man. Key99 contains encoded BIT pointers; other keys contain CPU pointers. Input source and exact bytes are regenerated without ROM inputs.");
+        }
+    }
+
 }

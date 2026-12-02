@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- RAM-seeded, source-built renderer/scheduler checks; never patches a ROM.
 local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local screen=manager.machine.screens[":screen"]
@@ -20,7 +22,7 @@ local function readword(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function call(code,a)for _,b in ipairs({0xcd,a&255,a>>8}) do code[#code+1]=b end end
 local function check(ok,s)if not ok then failures[#failures+1]="case"..index..":"..s end end
 local function hex(a,count)local t={};for i=0,count-1 do t[#t+1]=string.format("%02x",mem:read_u8(a+i)) end;return table.concat(t)end
-local function phase(n)return n>=29 and math.floor((n-29)/16)%2==0 end
+local function phase(n)return hybrid.rotated(n)end
 local function finish()
  local f=assert(io.open("ghost-blink-result.json","w"));local escaped={}
  for _,s in ipairs(failures) do escaped[#escaped+1]=string.format("%q",s) end

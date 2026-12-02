@@ -38,8 +38,8 @@ def main():
         expected=0x1f if c['kind']=='white' else 1 if c['kind']=='logo' else expected_palette(c['board'])
         assert c['palette']==expected,c
     assert len(r['cases'])==268
-    combinations={(c['maze'],c['palette'],c['rotated']) for c in boards if 14<=c['board']<=173}
-    assert combinations=={(m,p,flip) for m in range(1,5) for p in (0x18,0x1d,0x16,0x14,7) for flip in (False,True)}
+    combinations={(c['maze'],c['palette'],c['rotated']) for c in boards if c['board']>=14}
+    assert combinations=={(m,p,flip) for m in range(1,10) for p in (0x18,0x1d,0x16,0x14,7) for flip in (False,True)}
     def colors(name):
         w,h,rows=png(runtime/'snap'/name);assert (w,h)==(224,288)
         return {rgb for row in rows for rgb in row if rgb!=(0,0,0)}

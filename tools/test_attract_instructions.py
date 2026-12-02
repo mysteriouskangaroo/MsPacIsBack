@@ -33,15 +33,24 @@ def main():
     # Source-built before/after CPU comparison: no supplied original CPU inputs.
     allowed={'pacman.6e':set(range(0x471,0x57c))|set(range(0x952,0x955))|{0xffe,0xfff},
              'pacman.6h':set(range(0x110,0x120))|set(range(0x1f7,0x1ff))|{0xffe,0xfff},
-             'pacman.6j':set(range(0x400,0x6a5))|set(range(0xce0,0xcf9)),
+             'pacman.6j':set(range(0x400,0x6a5))|set(range(0xce0,0xcf9))|set(range(0x7cb,0x90a))|set(range(0x9d2,0xa4f))|set(range(0xd00,0xe4f))|set(range(0xe5c,0xffa)),
              # Independent fruit-popup retirement: only the reviewed release CALL.
              'u5':{project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(0x8784,0x8787)},
              'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89,0x70b,0x70c)}}
+    allowed['pacman.6e']|=set(range(0xf3c,0xffe))|set(range(0x988,0x98b))
+    allowed['pacman.6h']|=set(range(0xfba,0xffa))
+    # Encode a decoded-address allocation mask through the real U6 wiring.
+    fake={name:bytes(size)for name,_,size in project.CHIPS}
+    mask=bytearray(4096)
+    for start,end in ((0x88c1,0x946a),(0x94bd,0x94ec),(0x95c8,0x95c9)):
+        for a in range(start,end):mask[a-0x8800]=255
+    physical=project.encode_u6(bytes(mask))
+    allowed['u6']={i for i,v in enumerate(physical)if v}
     for name,_,_ in project.CHIPS:
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in allowed.get(name,set())),name
     art=json.loads((asm/'graphics/help-scores.json').read_text())
-    changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS) for i in range(g*16,(g+1)*16)}
+    changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS,*range(0xc8,0xce),*range(0xf6,0xfa)) for i in range(g*16,(g+1)*16)}
     for name,_ in project.ASSETS:
         before=(baseline/'assets'/name).read_bytes();after=(out/'assets'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if name!='5e' or i not in changed),name

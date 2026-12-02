@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -379,6 +380,11 @@ def check_layout(manifest):
                 raise ValueError('Bonus graphic source must be assembly inside assembly directory')
             if entry['name'] not in BONUS_GRAPHIC_NAMES or entry['size']!=BONUS_GRAPHIC_SIZES[(entry['chip'],entry['offset'])] or entry.get('duplicate_of')!=BONUS_GRAPHIC_SLOTS[(entry['chip'],entry['offset'])]:
                 raise ValueError('Unreviewed bonus graphic assignment')
+    if manifest.get('hybrid_wall_graphics'):
+        expected_hybrid=[{'source':'graphics/hybrid-walls-a.asm','offset':0xc80,'size':96},
+                         {'source':'graphics/hybrid-walls-b.asm','offset':0xf60,'size':64}]
+        if not manifest.get('hybrid_maze_cycle')or manifest['hybrid_wall_graphics']!=expected_hybrid:
+            raise ValueError('Hybrid wall sources must use exactly six blank and four remapped duplicate glyphs')
     regions=sorted((origin,origin+size,name) for name,(origin,size) in found.items())
     for a,b in zip(regions,regions[1:]):
         if a[1]>b[0]:
@@ -691,6 +697,13 @@ def build(args):
     write(report,{'status':'running' ,'created_utc':now(),'tree':args.tree})
     try:
         manifest=json.loads((asm/'manifest.json').read_text(encoding='utf-8-sig'))
+        hybrid_data=None
+        if manifest.get('hybrid_maze_cycle'):
+            module_path=Path(__file__).with_name('generate_hybrid_mazes.py')
+            specification=importlib.util.spec_from_file_location('hybrid_source_generation',module_path)
+            hybrid=importlib.util.module_from_spec(specification);specification.loader.exec_module(hybrid)
+            hybrid_data,hybrid_bins,hybrid_art=hybrid.generate(asm)
+            hybrid.emit(hybrid_data,hybrid_bins,hybrid_art,False,asm=asm,root=ROOT,check_tests=False)
         driver=manifest.get('driver','mspacman')
         if driver not in ('mspacman','mspacmnf'):
             raise ValueError('Unreviewed MAME target: '+driver)
@@ -832,6 +845,18 @@ def build(args):
             if assembled.returncode:raise ValueError('Help score assembly failed: '+assembled.stdout+assembled.stderr)
             help_scores=target.read_bytes()
             if len(help_scores)!=336 or settings['size']!=336:raise ValueError('Help artwork must emit21 exact character tiles')
+        hybrid_graphics=[]
+        for settings in manifest.get('hybrid_wall_graphics',[]):
+            if (settings['offset'],settings['size'])not in ((0xc80,96),(0xf60,64)):
+                raise ValueError('Unreviewed hybrid wall graphics allocation')
+            source=asm/settings['source'];check_source_layout(source,settings['offset'])
+            name=source.stem;target=output/'assets'/(name+'.bin');target.parent.mkdir(exist_ok=True)
+            assembled=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/(name+".lst")}',str(source)],cwd=asm,text=True,capture_output=True)
+            write(output/(name+'.assembly.log'),assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Hybrid wall artwork assembly failed: '+assembled.stdout+assembled.stderr)
+            data=target.read_bytes()
+            if len(data)!=settings['size']:raise ValueError('Hybrid wall artwork capacity mismatch')
+            hybrid_graphics.append((settings,data))
         bonus_patches=[]
         for settings in manifest.get('bonus_graphics',[]):
             source=asm/settings['source'];check_source_layout(source,settings['offset'])
@@ -889,7 +914,7 @@ def build(args):
                 raise ValueError('Risk corner palette hook missing')
             if enabled[0x8784:0x878a]!=bytes.fromhex('cde0bccdcd87') or enabled[0xbce0:0xbcf9]!=bytes.fromhex('f5c521bf4c06102d7e2dfe05200236002d10f4c1f121f887c9'):
                 raise ValueError('Fruit release must retire only task05 across sixteen timer triples before new coordinates878E')
-            if enabled[0x19c4:0x19c8]!=bytes.fromhex('f7540500') or enabled[0x3678:0x367f]!=bytes.fromhex('21000022d24dc9') or enabled[0x8b17]!=0 or enabled[0xbcde:0xbce0]!=bytes(2):
+            if enabled[0x19c4:0x19c8]!=bytes.fromhex('f7540500') or enabled[0x3678:0x367f]!=bytes.fromhex('21000022d24dc9') or (hybrid_data is None and enabled[0x8b17]!=0) or enabled[0xbcde:0xbce0]!=bytes(2):
                 raise ValueError('Retain native popup duration/cleanup and maze1/empty-sound terminators8B17/3CDE/3CDF')
             checks.append('Fruit-popup race: release8784 calls BCE0..BCF8 through fixed high6J mirror; cancel only task05 timer bytes before new position878E;16 bounded slots; native timer54/cleanup/awards/exit retained; no new RAM or per-frame work')
             checks.append('Galaxian: board8 then four-stage energizer-based bonuses;7650 packed-BCD award; source-built5E HUD and5F sprite/points, original scene artwork retained')
@@ -905,7 +930,7 @@ def build(args):
         if manifest.get('attract_instructions'):
             checks.append(verify_attract_instructions(enabled,asm))
         if manifest.get('playfield_rotation'):
-            if tuple(enabled[0x2fba:0x2ffa])!=WALL_ROTATION:
+            if tuple(enabled[0x2fba:0x2ffa])!=tuple(hybrid_data['rotation_table'] if hybrid_data else WALL_ROTATION):
                 raise ValueError('Assembled rotated-wall glyph table differs from reviewed graphics mapping')
             checks.append('Playfield rotation: fixed HUD/margin excluded; exact wall glyph table assembled at 2FBA')
         for name,start,end in [('u5',0x8000,0x8800),('u6',0x8800,0x9800)]:
@@ -921,6 +946,13 @@ def build(args):
                 if enabled[address:address+3]!=bytes([0xcd,target&255,target>>8]):
                     raise ValueError(f'Missing sprite handoff/animation hook at {address:04X}')
             checks.append('Enabled-bank rotation, color handoff and mouth-phase hooks survive all daughterboard overlays')
+        if hybrid_data:
+            for allocation in hybrid_data['allocations']:
+                a=allocation['address'];data=bytes.fromhex(allocation['data'])
+                if enabled[a:a+len(data)]!=data:raise ValueError('Hybrid source allocation mismatch: '+allocation['name'])
+            if enabled[0xb7cb]!=0xc3 or enabled[0x94bd]!=0xd5:
+                raise ValueError('Hybrid stage/geometry reader ABI missing')
+            checks.append('Hybrid cycle:18 stages, nine geometries; exact user graph/pellet counts; source-only generation; bounded depth3 shared wall dictionary;240 packed saved-dot offsets; native house circuit and valid new fruit paths; no new RAM')
         if driver=='mspacmnf':
             if disabled[0x180b]!=1 or enabled[0x180b]!=1:
                 raise ValueError('Original fast-chip Pac-Man movement gate was not retained')
@@ -953,6 +985,16 @@ def build(args):
                 assets['82s126.4a']=apply_risk_palette_patch(assets['82s126.4a'],risk_palette_patch)
             for settings,data in bonus_patches:
                 assets[settings['chip']]=apply_bonus_graphic(assets[settings['chip']],data,settings)
+            if hybrid_graphics:
+                guards=json.loads((asm/'graphics/hybrid-wall-source.json').read_text())['glyphs']
+                patched=bytearray(assets['5e'])
+                for settings,data in hybrid_graphics:
+                    offset=settings['offset']
+                    for i in range(settings['size']//16):
+                        g=offset//16+i
+                        if patched[g*16:g*16+16]!=bytes.fromhex(guards[f'{g:02x}']):raise ValueError('Hybrid wall artwork guard failed: '+hex(g))
+                    patched[offset:offset+len(data)]=data
+                assets['5e']=bytes(patched)
             (output/'assets').mkdir(exist_ok=True)
             if hud_patch is not None:
                 assets['5e']=apply_hud_meter_graphics(assets['5e'],hud_patch)

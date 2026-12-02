@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Calls real source-built Z80 code, with no CPU-ROM patches or original inputs.
 local cpu=manager.machine.devices[":maincpu"]
 local mem=cpu.spaces["program"]
@@ -11,7 +13,7 @@ local function word(a,v) mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255) end
 local function call(code,a) for _,b in ipairs({0xcd,a&255,a>>8}) do code[#code+1]=b end end
 local function add(name,prepare,verify) tasks[#tasks+1]={name=name,prepare=prepare,verify=verify} end
 local function reg(k,v) cpu.state[k].value=v end
-local function phase(n) return n<29 and 0 or (1~(((n-29)>>4)&1)) end
+local function phase(n)return hybrid.rotated(n) and 1 or 0 end
 for n=0,255 do
     add("phase_"..n,function(code) mem:write_u8(0x4e13,n);call(code,0x0f3c) end,
         function() check(cpu.state.AF.value>>8==phase(n),"phase board "..(n+1)) end)
@@ -23,7 +25,7 @@ end
 add("intermission",function(code) mem:write_u8(0x4f00,1);call(code,0x0f3c) end,
     function() check(cpu.state.AF.value>>8==0,"intermission orientation") end)
 -- Exhaust both tile and color address ranges, including every fixed HUD cell.
-for _,n in ipairs({29,45}) do
+for _,n in ipairs({4,0}) do
     for address=0x4000,0x47ff do
         local a=address
         add("map_"..n.."_"..a,function(code)
@@ -38,7 +40,7 @@ for _,n in ipairs({29,45}) do
         end)
     end
 end
-for _,n in ipairs({29,45}) do
+for _,n in ipairs({4,0}) do
     for _,entry in ipairs({0x0f4b,0x0f4e}) do
         for nibble=0,15 do
             add("joystick_"..n.."_"..entry.."_"..nibble,function(code)
@@ -62,7 +64,7 @@ for column=0,27 do for row=0,31 do
         check(cpu.state.AF.value==0x5a93,"collision converter preserves AF")
     end)
 end end
-for _,n in ipairs({29,45}) do
+for _,n in ipairs({4,0}) do
     local colors={}
     add("flash_"..n,function(code)
         mem:write_u8(0x4e13,n)
@@ -86,9 +88,9 @@ for _,n in ipairs({29,45}) do
     end)
 end
 add("two_player_phase",function(code)
-    mem:write_u8(0x4e13,13);mem:write_u8(0x4e41,29)
+    mem:write_u8(0x4e13,13);mem:write_u8(0x4e41,4)
     call(code,0x0aa6);call(code,0x0f3c)
-end,function() check(mem:read_u8(0x4e13)==29 and cpu.state.AF.value>>8==1,"incoming player selects inverted phase") end)
+end,function() check(mem:read_u8(0x4e13)==4 and cpu.state.AF.value>>8==1,"incoming player selects inverted phase") end)
 local hud=nil
 for _,mode in ipairs({2,3}) do
     add("hud_"..mode,function(code)
@@ -110,7 +112,7 @@ for _,mode in ipairs({2,3}) do
     end)
 end
 -- The original cocktail coordinate paths rotate all six actors, including fruit.
-for _,n in ipairs({29,45}) do
+for _,n in ipairs({4,0}) do
     for cabinet=0,1 do for player=0,1 do
         add("sprites_"..n.."_"..cabinet.."_"..player,function(code)
             mem:write_u8(0x4e13,n);mem:write_u8(0x4e72,cabinet);mem:write_u8(0x4e09,player)
@@ -138,7 +140,7 @@ for _,blue in ipairs({0,1}) do for direction=0,3 do for cabinet=0,1 do
     for _,mode in ipairs({2,3}) do
         add("upright_art_"..blue.."_"..direction.."_"..cabinet.."_"..mode,function(code)
             for a=0x4c00,0x4eff do mem:write_u8(a,0) end
-            mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,29)
+            mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,4)
             mem:write_u8(0x4e72,cabinet);mem:write_u8(0x4e09,1)
             mem:write_u8(0x4c0c,0x10) -- a fruit frame, not an empty sprite.
             local logical=mode==3 and (direction~2) or direction
@@ -161,8 +163,8 @@ local function video_image()
 end
 -- Render every layout in both presentations. Compare real raster bounds,
 -- independently of the address transform, then exercise READY show/clear.
-for maze=0,3 do
-    local n=29+maze*4
+for maze=0,8 do
+    local n=({4,5,6,7,12,13,14,15,17})[maze+1]
     local normal_bounds=nil
     for _,mode in ipairs({2,3}) do
         local before=nil
@@ -253,7 +255,7 @@ for direction=0,3 do for x=0,7 do for y=0,7 do
     for _,mode in ipairs({2,3}) do
         add("mouth_phase_"..direction.."_"..x.."_"..y.."_"..mode,function(code)
             for a=0x4c00,0x4eff do mem:write_u8(a,0) end
-            mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,29);mem:write_u8(0x4d30,direction)
+            mem:write_u8(0x4e00,mode);mem:write_u8(0x4e13,4);mem:write_u8(0x4d30,direction)
             word(0x4d08,((0x80+x)<<8)|(0x80+y))
             call(code,0x1490);call(code,0x141f)
         end,function()
@@ -283,7 +285,7 @@ end
 local function start()
     index=index+1;if index>#tasks then finish();return end
     input=nil
-    mem:write_u8(0x4e00,3);mem:write_u8(0x4e13,29);mem:write_u8(0x4f00,0)
+    mem:write_u8(0x4e00,3);mem:write_u8(0x4e13,4);mem:write_u8(0x4f00,0)
     mem:write_u8(0x5000,0);mem:read_u8(0x3ff8)
     reg("IFF1",0);reg("IFF2",0);reg("HALT",0);reg("SP",0x4fc0)
     local code={0xf3};tasks[index].prepare(code)

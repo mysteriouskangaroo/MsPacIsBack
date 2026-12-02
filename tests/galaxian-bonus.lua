@@ -1,3 +1,5 @@
+local hybrid_root=debug.getinfo(1,"S").source:sub(2):gsub("\\","/"):match("^(.*)/tests/[^/]+$")
+local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 -- Source-built bonus integration calls; no ROM writes or runtime requirement.
 local cpu=manager.machine.devices[":maincpu"]
 local mem=cpu.spaces.program
@@ -33,13 +35,10 @@ local function clear()
  for a=0x5060,0x506f do mem:write_u8(a,0) end
  word(0x4c80,0x4cc0);word(0x4c82,0x4cc0)
 end
-local function maze(level)
- if level<2 then return 0 elseif level<5 then return 1 elseif level<9 then return 2 elseif level<13 then return 3 end
- return ((level-13)//4)%4
-end
+local function maze(level)return hybrid.layout(level)-1 end
 local function energizers(level,mask)
- local table=mem:read_u16(0x951c+2*maze(level));local cells={}
- local rotated=level>=29 and ((level-29)//16)%2==0
+ local table=hybrid.power_pointer(level);local cells={}
+ local rotated=hybrid.rotated(level)
  for i=0,3 do
   local a=mem:read_u16(table+2*i)
   if rotated then a=0x8400-a end
