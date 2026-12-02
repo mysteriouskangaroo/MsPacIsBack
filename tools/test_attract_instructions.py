@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse, hashlib, json, os, subprocess, tempfile
 import project
 from test_hud_border import png
+from test_attract_title import assert_attract_raster
 
 
 def main():
@@ -29,7 +30,7 @@ def main():
     # Source-built before/after CPU comparison: no supplied original CPU inputs.
     allowed={'pacman.6e':set(range(0x471,0x57c))|{0xffe,0xfff},
              'pacman.6j':set(range(0x400,0x6a5)),
-             'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89)}}
+             'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89,0x70b,0x70c)}}
     for name,_,_ in project.CHIPS:
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in allowed.get(name,set())),name
@@ -64,7 +65,7 @@ def main():
         assert [r['pointer'] for r in reveals]==[line['record'] for line in spec['lines']]+[spec['data_end']-1,0]
         assert [b['frame']-a['frame'] for a,b in zip(reveals,reveals[1:])]==[30]+[45]*len(spec['lines'])
     for frame in (500,1000,1500):
-        assert png(where/'snap'/f'intro-{frame}.png')==png(refwhere/'snap'/f'intro-{frame}.png')
+        assert_attract_raster(png(refwhere/'snap'/f'intro-{frame}.png'),png(where/'snap'/f'intro-{frame}.png'),(out/'assets/5e').read_bytes())
     # Decode each packaged character and its actual PROM colors independently of
     # the renderer; compare every pixel of all native icons and score sprites.
     glyphs=(out/'assets/5e').read_bytes();sprites=(out/'assets/5f').read_bytes()

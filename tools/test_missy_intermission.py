@@ -84,6 +84,9 @@ def main():
     assert native[0xe88:0xe8a]==bytes.fromhex('c93e')
     assert modified[0xe88:0xe8a]==bytes.fromhex('7104')
     expected[0xe88:0xe8a]=bytes.fromhex('7104')
+    assert native[0x70b:0x70d]==bytes.fromhex('953d')
+    assert modified[0x70b:0x70d]==bytes.fromhex('30b6')
+    expected[0x70b:0x70d]=bytes.fromhex('30b6')
     assert modified==expected, 'U7 changed outside Chase durations, title data and exact instruction handoff'
     music_checks=check_music(reports['speedup-originals']['music'],reports['mspac-is-back']['music'])
     assert len(before['scenes'])==len(after['scenes'])==5

@@ -10,7 +10,9 @@
 ; Header at37FD changes0365->0325: subtract0040 from tile offset to move
 ; the21-cell record16px right, starting x32,y56. Three blanks put the18-cell
 ; title at x56..199, centered x128 over the marquee x60..195 (not screen x112).
-; Separate starring text33 at3D95 stays native. Keep color87 and terminators.
+; Separate yellow starring text33 now selects mirroredB630 via370B: MS. PAC-MAN.
+; Its native ten-cell3D95 record stays intact; B630 adds one cell with a period
+; while retaining the space, native yellow89, x80/y128 and clear terminators.
 ; Manufacturer task9642 enqueues1C/13; pointer36CB selects record3D3C.
 ; Replace blank3D4D with native W57: "MIDWAY MFG CO" -> "MIDWAY MFG COW".
 ; Retain header025B, nineteen cells, color81 and remaining three blanks.
@@ -127,7 +129,10 @@ CHIP_U7_START:
     DB $02,$48,$00,$7B,$A1,$EC,$02,$A4,$EC,$00,$A4,$2B,$5A,$0C,$88,$5F ; $B590
     DB $5A,$53,$22,$FD,$58,$53,$0A,$1B,$82,$E4,$86,$5C,$0C,$02,$FD,$02 ; $B5A0
     DB $0C,$06,$DF,$13,$17,$B4,$6A,$57,$22,$00,$00,$24,$95,$5A,$53,$E4 ; $B5B0
-    DB $EA,$10,$EC,$8B,$EA,$82,$EC,$A9,$50,$10,$96,$16,$5E,$94,$1A,$6E ; $B5C0
+    DB $EA,$10,$EC ; $B5C0
+    U7_DECODED_BYTE $30 ; physicalB5C3: enabled370B, text33 ->B630.
+    U7_DECODED_BYTE $B6 ; physicalB5C4: enabled370C, pointer high byte.
+    DB $82,$EC,$A9,$50,$10,$96,$16,$5E,$94,$1A,$6E ; $B5C5
     DB $18,$52,$98,$10,$10,$10,$6E,$4F,$10,$90,$58,$12,$D2,$6E,$4F,$6E ; $B5D0
     DB $94,$10,$5E,$5C,$1A,$6E,$0B,$6E,$80,$80,$49,$04,$90,$58,$12,$D2 ; $B5E0
     DB $6E,$01,$85,$04,$1E,$12,$5A,$1A,$6E,$01,$94,$04,$94,$1A,$12,$18 ; $B5F0

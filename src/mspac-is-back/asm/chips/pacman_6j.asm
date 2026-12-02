@@ -703,7 +703,15 @@ HELP_SCORES EQU $+$8000
     DW $02DC ; screen x56,y240
     DB $44,$45,$43,$52,$45,$41,$53,$45,$53,$40,$42,$4F,$4E,$55,$53,$5B,$2F,$8F,$2F,$80 ; DECREASES BONUS!
     DB $FF
-    ASSERT $ <= $36A5
+    ASSERT $ <= $3630
+    DS $3630-$,$00
+; Enabled text-table33 at370B selects this physical6J high-mirror record.
+; The native ten-cell3D95 record cannot fit MS. PAC-MAN with its space.
+; Keep its original yellow89, x80/y128 and draw/clear terminators intact.
+STARRING_MS_PAC_MAN EQU $+$8000
+    DW $026E
+    DB "MS%@PAC;MAN",$2F,$89,$2F,$80 ; native25='.',40=space,3B='-'.
+    ASSERT $ == $3641
     DS $36A5-$,$00
     ASSERT $ == $36A5
     DB $13,$37 ; $36A5 | reference: ; #3713	; 00        HIGH SCORE

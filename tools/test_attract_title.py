@@ -10,12 +10,14 @@ from test_hud_border import png
 
 OLD_TITLE = b"@@@@@@@@&MS@PAC;MAN'@"
 NEW_TITLE = b'@@@MS%@PAC@IS@BACK[[['
+OLD_STARRING = b'MS@PAC;MAN'
+NEW_STARRING = b'MS%@PAC;MAN'
 
 
 def isolated_title_baseline(current_u7, historical_u7):
     """Keep current music/code; restore only the historical title-screen data."""
     restored = bytearray(current_u7)
-    for cpu in (*range(0x37ff, 0x3814), 0x37fd, 0x3d4d):
+    for cpu in (*range(0x37ff, 0x3814), 0x37fd, 0x3d4d, 0x370b, 0x370c):
         physical = project.bitswap(cpu-0x3000, (11, 3, 7, 9, 10, 8, 6, 5, 4, 2, 1, 0))
         restored[physical] = historical_u7[physical]
     return bytes(restored)
@@ -33,12 +35,15 @@ def assert_title_change(before_u7, after_u7):
     assert new[0x37fd:0x37ff] == bytes.fromhex('2503')
     assert old[0x3d3c:0x3d55] == b'\x5b\x02\\@MIDWAY@MFG@CO@@@@/\x81/\x80'
     assert new[0x3d3c:0x3d55] == b'\x5b\x02\\@MIDWAY@MFG@COW@@@/\x81/\x80'
-    allowed = {*range(0x37ff, 0x3814), 0x37fd, 0x3d4d}
+    assert old[0x370b:0x370d]==bytes.fromhex('953d')
+    assert new[0x370b:0x370d]==bytes.fromhex('30b6')
+    assert old[0x3d95:0x3da5]==new[0x3d95:0x3da5]==b'\x6e\x02'+OLD_STARRING+b'/\x89/\x80'
+    allowed = {*range(0x37ff, 0x3814), 0x37fd, 0x3d4d, 0x370b, 0x370c}
     assert all(a == b for i, (a, b) in enumerate(zip(old, new)) if i not in allowed)
 
 
 def assert_attract_raster(before, after, graphics):
-    """Allow only the exact centered title and added manufacturer W pixels."""
+    """Allow only exact title, manufacturer W and yellow starring-name pixels."""
     assert before[:2] == after[:2] == (224, 288)
     if before == after:
         return False
@@ -46,7 +51,8 @@ def assert_attract_raster(before, after, graphics):
     for y in range(288):
         for x in range(224):
             if not ((16 <= x < 200 and 56 <= y < 64) or
-                    (208 <= x < 216 and 232 <= y < 240)):
+                    (208 <= x < 216 and 232 <= y < 240) or
+                    (80 <= x < 168 and 128 <= y < 136)):
                 assert a[y][x] == b[y][x], ('Unexpected attract pixel', x, y)
     xoffset = (64, 65, 66, 67, 0, 1, 2, 3)
 
@@ -68,6 +74,13 @@ def assert_attract_raster(before, after, graphics):
             for y in range(8):
                 for x in range(8):
                     assert rows[232+y][208+x] == glyph_pixel(glyph, x, y, (255, 0, 0)), ('Manufacturer W', x, y)
+    if any(a[y][80:168] != b[y][80:168] for y in range(128,136)):
+        for rows,text in ((a,OLD_STARRING),(b,NEW_STARRING)):
+            for y in range(8):
+                for x in range(88):
+                    cell,dx=divmod(x,8)
+                    glyph=text[cell] if cell<len(text) else 0x40
+                    assert rows[128+y][80+x]==glyph_pixel(glyph,dx,y,(255,255,0)),('Starring glyph',cell,dx,y)
     return True
 
 
@@ -91,6 +104,7 @@ def main():
 
     check()
     current_u7 = (out/'chips/u7').read_bytes()
+    assert (out/'cpu-enabled.bin').read_bytes()[0xb630:0xb641]==b'\x6e\x02'+NEW_STARRING+b'/\x89/\x80'
     original_title_u7 = isolated_title_baseline(current_u7, (baseline/'chips/u7').read_bytes())
     assert_title_change(original_title_u7, current_u7)
     runtime = out / ('attract-title-installed' if args.installed else 'attract-title')
@@ -121,7 +135,9 @@ def main():
         audit = json.loads(evidence.read_text())
         assert audit['frames'] == 10000 and audit['unsafe_writes'] == 0
     changed = 0
-    for frame in range(1000, 6001, 500):
+    # The extra native glyph changes Z80 R before the randomized demo. Compare
+    # exact first-introduction/sheet pixels; subsequent demo routes can differ.
+    for frame in range(1000, 2501, 500):
         name = f'attract-{frame}.png'
         changed += assert_attract_raster(png(runtime/'baseline/snap'/name),
                                          png(runtime/'modified/snap'/name), graphics)
@@ -130,11 +146,11 @@ def main():
     report = dict(passed=True, installed=args.installed, source_sha256=v['source_sha256'],
                   archive=str(archive), archive_sha256=v['archive_sha256'], clone_overrides=overrides,
                   text='MS. PAC IS BACK!!!', title_cell_bounds=[56, 199], marquee_center_x=128,
-                  manufacturer='MIDWAY MFG COW', changed_chip='u7', exact_raster_samples=11,
+                  manufacturer='MIDWAY MFG COW', starring='MS. PAC-MAN', changed_chips=['u7','pacman.6j'], exact_raster_samples=4,
                   title_samples=changed, unseeded_attract_frames=10000,
                   limits='Native attract raster and source-built byte comparison; audio disabled; not physical-board or full gameplay validation.')
     project.write(out/('attract-title-installed-report.json' if args.installed else 'attract-title-report.json'), report)
-    print('PASS attract title: centered over marquee at x128, MIDWAY MFG COW; exact native glyphs, 11 rasters unchanged outside requested text, 10000 unseeded frames; only U7 title-screen data differ')
+    print('PASS attract title: centered at x128, MIDWAY MFG COW, yellow MS. PAC-MAN;4 exact first-cycle rasters outside requested text,10000 unseeded frames; isolated U7 text-data comparison')
 
 
 if __name__ == '__main__':
