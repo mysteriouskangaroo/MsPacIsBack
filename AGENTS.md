@@ -91,8 +91,10 @@ The user selected the original speedup-chip version for current rule changes.
 Keep its unchanged canonical source/analysis in src/speedup-originals/ (driver
 mspacmnf); mspac-is-back now derives from that verified reference. Its package
 is the merged mspacman.7z plus clone-local overrides. Keep the slow stock originals
-as a separate reference. Normal roaming ghost speeds are +33% on board 1, +50% on boards 2-13,
-and +70% on board 14 onward, all relative to stock board-1 normal ghosts.
+as a separate reference. The authoritative progression is the board table in
+src/mspac-is-back/gamerules.md. Normal roaming ghost speeds are +33% on boards1-5,
++50% on6-37,+70% on38-56 and+80% on57+, relative to stock board-1 normal ghosts.
+The table's33.33% explicitly means the existing exact+33% implementation.
 Cancel the stock board-2/5 acceleration rather than compounding it. Preserve
 Blinky's original per-board Elroy/normal ratios and proportional tunnel slowdown.
 Use the overall board, not the cycling maze number, to select the speed tier. Blue
@@ -118,7 +120,8 @@ an acyclic63-pair dictionary with maximum depth3; dots retain exactly240 offsets
 and the native30-byte saved bitmap. No new persistent RAM is allocated.
 
 Data pools are decodedU6 88C1-93DB and93F9-9469 plus HIGH6J B9D2-BA4E and
-BD00-BE4E. Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
+BD00-BDBF. BDC0-BE4E holds board-configuration helpers; never allocate maze data there.
+Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
 helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
 startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
 3B30-3CDF, fruit repair3CE0-3CF8, diagnostic3E4F and all decode traps.
@@ -235,12 +238,12 @@ evidence, not physical-board or audio-playback validation.
 
 ## Galaxian bonus and rolling history
 
-Board8 is Galaxian,7650 points, after banana on board7. Board9 onward is
+Boards7/8 are banana; board9 is Galaxian,7650 points. Board10 onward is
 energizer risk/reward: maximum bonuses repeat apple,pear,banana,Galaxian.
 Each eaten energizer lowers the next released bonus by one rank. At each
 release, call9504 to refresh live mapped tiles4E34..37, then count glyph14.
 Saved tiles can be stale and flashing changes only color. Index is
-(zero-based overall4E13&3)+remaining0..4. Never use frightened state, an
+((zero-based overall4E13-1)&3)+remaining0..4. Never use frightened state, an
 extra counter, or the cycling maze index. Keep the active bonus fixed;
 each of the two40/B0 releases samples separately. Original route randomness
 at87CD remains. Never reset overall4E13 or alter inactive-player4E38..65.
@@ -272,10 +275,10 @@ Primary7F and sound PROMs stay unchanged;4A includes palette02 and13 patches.
 
 History uses the last five board-stage icons, showing maximum bonus via four
 question-mark/fruit icons, independent of actual earned fruit.8033 uses raw
-zero-based4E13, including board256.8060 has eight fixed pairs then four
-periodic pairs8070..77;2C13 CALL80B0 wraps DE8078->8070 and advances HL by2.
+zero-based4E13, including board256.8060 has nine fixed pairs then four
+periodic pairs8072..79;2C13 CALL80B0 wraps DE807A->8072 and advances HL by2.
 2C03 CALL80F0 draws native A0/A4/A8/78 then substitutes only top-left7C..7F.
-2C0C CALL8108 paints native colors;8077 alone selects palette13 for the risk
+2C0C CALL8108 paints native colors;8079 alone selects palette13 for the risk
 Galaxian corner. Preserve HL/BC/DE; the corner dispatcher may clobber A/flags.
 Never draw a sixth history icon into the meter area. HUD2B8F order is top-right,top-left,
 bottom-right,bottom-left. Keep HUD fixed/upright during maze rotation.
@@ -289,7 +292,7 @@ CI source-builds four64-byte bonus strips and the four-byte palette13 strip
 with no ROM inputs.8769-876F reuses the skipped old bonus-random body.
 Run tools/test_galaxian_bonus.py and --installed, existing intermission,
 rotation/READY, maze, inverted ghost-speed and board-color tests. Bonus checks
-cover all248 later board values/all remaining counts, all16 spatial masks,
+cover all247 later board values/all remaining counts, all16 spatial masks,
 both releases/players/all maze/orientation/phase combinations, within-board
 4->0 changes, all256 history windows, ten exact bitmaps and62 main-loop
 award/high-score/extra-life/clear scenarios. This is seeded emulator evidence,
@@ -355,7 +358,7 @@ inverted-speed checks. Physical board/chip/timing review remains required.
 
 ## Recurring randomized later-board reversals
 
-Board14 begins loop2. Keep boards1-13 native. From board14 keep the initial
+Keep boards1-9 native. From board10 keep the initial
 300-tick/five-second reversal, then draw a fresh300..720-tick interval in
 60-tick increments (5..12 seconds) AFTER EVERY timed reversal, continuing
 until board completion. A new life/board restores the native initial table.
@@ -369,7 +372,7 @@ Use physical Z80 R low3 directly. Legacy ActI2130-2194 is bypassed by2108->3435;
 preserve decoder2120-2127 and shared2195 finish. Only physical6H changes for
 this interval adjustment; the earlier6E event hook stays in use. Run tools/test_ghost_reversal_random.py and --installed:
 1047 loader/repeated-event cases, wrap/pause/warning checks, six real reversals
-on each of two lives on boards14/30 and actual board-completion handoffs.
+on each of two lives on boards10/30 and actual board-completion handoffs.
 Also run existing eye/intermission/bonus/rotation/maze/color/speed regressions.
 See docs/GHOST_REVERSAL_WARNING.md for exact semantics and hardware limits.
 
@@ -387,8 +390,10 @@ when fewer lives/fruits show. Both rows400D..4012/402D..4032 draw the8px art
 four pixels down, leaving4px above/below in the16px HUD. Padding402C/4033
 stays blank during play. HUD stays upright when rotated.
 User approved narrower bars for spacing. Speed now has a13px track and
-3/8/13 filled pixels for boosts33/50/70, rounding the quarter/~63%/full visual
-tiers. This is presentation only; actual movement rules stay unchanged.
+5/8/11/13 filled pixels for boosts33/50/70/80, computed as floor(boost*13/80).
+This is presentation only; actual movement rules stay unchanged. Centered
+glyphs2C/AD form the3px partial five-column cap for70%; native instruction77
+stays intact. B641 preserves that partial cap instead of overwriting it full.
 After shared drawing,211A JP B641 replaces final speed cell4010/4030
 with both halves of the five-column end cap, preserving its red/empty palette. Last three
 columns x109..111 plus energizer padding x112..114 form SIX black gap columns.
@@ -407,7 +412,7 @@ bypassed native seven-fruit tail: enabled2BF4->8793->8033 selects our five-icon
 history and enters2BFD directly. Preserve scoring2C44 and decoder traps.
 Initial READY is mode2
 BEFORE070E initializes difficulty. Task1B vector23DE->22FD draws initial
-board1 speed3/13 and energy16/16 without stale4DBD.0676 changes initial task00
+board1 speed5/13 and energy16/16 without stale4DBD.0676 changes initial task00
 parameter1->0: full-screen clear23F3 removes credit units4033, then native
 score/history/life tasks redraw. Real one/two-player coin/start tests must
 require both meters from FIRST READY frame continuously until active play.

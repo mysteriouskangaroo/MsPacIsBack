@@ -34,15 +34,13 @@ HISTORY_POINTER:
     ASSERT $ == $8060
 GALAXIAN_HISTORY_TABLE:
     DB $90,$14,$94,$0F,$98,$15,$9C,$07
-    DB $A0,$14,$A4,$17,$A8,$16,$78,$09
+    DB $A0,$14,$A4,$17,$A8,$16,$A8,$16 ; banana on BOTH boards7 and8.
+    DB $78,$09                  ; fixed Galaxian moves to board9.
 RISK_HISTORY_PAIRS:
     DB $7C,$14,$7D,$17,$7E,$16,$7F,$09 ; ?apple,?pear,?banana,?Galaxian.
-    ASSERT $ == $8078
+    ASSERT $ == $807A
 RISK_ICON_LOOKUP:
-    AND $03                    ; custom top-left glyph7C..7F -> stage0..3.
-    PUSH HL
-    LD HL,RISK_NATIVE_BASES
-    JR RISK_ICON_INDEX_READ
+    JP $BE40                   ; make room for the ninth fixed history pair.
     DS $8080-$,$FF
     DB $00,$40 ; $8080
 ; Overlay at 248A: save the current player's remaining dots.
@@ -56,9 +54,9 @@ RISK_ICON_LOOKUP:
 HISTORY_NEXT_PAIR:
     INC DE
     LD A,E
-    CP $78                     ; after the fourth risk-stage pair, wrap the cycle.
+    CP $7A                     ; after the fourth risk-stage pair, wrap the cycle.
     JR NZ,HISTORY_PAIR_READY
-    LD E,$70
+    LD E,$72
 HISTORY_PAIR_READY:
     INC HL
     INC HL
@@ -95,8 +93,7 @@ RISK_HISTORY_COLOR:
 SELECT_ENERGIZER_BONUS:
     CALL $9504                 ; refresh current-player4E34..37 from live mapped tiles.
     LD HL,$4E34
-    LD B,$04
-    LD C,$00
+    LD BC,$0400
 COUNT_LIVE_ENERGIZERS:
     LD A,(HL)
     CP $14                     ; blinking changes color only; glyph14 remains present.
@@ -105,16 +102,17 @@ COUNT_LIVE_ENERGIZERS:
 ENERGIZER_ABSENT:
     INC HL
     DJNZ COUNT_LIVE_ENERGIZERS
-    JP RISK_BONUS_INDEX
+    LD A,($4E13)
+    DEC A                      ; risk cycle begins at overall board10.
+    JR RISK_BONUS_INDEX
     DS $8140-$,$FF
     DB $34,$4E,$C3,$EC,$94,$ED,$A0,$11,$C3,$6F,$36,$00,$02,$C9,$AF,$02 ; $8140
     ASSERT $ == $8150
 RISK_BONUS_INDEX:
-    LD A,($4E13)
-    AND $03                    ; board9 phase0, then1,2,3, repeating.
+    AND $03                    ; board10 phase0, then1,2,3, repeating.
     ADD A,C                    ; index = phase + live remaining0..4.
     JP BONUS_INDEX_READY
-    ASSERT $ == $8159
+    ASSERT $ == $8156
 RISK_ICON_NATIVE:
     CALL $2B8F                 ; draw exact full-sized native quartet.
     INC L                      ; bounded HUD low byte02..0C -> top-left.
@@ -145,10 +143,11 @@ RISK_COLOR_WHITE:
     ASSERT $ == $81B0
 HISTORY_LAST_FIVE:
     SUB $04                    ; oldest of five visible stages, never count wrap.
-    CP $08
+    CP $09
     JR C,HISTORY_START_READY
+    DEC A                      ; subtract9 modulo4, without a larger helper.
     AND $03
-    OR $08                     ; periodic section at table pair8..11.
+    ADD A,$09                  ; periodic section at table pair9..12.
 HISTORY_START_READY:
     LD B,$05
     JP HISTORY_POINTER
@@ -263,15 +262,14 @@ RISK_NATIVE_BASES:
     ASSERT $ == $875F
 SELECT_STAGE_BONUS:
     LD A,($4E13)               ; overall board, never cycling maze index.
-    CP $08
-    JR C,BONUS_INDEX_READY     ; first eight stages retain fixed bonuses.
-    JP SELECT_ENERGIZER_BONUS
-    ASSERT $ == $8769
-RISK_COLOR_CORNER:
-    LD A,E                     ; color pointer8077 identifies risk Galaxian only.
-    CP $77
-    RET NZ
-    JP RISK_COLOR_WHITE
+    CP $09
+    JP NC,SELECT_ENERGIZER_BONUS
+    CP $07
+    JR C,BONUS_INDEX_READY
+    DEC A                      ; stage8 repeats banana; stage9 selects Galaxian.
+    JR BONUS_INDEX_READY
+    DS $8770-$,$00
+RISK_COLOR_CORNER EQU $0FF1
 BONUS_INDEX_READY:
     LD HL,BONUS_TYPE_TABLE
     LD B,A

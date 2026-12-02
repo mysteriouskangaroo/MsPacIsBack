@@ -715,8 +715,12 @@ STARRING_MS_PAC_MAN EQU $+$8000
 ; High mirror only, within the earlier auditedB400..B6A4 allocation.
 HUD_CENTER_SPEED_CAP EQU $+$8000
     INC L                      ; shared speed renderer left400F; cap is4010.
+    LD A,(HL)
+    CP $2C                     ; centered3px partial already has a five-column cap.
+    JR Z,HUD_SPEED_CAP_DONE
     LD A,$11
     CALL $21F7                 ; preserve the last bar cell's selected palette.
+HUD_SPEED_CAP_DONE:
     JP $228A
     DS $3650-$,$00
 HUD_CENTER_CELL EQU $+$8000
@@ -1225,16 +1229,93 @@ FRUIT_POPUP_TIMER_NEXT:
     DB $00,$BD,$13,$92,$95,$92,$16,$93,$16,$93,$16,$93,$16,$93,$16,$93
     DB $16,$93,$16,$93,$74,$14,$BD,$99,$26,$BD,$B5,$38,$BD,$1C,$4A,$BD
     DB $78,$5C,$BD,$F8,$6E,$BD,$00,$80,$BD,$DF,$92,$BD,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 ; END GENERATED HYBRID 3D00
+; Source-owned BDC0-BE4E helpers. The generator is bounded below BDC0;
+; its final live object ends BDBC. Execute ONLY the HIGH6J mirror, avoiding
+; U7's enabled low music/text bytes. No new hardware access or decode traps.
+    ASSERT $ == $3DC0
+BOARD_GHOST_FRACTION EQU $+$8000
+; Called by97D0, A=overall zero-based board. Return BC denominator/DE bonus.
+; A33% boost means133/100 * stock-board1 population15, never compound the
+; native17/19 populations.16-bit phase retains exact59/340 and19/380 ratios.
+    LD BC,100
+    LD DE,33
+    OR A
+    RET Z
+    LD BC,340
+    LD DE,59
+    CP 4
+    RET C
+    LD BC,380
+    LD DE,19
+    CP 5
+    RET C
+    LD BC,38
+    LD DE,7
+    CP 37
+    RET C
+    LD DE,13
+    CP 56
+    RET C
+    LD BC,19
+    LD DE,8
+    RET
+    ASSERT $ <= $3DF0
+    DS $3DF0-$,0
+BOARD_ENERGIZER_DURATION EQU $+$8000
+;070E->0779: override only full4DBD after native difficulty lookup. All other
+; difficulty fields, IY/IX, AF and board/player state remain intact, including
+; service and hard-DIP selection. Native sentinel1 means reverse-only: literal
+; zero would underflow the active countdown and give unintended long blue time.
+    PUSH AF
+    LD A,($4E13)
+    LD HL,1
+    CP 18
+    JR NC,BOARD_ENERGIZER_STORE
+    LD HL,240
+    CP 9
+    JR NC,BOARD_ENERGIZER_STORE
+    LD HL,360
+    CP 5
+    JR NC,BOARD_ENERGIZER_STORE
+    LD HL,480
+    CP 3
+    JR NC,BOARD_ENERGIZER_STORE
+    LD HL,600
+    OR A
+    JR NZ,BOARD_ENERGIZER_STORE
+    LD HL,720
+BOARD_ENERGIZER_STORE:
+    LD ($4DBD),HL
+    POP AF
+    RET
+    ASSERT $ <= $3E24
+    DS $3E24-$,0
+BOARD_SPEED_HUD EQU $+$8000
+; Direct proportion to80% max, rounded down to whole pixels on13px track.
+;33% remains visibly nonzero: floor(33*13/80)=5. No minimum-offset scale.
+    LD A,($4E13)
+    LD C,33*13/80
+    CP 5
+    JR C,BOARD_SPEED_HUD_READY
+    LD C,50*13/80
+    CP 37
+    JR C,BOARD_SPEED_HUD_READY
+    LD C,70*13/80
+    CP 56
+    JR C,BOARD_SPEED_HUD_READY
+    LD C,80*13/80
+BOARD_SPEED_HUD_READY:
+    JP $2110
+    ASSERT $ <= $3E40
+    DS $3E40-$,0
+BOARD_RISK_ICON_LOOKUP EQU $+$8000
+    AND $03
+    PUSH HL
+    LD HL,$81EC                ; native quartet basesA0/A4/A8/78.
+    JP $80BB                   ; existing RST10/pop/native-quartet continuation.
+    ASSERT $ <= $3E4F
+    DS $3E4F-$,0
     DB $0C,$03,$50,$41,$43
     DB $3B,$4D,$41,$4E,$2F,$8F,$2F,$80 ; $3E54
     ASSERT $ == $3E5C

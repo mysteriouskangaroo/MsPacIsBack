@@ -878,7 +878,12 @@ def build(args):
                 raise ValueError('Random reversal helper must retain enabled ActI bypass and2120 decoder trap')
             if enabled[0x2195:0x219e]!=bytes.fromhex('f745000021044e34c9'):
                 raise ValueError('Random reversal helper overlaps shared intermission finish2195')
-            checks.append('Recurring reversal: sample physical Z80 R after each timed event on board14+;300..720-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new RAM;2120 trap/2195 finish retained')
+            if enabled[0x2141:0x2146] != bytes.fromhex('3a134efe09'):
+                raise ValueError('Recurring reversal must begin at overall board10')
+            if enabled[0x0779:0x077c]!=bytes.fromhex('cdf0bd') or enabled[0x97e0:0x97e3]!=bytes.fromhex('c3c0bd'):
+                raise ValueError('Board duration and exact16-bit cadence must use reviewed HIGH6J helpers')
+            checks.append('Board table:0779 calls BDF0 for6/5/4/3/2sec on1/2-3/4-5/6-9/10-18 and native sentinel1 from19;97D0 uses16-bit4FC0/1 phase and4FC2 board;BDC0-BE4E helpers disjoint from maze pool ending BDBF; Elroy/native movement masks retained')
+            checks.append('Recurring reversal: sample physical Z80 R after each timed event on board10+;300..720-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new reversal RAM;2120 trap/2195 finish retained')
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
@@ -888,7 +893,7 @@ def build(args):
                 raise ValueError('Center the48px HUD group at x88..135 with8px margins between five lives and five fruits')
             if enabled[0x2306:0x2309]!=bytes.fromhex('c32e2c') or enabled[0x2c2e:0x2c38]!=bytes.fromhex('3a044ed61ffe05d26d16') or enabled[0x2bf4:0x2bf7]!=bytes.fromhex('c39387'):
                 raise ValueError('Cutscene HUD gate must suppress1F..23 in bypassed seven-fruit tail2C2E; retain enabled8793 history redirect')
-            checks.append('HUD meters: native board-speed tier and loaded4DBD duration; fixed48px group with8px horizontal margins;13px speed display3/8/13;6px meter gap; initial READY; intermission1F..23 clear and24 restore; five lives/five fruit; no new RAM or per-frame code; duration helper executes BFE9 mirror, never3FF0 trap')
+            checks.append('HUD meters: direct proportion to80% boost on13px speed track (5/8/11/13 filled);6sec reference on16px energy track (floor(full4DBD/45)); fixed48px group/8px outer margins/6px gap; initial READY; intermission1F..23 clear/24 restore; five lives/five fruit; no new meter RAM or per-frame code')
         if centered_hud is not None:
             if enabled[0x21f7:0x21fa]!=bytes.fromhex('c350b6') or enabled[0x211a:0x211d]!=bytes.fromhex('c341b6'):
                 raise ValueError('Centered HUD requires the reviewed two-row cell and speed-cap helpers')
@@ -904,7 +909,7 @@ def build(args):
                 if enabled[address]!=frame:raise ValueError('Death animation must use native original frames, never bonus/blink aliases')
             checks.append('Ghost blink: source-built two-phase5F eyes; renderer-only helper skips1600-1607 traps; native warning inputs retained with event-only interval rearm')
         if bonus_patches:
-            if enabled[0x8762:0x8764]!=bytes((0xfe,8)) or enabled[0x8766:0x8769]!=bytes((0xc3,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
+            if enabled[0x8762:0x8764]!=bytes((0xfe,9)) or enabled[0x8764:0x8767]!=bytes((0xd2,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
                 raise ValueError('Energizer bonus selector/table differs from reviewed mapping')
             if enabled[0x2b31:0x2b33]!=bytes((0x50,0x76)) or enabled[0x8833:0x8836]!=bytes((0xcd,0x30,0x80)):
                 raise ValueError('7650 BCD award or collection frame hook missing')
@@ -917,7 +922,7 @@ def build(args):
             if enabled[0x19c4:0x19c8]!=bytes.fromhex('f7540500') or enabled[0x3678:0x367f]!=bytes.fromhex('21000022d24dc9') or (hybrid_data is None and enabled[0x8b17]!=0) or enabled[0xbcde:0xbce0]!=bytes(2):
                 raise ValueError('Retain native popup duration/cleanup and maze1/empty-sound terminators8B17/3CDE/3CDF')
             checks.append('Fruit-popup race: release8784 calls BCE0..BCF8 through fixed high6J mirror; cancel only task05 timer bytes before new position878E;16 bounded slots; native timer54/cleanup/awards/exit retained; no new RAM or per-frame work')
-            checks.append('Galaxian: board8 then four-stage energizer-based bonuses;7650 packed-BCD award; source-built5E HUD and5F sprite/points, original scene artwork retained')
+            checks.append('Galaxian: bananas on7/8, fixed Galaxian9, four-stage energizer risk/reward from10;7650 packed-BCD award; nine fixed history pairs; original scene artwork retained')
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:
                 if enabled[address:address+3]!=bytes([0xc3,target&255,target>>8]):

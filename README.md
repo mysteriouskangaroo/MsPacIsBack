@@ -10,7 +10,7 @@ An illustrated instruction sheet follows the character introductions, with
 fruit values first and aligned image/text rows revealed one line at a time.
 See [instruction layout and validation](docs/ATTRACT_INSTRUCTIONS.md).
 Ms. Pac-Man keeps her fast-chip behavior. Normal roaming ghosts move **33%
-faster on board 1, 50% faster on boards 2-13, and 70% faster from board 14**,
+faster on boards1-5,50% on6-37,70% on38-56 and80% from57**,
 all relative to unmodified board-1 ghosts. These targets replace the stock
 speed increases rather than compounding them. Blinky retains his low-dot
 boosts on every board, and tunnels retain their proportional slowdown.
@@ -42,10 +42,14 @@ alien while both older children face outward beside Ms. Pac-Man. The alien
 is based on the supplied image. Junior after board 9 stays original.
 See [intermission implementation and checks](docs/MISSY_INTERMISSION.md).
 
-After **banana on board 7**, **Galaxian on board 8** is worth **7,650 points**.
-From board 9, maximum bonuses cycle apple, pear, banana, Galaxian. Each eaten
+After **banana on boards7-8**, **Galaxian on board9** is worth **7,650 points**.
+From board10, maximum bonuses cycle apple, pear, banana, Galaxian. Each eaten
 energizer lowers each newly appearing bonus by one step. The bottom history
 scrolls the last five boards, using distinct question-mark/fruit icons. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md).
+
+Energizers last6 seconds on board1,5 on2-3,4 on4-5,3 on6-9,2 on10-18,
+and give no blue time from19. Random timed reversals begin on board10.
+See the complete [board table](src/mspac-is-back/gamerules.md).
 
 ## Build and deploy
 

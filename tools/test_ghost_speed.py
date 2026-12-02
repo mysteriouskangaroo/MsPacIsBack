@@ -39,12 +39,12 @@ def main():
         evidence.unlink(missing_ok=True)
         command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig',
                  '-rompath',str(archive.parent),'-window','-video','none','-sound','none',
-                 '-nothrottle','-skip_gameinfo','-seconds_to_run','1200','-autoboot_delay','0',
+                 '-nothrottle','-skip_gameinfo','-seconds_to_run','6000','-autoboot_delay','0',
                  '-autoboot_script',str(ROOT/'tests/ghost-speed.lua'),'-cfg_directory','cfg',
                  '-nvram_directory','nvram','-state_directory','sta','-snapshot_directory','snap']
-        env=dict(os.environ,MSPAC_TEST_LEVELS='35' if args.inverted else '0,1,4,12,13',
-                 MSPAC_TABLE_LEVELS='29,45,61' if args.inverted else '0,1,3,4,12,13,29,45,61,255')
-        run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=120,env=env)
+        env=dict(os.environ,MSPAC_TEST_LEVELS='35' if args.inverted else '0,1,3,4,5,8,9,17,18,36,37,55,56,255',
+                 MSPAC_TABLE_LEVELS='29,45,61' if args.inverted else '0,1,3,4,5,8,9,17,18,36,37,55,56,255')
+        run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=240,env=env)
         (runtime/'mame.log').write_text(run.stdout+run.stderr,encoding='utf-8')
         if run.returncode or not evidence.exists():
             raise ValueError(f'MAME measurement failed for {tree}: {run.stdout}{run.stderr}')
@@ -56,7 +56,7 @@ def main():
     baseline=reports['speedup-originals']['results']['scenarios']
     modified=reports['mspac-is-back']['results']['scenarios']
     checks=[]
-    assert len(baseline)==len(modified)==(41 if args.inverted else 180)
+    assert len(baseline)==len(modified)==(41 if args.inverted else 434)
     reference=(ROOT/'src/speedup-originals/build/cpu-enabled.bin').read_bytes()
     selected={'normal':[0,3,6,9],'frightened':[1,4,7,10],
               'tunnel':[2,5,8,11],'frightened_tunnel':[2,5,8,11],
@@ -68,7 +68,7 @@ def main():
         # Divide these targets by the stock normal-mask population, so stock
         # difficulty acceleration cannot compound the requested percentage.
         from fractions import Fraction
-        target=Fraction(133,100) if level==0 else Fraction(3,2) if level<13 else Fraction(17,10)
+        target=Fraction(133,100) if level<5 else Fraction(3,2) if level<37 else Fraction(17,10) if level<56 else Fraction(9,5)
         difficulty=reference[0x68+min(level,20)]
         group=reference[0x796+6*difficulty]
         table=0x330f+42*group
@@ -156,7 +156,7 @@ def main():
                 fake['u5']=raw
                 return project.decode(fake)[1]
             changed=[i for i,(x,y) in enumerate(zip(view5(before),view5(after))) if x!=y]
-            assert all(any(a<=i<b for a,b in [(0x804c,0x804d),(0x134c,0x134d),(0x2b31,0x2b33),(0x8030,0x8048),(0x8060,0x8080),(0x80b0,0x80c0),(0x80f0,0x8100),(0x8108,0x8110),(0x8111,0x8113),(0x8128,0x8140),(0x8150,0x8160),(0x8170,0x8180),(0x21a1,0x21a4),(0x81a1,0x81a4),(0x81b0,0x81c0),(0x81e8,0x81f0),(0x8763,0x8770),(0x8784,0x8787),(0x8793,0x879d),(0x87b2,0x87b5),(0x229a,0x229d),(0x80a2,0x80a5),(0x2419,0x241c),(0x2448,0x244b),(0x248a,0x248d),(0x8001,0x8004),(0x8058,0x805b),(0x8082,0x8085),(0x869c,0x869f),(0x86b1,0x86b4),(0x86c5,0x86c8),(0x86d9,0x86dc)]) for i in changed),'Unexpected U5 change'
+            assert all(any(a<=i<b for a,b in [(0x804c,0x804d),(0x134c,0x134d),(0x2b31,0x2b33),(0x8030,0x8048),(0x8060,0x8080),(0x80b0,0x80c0),(0x80f0,0x8100),(0x8108,0x8110),(0x8111,0x8113),(0x8128,0x8140),(0x8150,0x8160),(0x8170,0x8180),(0x21a1,0x21a4),(0x81a1,0x81a4),(0x81b0,0x81c0),(0x81e8,0x81f0),(0x875f,0x8770),(0x8784,0x8787),(0x8793,0x879d),(0x87b2,0x87b5),(0x229a,0x229d),(0x80a2,0x80a5),(0x2419,0x241c),(0x2448,0x244b),(0x248a,0x248d),(0x8001,0x8004),(0x8058,0x805b),(0x8082,0x8085),(0x869c,0x869f),(0x86b1,0x86b4),(0x86c5,0x86c8),(0x86d9,0x86dc)]) for i in changed),'Unexpected U5 change'
         elif name=='u7':
             # Existing title, double-tempo Chase and instruction handoff have
             # independent exact-package tests. Keep this cumulative audit exact.
@@ -174,7 +174,7 @@ def main():
             expected[0x3e88:0x3e8a]=bytes.fromhex('7104')
             assert modified==expected,'Unexpected U7 code/data change'
         elif name=='pacman.6e':
-            assert all(0x65<=i<0x68 or 0x471<=i<0x57c or i==0x676 or 0x792<=i<0x795 or 0x952<=i<0x955 or 0x988<=i<0x98b or 0xa45<=i<0xa6f or 0xe62<=i<0xe65 or 0xf3c<=i<0x1000 for i in differences)
+            assert all(0x65<=i<0x68 or 0x471<=i<0x57c or i==0x676 or 0x779<=i<0x77c or 0x792<=i<0x795 or 0x952<=i<0x955 or 0x988<=i<0x98b or 0xa45<=i<0xa6f or 0xe62<=i<0xe65 or 0xf3c<=i<0x1000 for i in differences)
         elif name=='pacman.6h':
             assert all(any(a<=i<b for a,b in [(0x110,0x120),(0x128,0x195),(0xb4b,0xb4c),(0xb73,0xb74),(0xbfe,0xbff),(0xc00,0xc01),(0x3de,0x3e0),(0x1a8,0x297),(0x2a7,0x30b),(0xb31,0xb33),(0xc03,0xc06),(0xc0c,0xc0f),(0xc13,0xc16),(0xc2e,0xc44),(0x419,0x41c),(0x448,0x44b),(0x487,0x48a),(0x534,0x541),(0xc5e,0xc61),(0xfba,0x1000)]) for i in differences)
         elif name=='pacman.6j':

@@ -6,8 +6,8 @@ local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local screen=manager.machine.screens[":screen"]
 local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
 local start=manager.machine.ioport.ports[":IN1"].fields["1 Player Start"]
-local cases={};for _,level in ipairs({7,8,9,10,11,31,47}) do for player=0,1 do for n=0,4 do
- if level~=7 or n==4 then cases[#cases+1]={level=level,player=player,remaining=n} end
+local cases={};for _,level in ipairs({8,9,10,11,12,31,47}) do for player=0,1 do for n=0,4 do
+ if level~=8 or n==4 then cases[#cases+1]={level=level,player=player,remaining=n} end
 end end end
 local awards={100,200,500,700,1000,2000,5000,7650}
 local function set_energizers(level,n)
@@ -51,7 +51,7 @@ emu.register_frame_done(function()
   age=0;attempts=0;snapshot=false
   mem:write_u8(0x4e13,c.level);mem:write_u8(0x4e09,c.player);mem:write_u8(0x4e70,1)
   for a=0x4e80,0x4e8b do mem:write_u8(a,0) end
-  c.fruit=c.level<8 and c.level or c.level%4+c.remaining;c.award=awards[c.fruit+1]
+  c.fruit=c.level<9 and (c.level<7 and c.level or c.level-1) or (c.level-1)%4+c.remaining;c.award=awards[c.fruit+1]
   local score=0x4e80+4*c.player;local base=10000-c.award
   for i=0,2 do local pair=base%100;mem:write_u8(score+i,(pair//10)*16+pair%10);base=base//100 end
   mem:write_u8(0x4e71,0x10);mem:write_u8(0x4e14,3);mem:write_u8(0x4e15,3)

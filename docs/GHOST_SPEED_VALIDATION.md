@@ -1,6 +1,9 @@
 # Ghost-speed validation: board tiers, stock blue
 
-Recorded December 1, 2026 (America/New_York).
+Recorded December 2, 2026 (America/New_York).
+
+The board table in `src/mspac-is-back/gamerules.md` is authoritative. Its
+33.33% entries preserve the existing exact+33% implementation.
 
 The fast-chip variation uses normal roaming ghost speeds relative to
 **unmodified board-1 normal ghosts**, whose average is 15/16 pixels/frame:
@@ -8,14 +11,16 @@ The fast-chip variation uses normal roaming ghost speeds relative to
 | Boards | Requested increase | Measured pixels / frames | Average pixels/frame |
 | --- | ---: | ---: | ---: |
 | 1 | 33% | 1995 / 1600 | 1.246875 |
-| 2-4 | 50% | 765 / 544 | 1.40625 |
-| 5-13 | 50% | 855 / 608 | 1.40625 |
-| 14 onward | 70% | 969 / 608 | 1.59375 |
+| 2-4 | 33% | 6783 / 5440 | 1.246875 |
+| 5 | 33% | 7581 / 6080 | 1.246875 |
+| 6-37 | 50% | 855 / 608 | 1.40625 |
+| 38-56 | 70% | 969 / 608 | 1.59375 |
+| 57 onward | 80% | 513 / 304 | 1.6875 |
 
 The different sampling windows cover complete fractional-scheduler and
 movement-mask periods. Board 5's original speed increase is cancelled,
-so it stays at exactly the board-2 speed. Later boards remain at the
-board-14 target rather than compounding another stock difficulty increase.
+so boards1-5 all have the same speed. Later boards use the table's targets
+rather than compounding another stock difficulty increase.
 These measurements use the standard difficulty schedule; alternate DIP
 settings are not measured.
 
@@ -33,21 +38,28 @@ exception. Eyes and house movement remain unchanged.
   original player speedup, startup entry points and bank mappings.
 - Two-pass checksum compensation: original startup failure branch retained,
   even/odd byte-lane sums zero in all three checked base ROMs.
-- 22 ROM-free source/deployment regression tests.
-- Exact complete merged archive and all six matching clone overrides pass
+- 39 ROM-free source/deployment regression tests.
+- Exact complete merged archive and all nine matching clone overrides pass
   MAME startup/attract/coin/start/RAM/video checks and are deployed normally.
-- 180 RAM-seeded movement/collision scenarios across boards 1, 2, 4, 5, 13,
-  14, 30, 46, 62 and 256, including actual stock movement masks.
+- 434 RAM-seeded movement/collision scenarios across boards1,2,4,5,6,9,10,
+  18,19,37,38,56,57,256, including actual stock movement masks and both Elroy stages.
 - 41 additional scenarios exercising movement exceptions and collisions
   on inverted board 30, with actual masks also checked on boards 46 and 62.
 - Normal/frightened/tunnel/Elroy mask-selection write taps, mixed blue flags,
   blue transitions, unchanged eyes/house and lethal/edible contact handoffs.
 - Read taps confirm no accesses to decoder-disable traps `97F0-97F7` during
-  the movement scenarios. The new selector ends at `97EF`, jumping to a
-  fixed-ROM tail at `1FE6` for the late-tier comparison.
+  the movement scenarios. The selector jumps from97E0 to HIGH6J BDC0,
+  before the97F0 trap.4FC0/1 holds a16-bit phase;4FC2 remembers the board.
+  Exact fractions33/100,59/340,19/380 cancel native board1/2/5 acceleration;
+  later tiers use7/38,13/38,8/19. One extra unused work-RAM byte is allocated.
 - Installed-ROM rotation checks and maze progression across all 256 board
   values, plus 93 real board starts and their sprite color attributes.
-- Refreshed variation Ghidra programs and reproducible source annotations.
+- 1024 all-board native difficulty/energizer activation/expiry cases, covering
+  both players and normal/hard difficulty; both native Elroy masks and low-dot
+  thresholds are preserved. Movement ratios above use standard difficulty.
+- Proportional bottom bars: floor(boost*13/80)=5/8/11/13 speed pixels;
+  energy uses floor(full4DBD/45), with6 seconds/720 units equal16/16 pixels.
+  Centered3px speed cap2C/AD preserves a true11/13 fill and the6px gap.
 - All 76 unrelated merged-set entries preserved; only clone-local chips
   and the already established character-graphics changes are supplied.
 
@@ -66,16 +78,18 @@ complete mazes.
 
 Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
 Local archive: `src/mspac-is-back/build/merged-roms/mspacman.7z`.
-Keep its eight clone-local loose overrides beside it under `mspacmnf/`.
+Keep its nine clone-local loose overrides beside it under `mspacmnf/`.
 Current source/archive/companion digests are recorded in the generated
 verification and deployment reports. The first installed archive remains
 recoverable in `build/deployment-backup/mspacman.pre-build.7z`.
 
 Physical CPU outputs are in `src/mspac-is-back/build/chips/`; U5/U6/U7
 files use physical address/data encoding, not decoded CPU address order.
-This speed-tier change updates 6F and U6. For the complete current variation,
+This board-table and bar-scale change updates6E,6F,6H,6J,U5,U6 and5E.
+For the complete current variation,
 the changed CPU chips relative to the fast reference are 6E, 6F, 6H, 6J,
-U5 and U6; U7 is unchanged. The modified graphics chip 5E is emitted at
+U5,U6 and U7. This board-table change leaves the preceding U7,5F and PROMs
+unchanged. The modified graphics chip5E is emitted at
 `src/mspac-is-back/build/assets/5e`. Do not program `cpu-enabled.bin` or
 `cpu-disabled.bin` into a chip: they are analysis views.
 

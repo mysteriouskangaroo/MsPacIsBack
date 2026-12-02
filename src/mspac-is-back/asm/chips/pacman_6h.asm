@@ -147,7 +147,7 @@ HUD_BAR_GLYPHS:
 ; $2130-$2194 is bypassed legacy Pac-Man ActI (enabled $2108 -> $3435).
 ; Preserve decoder trap $2120-$2127 and shared intermission finish $2195.
 ; Native $0E36 has matched a deadline and stored phase1 BEFORE entering here.
-; Each timed event on gameplay boards14+ gets a NEW 5..12-second interval.
+; Each timed event on gameplay boards10+ gets a NEW 5..12-second interval.
 ; Rebase ONLY its private counter to zero so indefinite repetition cannot
 ; overflow16 bits. Never reset phase1: AI stays in its native chasing state.
 RANDOM_REVERSAL_REARM:
@@ -161,8 +161,8 @@ RANDOM_REVERSAL_REARM:
     CP $03
     JR NZ,RANDOM_REVERSAL_DONE
     LD A,($4E13)
-    CP $0D
-    JR C,RANDOM_REVERSAL_DONE ; first thirteen boards keep the native schedule
+    CP $09
+    JR C,RANDOM_REVERSAL_DONE ; boards1-9 keep the native schedule
 ; Physical Z80 refresh register: one sample per timed reversal, no new RAM.
 ; Low3 selects eight whole-second intervals directly, without modulo bias.
     LD A,R

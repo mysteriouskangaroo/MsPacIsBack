@@ -43,7 +43,7 @@ local function expect_meter(base,icon,fill,palette)
  cell(base,icon,palette)
  for i=1,2 do
   local amount=math.min(fill,8);local glyph=amount==2 and 0x2f or amount==3 and 0x77 or amount==5 and 0x8f or 0x15
-  if base==0x4012 and i==2 then glyph=0x11 end
+  if base==0x4012 and i==2 and amount~=3 then glyph=0x11 end
   cell(base-i,glyph,amount==0 and 0x19 or palette)
   fill=math.max(fill-8,0)
  end
@@ -62,7 +62,9 @@ emu.register_frame_done(function()
  if phase=="load" then
   duration=rw(0x4dbd)
   if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then
-   expect_meter(0x4012,0x1f,c.n==0 and 3 or c.n<13 and 8 or 13,1)
+   expect_meter(0x4012,0x1f,c.n<5 and 5 or c.n<37 and 8 or c.n<56 and 11 or 13,1)
+   local seconds=c.n==0 and 6 or c.n<3 and 5 or c.n<5 and 4 or c.n<9 and 3 or c.n<18 and 2 or 0
+   check(duration==(seconds==0 and 1 or seconds*120),"board-table energizer duration")
    expect_meter(0x400f,0x24,(c.mode==2 and 16 or math.min(16,math.floor(duration/45))),5)
   end -- native life writer must preserve the meters drawn by real070E hook
   if c.duration then word(0x4dbd,c.duration);duration=c.duration end
@@ -74,7 +76,7 @@ emu.register_frame_done(function()
  end
  check(hex(0x4d00,0x200)==before,"HUD modified gameplay RAM")
  check(cpu.state.IX.value==ix and cpu.state.IY.value==iy,"HUD modified index registers")
- local speed=c.n==0 and 3 or c.n<13 and 8 or 13;local energy=math.min(16,math.floor(duration/45))
+ local speed=c.n<5 and 5 or c.n<37 and 8 or c.n<56 and 11 or 13;local energy=math.min(16,math.floor(duration/45))
  if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then expect_meter(0x4012,0x1f,speed,1);expect_meter(0x400f,0x24,(c.mode==2 and 16 or energy),5)
  else check(mem:read_u8(0x4012)==0x40 and mem:read_u8(0x400f)==0x40,"meters leaked outside gameplay") end
  local after=hex(0x4000,0x800)
@@ -85,7 +87,7 @@ emu.register_frame_done(function()
   if not allowed then check(video:sub(2*i+1,2*i+2)==after:sub(2*i+1,2*i+2),"HUD write escaped fixed history/meters") end
  end
  local snapshot=""
- if c.mode==3 and c.player==0 and (c.n<21 or c.n==29 or c.n==45 or c.n==255) and not c.duration and not c.state then snapshot="meters-board-"..(c.n+1)..".png";screen:snapshot(snapshot) end
+ if c.mode==3 and c.player==0 and (c.n<21 or c.n==29 or c.n==37 or c.n==45 or c.n==55 or c.n==56 or c.n==255) and not c.duration and not c.state then snapshot="meters-board-"..(c.n+1)..".png";screen:snapshot(snapshot) end
  records[#records+1]=string.format('{"board":%d,"player":%d,"lives":%d,"mode":%d,"state":%d,"duration":%d,"speed_pixels":%d,"energy_pixels":%d,"snapshot":"%s"}',c.n+1,c.player,c.lives,c.mode,c.state or 2,duration,speed,energy,snapshot)
  begin()
 end,"frame")

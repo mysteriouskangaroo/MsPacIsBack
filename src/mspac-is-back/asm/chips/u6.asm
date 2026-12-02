@@ -405,21 +405,15 @@ GHOST_PASS:
     ASSERT $ == $97D0
 GHOST_SPEED_TIER:
     LD A,($4E13)               ; zero-based overall board; maze cycling never resets it.
-    LD HL,$4FC1
+    LD HL,$4FC2
     CP (HL)
     JR Z,SPEED_BOARD_UNCHANGED
     LD (HL),A
-    LD HL,$4FC0
-    LD (HL),$00                ; new denominator begins with a bounded phase.
+    LD HL,0
+    LD ($4FC0),HL              ; reset BOTH phase bytes on each board change.
 SPEED_BOARD_UNCHANGED:
-    LD BC,$6421                ; board 1: 33/100 extra passes, exactly +33%.
-    OR A
-    RET Z
-    LD BC,$220B                ; boards 2-4: 45/34 total, cancels stock 17/15 rise.
-    CP $04
-    RET C
-    LD BC,$2607                ; boards 5-13: 45/38 total, cancels stock 19/15 rise.
-    JP $1FE6                   ; finish tier selection in fixed ROM BEFORE $97F0.
+    JP $BDC0                   ; complete selector in reviewed HIGH6J helper space.
+    DS $97F0-$,$FF
     ASSERT $ == $97F0          ; $97F0-$97F7 are decoder-disable read traps!
     DB "Hello, Nakamura!"      ; original unused greeting; never execute/read as code.
     ASSERT $ == $9800

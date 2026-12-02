@@ -220,7 +220,8 @@ def generate(asm=None):
     packed_walls,pairs,maxdepth=compress_walls(walls)
     common=[v for v,n in collections.Counter(v for m in records for v in m['dot_deltas']).most_common(7)]
     packed_dots=[pack_dots(bytes(m['dot_deltas']),common)for m in records]
-    bins=[dict(start=0x88c1,end=0x93dc),dict(start=0x93f9,end=0x946a),dict(start=0xb9d2,end=0xba4f),dict(start=0xbd00,end=0xbe4f)]
+    # BDC0-BE4E is reserved for board-rule helpers; maze allocation ends BDBC.
+    bins=[dict(start=0x88c1,end=0x93dc),dict(start=0x93f9,end=0x946a),dict(start=0xb9d2,end=0xba4f),dict(start=0xbd00,end=0xbdc0)]
     for b in bins:b['cursor']=b['start'];b['data']=bytearray(b['end']-b['start'])
     objects=[];intern={}
     def alloc(name,data,bitstream=False):

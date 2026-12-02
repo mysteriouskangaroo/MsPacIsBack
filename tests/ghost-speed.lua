@@ -34,7 +34,7 @@ end
 local table_levels=os.getenv("MSPAC_TABLE_LEVELS") or "0,1,3,4,12,13,29,45,61,255"
 for value in table_levels:gmatch("%d+") do
     local level=tonumber(value)
-    local denominator=level==0 and 100 or level<4 and 34 or 38
+    local denominator=level==0 and 100 or level<4 and 340 or level<5 and 380 or level<56 and 38 or 19
     for _,mode in ipairs({"normal","elroy1","elroy2","frightened","tunnel"}) do
         modes[#modes+1]={mode=mode,pattern=0,frames=16*denominator,level=level,stock_patterns=true}
     end
@@ -98,8 +98,8 @@ local function seed(test,first)
     write16(0x4d39,0x2020) -- collision tile safely away from the seeded ghosts.
     write16(0x4d08,0x2020) -- pixel collision safely away as well.
     if first then
-        mem:write_u8(0x4fc0,0)
-        mem:write_u8(0x4fc1,test.level)
+        write16(0x4fc0,0)
+        mem:write_u8(0x4fc2,test.level)
         mem:write_u8(0x4dd0,0)
         for index,slot in ipairs(gate_slots) do
             local p=test.pattern

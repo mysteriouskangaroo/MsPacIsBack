@@ -693,16 +693,8 @@ GHOST_BLINK_DONE:
 ; Board setup only, entered by22FD after native history. Native task070E's
 ; final history call already clobbers AF/BC/DE/HL; IX/IY stay untouched.
 HUD_SPEED_SELECT:
-    LD C,3 ; quarter-full13px speed bar, rounded; actual boost stays33%
-    LD A,($4E13)
-    OR A
-    JR Z,HUD_SPEED_READY
-    LD C,8 ; preserve roughly63% fill on the narrower13px bar
-    CP $0D
-    JR C,HUD_SPEED_READY
-    LD C,13 ; full13px bar at70% boost; Blinky does not change this stat
-HUD_SPEED_READY:
-    JP $2110
+    JP $BE24 ; floor(boost*13/80):5/8/11/13 pixels, max80%.
+    DS $1680-$,0
 HUD_ENERGY_DRAW:
     LD HL,$400F ; second horizontal meter, upright(112,272)
     JP $21CA
@@ -1677,15 +1669,17 @@ HUD_ENERGY_DRAW:
 ;
 ; Caller $1017 runs twice per video frame. Keep both stock ghost passes,
 ; then add fractional non-blue passes selected by overall board $4E13.
-; Targets are +33%, +50%, +70% relative to STOCK BOARD-1 normal ghosts,
+; Targets are +33%, +50%, +70%, +80% relative to STOCK BOARD-1 normal ghosts,
 ; not multipliers on top of the original game's rising difficulty speeds.
 ; Original normal populations are 15/32, 17/32, 19/32 (boards 1, 2-4, 5+).
-; Bonus fractions are respectively 33/100, 11/34, 7/38, 13/38; the latter
-; three make total normal movement 45/32, 45/32, 51/32 pixels/frame.
+; First five boards all retain the CURRENT board1 target, exactly +33%.
+; Bonus fractions33/100,59/340,19/380 cancel native populations15/17/19.
+; Boards6-37 use7/38;38-56 use13/38;57+ use8/19 extra passes.
 ; Blinky still selects his original Elroy masks: preserve each board's
 ; proportional low-dot boost. Blue/tunnel mask selection stays in stock code.
 ;
-; $4FC0 fractional phase and $4FC1 previous board are above the downward
+; $4FC0-4FC1 is a16-bit fractional phase; $4FC2 remembers the previous board.
+; All three bytes are above the downward
 ; growing stack (initial SP=4FC0). Stock code leaves $4FC0-$4FEF unused;
 ; startup clears this RAM. The U6 selector resets phase on board changes.
 ; The U6 helpers occupy unused trailer $97C4+, after the terminal JP at
@@ -1701,14 +1695,17 @@ GHOSTS_BY_BOARD:
     LD A,($4E04)
     CP $03                     ; retain ready, death, level-end and service flow.
     RET NZ
-    CALL GHOST_SPEED_TIER      ; B=denominator, C=bonus numerator; resets on board change.
-    LD HL,$4FC0
-    LD A,(HL)
-    ADD A,C
-    LD (HL),A                  ; save phase if below this slice's bonus threshold.
-    SUB B
-    RET C
-    LD (HL),A                  ; threshold crossed: exactly one extra pixel opportunity.
+    CALL GHOST_SPEED_TIER      ; BC=denominator, DE=bonus numerator; board resets phase.
+    LD HL,($4FC0)
+    ADD HL,DE
+    OR A
+    SBC HL,BC
+    JR NC,GHOST_BONUS_DUE
+    ADD HL,BC
+    LD ($4FC0),HL
+    RET
+GHOST_BONUS_DUE:
+    LD ($4FC0),HL              ; at most one extra pass per slice, fraction always<1.
     CALL CHECK_GHOST_CONTACT    ; don't step through a collision before bonus.
     LD A,($4DA4)
     OR A
@@ -1732,12 +1729,6 @@ NON_BLUE_PASS:
 CHECK_GHOST_CONTACT:
     CALL $171D                 ; tile collision, death/ghost score and sound bit.
     JP $1789                   ; frightened pixel collision, same stock handler.
-    ASSERT $ == $1FE6
-LATE_GHOST_SPEED_TIER:
-    CP $0D                     ; zero-based board 13 starts the +70% tier.
-    RET C                      ; boards 5-13 keep C=7, B=38 from $97EA.
-    LD C,$0D                   ; board 14+: 13/38 extra, 51/38 total passes.
-    RET
     ASSERT $ <= $1FEE
     DS $1FEE-$,$00             ; retain the sprite helper ABI used elsewhere.
 EFFECTIVE_SPRITE_ORIENTATION:

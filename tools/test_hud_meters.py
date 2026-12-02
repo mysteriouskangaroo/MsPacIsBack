@@ -38,13 +38,22 @@ def main():
             cells=[(icon,palette)]
             for i in range(2):
                 amount=min(fill,8);cells.append(({2:'2f',3:'77',5:'8f'}.get(amount,'15'),palette if amount else 0x19));fill=max(0,fill-8)
-            if icon=='1f':cells[-1]=('11',cells[-1][1])
+            partial_cap=icon=='1f' and c['speed_pixels']==11
+            if icon=='1f' and not partial_cap:cells[-1]=('11',cells[-1][1])
             for i,(glyph,pal) in enumerate(cells):
-                for dy,row in enumerate(art[glyph]):
+                grid=art[glyph]
+                if partial_cap and i==2:
+                    grid=['........','11111...','333.....','333.....','333.....','333.....','11111...','........']
+                for dy,row in enumerate(grid):
                     for dx,pen in enumerate(row):
                         color=((0,0,0) if pal==0x19 else (0,255,255) if pal==5 else colors['3']) if pen=='3' else colors[pen]
                         assert rows[y+dy][x+i*8+dx]==color,(c['board'],glyph,pal,dx,dy)
                         checks+=1
+        # Independent filled-column count catches a visually full end cap that
+        # a tile-only assertion would miss. Both rails and gap stay in bounds.
+        speed_fill=sum(rows[278][x]==(255,0,0) for x in range(96,109))
+        energy_fill=sum(rows[278][x]==(0,255,255) for x in range(120,136))
+        assert speed_fill==c['speed_pixels'] and energy_fill==c['energy_pixels'],(c['board'],speed_fill,energy_fill)
     # No RAM seeds: actual coin/start must draw correct stats throughout initial READY.
     startup=[]
     for players in (1,2):

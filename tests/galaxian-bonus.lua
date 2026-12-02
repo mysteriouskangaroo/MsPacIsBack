@@ -65,14 +65,14 @@ end
 for _,range in ipairs({{0x0038,0x003f},{0x03b0,0x03b7},{0x1600,0x1607},{0x2120,0x2127},{0x3ff0,0x3ff7},{0x8000,0x8007},{0x97f0,0x97f7}}) do
  taps[#taps+1]=mem:install_read_tap(range[1],range[2],"bonus_bank_"..range[1],function()if measured then bank_reads=bank_reads+1 end end)
 end
-for level=0,7 do for _,dots in ipairs({0x40,0xb0}) do cases[#cases+1]={kind="spawn",level=level,dots=dots,mask=0} end end
+for level=0,8 do for _,dots in ipairs({0x40,0xb0}) do cases[#cases+1]={kind="spawn",level=level,dots=dots,mask=0} end end
 -- Every representable later board, all five remaining counts, regardless of R.
-for level=8,255 do for n=0,4 do cases[#cases+1]={kind="risk",level=level,mask=(1<<n)-1,seed=level%32} end end
+for level=9,255 do for n=0,4 do cases[#cases+1]={kind="risk",level=level,mask=(1<<n)-1,seed=level%32} end end
 -- All16 spatial masks, both release thresholds, both players, every maze/orientation/phase.
 for level=14,45 do for mask=0,15 do for player=0,1 do for _,dots in ipairs({0x40,0xb0}) do
  cases[#cases+1]={kind="risk",level=level,mask=mask,player=player,dots=dots,seed=(mask*13+level)%128}
 end end end end
-for _,level in ipairs({8,9,10,11,31,47}) do for player=0,1 do cases[#cases+1]={kind="pair",level=level,player=player} end end
+for _,level in ipairs({9,10,11,12,31,47}) do for player=0,1 do cases[#cases+1]={kind="pair",level=level,player=player} end end
 for player=0,1 do for fruit=0,7 do cases[#cases+1]={kind="collect",player=player,fruit=fruit} end end
 for level=0,255 do cases[#cases+1]={kind="history",level=level} end
 for _,name in ipairs({"sprite-galaxian","sprite-7650","icon-galaxian","icon-risk-apple","icon-risk-pear","icon-risk-banana","icon-risk-galaxian","icon-native-apple","icon-native-pear","icon-native-banana"}) do cases[#cases+1]={kind="art",name=name} end
@@ -117,7 +117,7 @@ local function begin()
    local codes={['icon-galaxian']=0x78,['icon-risk-apple']=0x7c,['icon-risk-pear']=0x7d,['icon-risk-banana']=0x7e,['icon-risk-galaxian']=0x7f,['icon-native-apple']=0xa0,['icon-native-pear']=0xa4,['icon-native-banana']=0xa8}
    byte(code,0x21,4,0x40,0x3e,codes[c.name]);call(code,0x80f0)
    local palettes={['icon-galaxian']=9,['icon-risk-apple']=0x14,['icon-risk-pear']=0x17,['icon-risk-banana']=0x16,['icon-risk-galaxian']=9,['icon-native-apple']=0x14,['icon-native-pear']=0x17,['icon-native-banana']=0x16}
-   byte(code,0x11,c.name=='icon-risk-galaxian' and 0x77 or 0x71,0x80,0x21,4,0x44,0x3e,palettes[c.name]);call(code,0x8108)
+   byte(code,0x11,c.name=='icon-risk-galaxian' and 0x79 or 0x73,0x80,0x21,4,0x44,0x3e,palettes[c.name]);call(code,0x8108)
   end
  end
  run(code)

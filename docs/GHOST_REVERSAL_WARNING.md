@@ -16,8 +16,8 @@ scheduled request rather than changing when an individual ghost turns.
 
 ## Recurring later-board randomized timing
 
-Board14 starts the second maze loop. Boards1-13 retain native reversal timing.
-From board14 onward, keep the first request at300 scheduler ticks (five game
+Boards1-9 retain native reversal timing.
+From board10 onward, keep the first request at300 scheduler ticks (five game
 seconds). After EVERY timed request, choose a fresh5-12 whole game-second
 interval inclusive before the next request. Continue through the entire board.
 These use60-tick game seconds; energizers pause this clock. A new life/board
@@ -26,7 +26,7 @@ remain immediate and do not draw a new timed interval.
 
 `0E62` jumps to `RANDOM_REVERSAL_REARM` at2130 only AFTER the native scheduler
 has matched its threshold and stored phase1. Gameplay mode3/state3/overall
-4E13>=0D gates the new behavior. Sample physical Z80 `LD A,R`, mask its low
+4E13>=09 gates the new behavior. Sample physical Z80 `LD A,R`, mask its low
 three bits directly; set4D88=300+60*n. Reset ONLY private scheduler
 counter4DC2 to zero. Rebasing after each event prevents16-bit overflow and
 makes every later interval relative to its predecessor. Phase4DC1 stays1,
@@ -53,7 +53,7 @@ required; previous modified chips still apply.
 
 `python tools/test_ghost_reversal_random.py` and `--installed` check1047 cases,
 each with four consecutive timed matches: all256 boards;128 refresh seeds on
-boards14/30/256 for both players; all8 delays; attract/READY/intermission
+boards10/30/256 for both players; all8 delays; attract/READY/intermission
 gates; unchanged loader tables, movement masks and unrelated RAM; preserved
 registers/stack/flags; synthetic16-bit wrap, timer pause and eye-warning
 boundaries. Real main-loop tests complete preceding boards using seeded dot

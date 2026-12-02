@@ -4,7 +4,7 @@ local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local cases,results,failures,taps={},{},{},{}
 local frame,index,started,traps=0,0,0,0
 for n=0,255 do cases[#cases+1]={n=n,seed=n%128,player=n%2,mode=3} end
-for _,n in ipairs({13,29,255}) do for player=0,1 do for seed=0,127 do cases[#cases+1]={n=n,seed=seed,player=player,mode=3} end end end
+for _,n in ipairs({9,29,255}) do for player=0,1 do for seed=0,127 do cases[#cases+1]={n=n,seed=seed,player=player,mode=3} end end end
 for mode=0,2 do for _,n in ipairs({0,12,13,29,255}) do cases[#cases+1]={n=n,seed=77,player=1,mode=mode} end end
 for _,state in ipairs({2,0x20}) do for _,n in ipairs({13,29,255}) do cases[#cases+1]={n=n,seed=55,player=0,mode=3,state=state} end end
 for player=0,1 do cases[#cases+1]={n=29,seed=127,player=player,mode=3,wrap=true} end
@@ -85,7 +85,7 @@ emu.register_frame_done(function()
   table_after=bytes(0x4d86,14)
   event_number=1;delays={};event();return
  elseif stage=="event" then
-  local eligible=c.mode==3 and (c.state or 3)==3 and c.n>=13
+  local eligible=c.mode==3 and (c.state or 3)==3 and c.n>=9
   check(mem:read_u8(0x4dc1)==1,"chase phase must remain1")
   check(cpu.state.BC.value==0x1234 and cpu.state.DE.value==event_target and cpu.state.HL.value==0x0101,"native event registers")
   check((cpu.state.AF.value&255)==0,"native event flags")

@@ -814,7 +814,7 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $FD,$19 ; $0771 | reference: add     iy,de		; add offset
     DB $FD,$6E,$00 ; $0773 | reference: ld      l,(iy+#00)	;
     DB $FD,$66,$01 ; $0776 | reference: ld      h,(iy+#01)	; load HL with data from table
-    DB $22,$BD,$4D ; $0779 | reference: ld      (#4dbd),hl	; store into time the ghosts stay blue when pacman eats a power pill
+    CALL $BDF0 ; full energizer duration by overall board, independent of native difficulty.
     DB $DD,$7E,$05 ; $077C | reference: ld      a,(ix+#05)	; load A with sixth value from table
     DB $87 ; $077F | reference: add     a,a		; A := A * 2
     DB $5F ; $0780 | reference: ld      e,a		; copy to E
@@ -1854,6 +1854,14 @@ REMAP_DIRECTION:
 DIRECTION_DONE:
     POP BC
     RET
+    ASSERT $ == $0FF1
+; Former zero padding, outside all overlays/traps. The final risk-stage
+; history pair now ends at8079 after insertion of a second fixed banana.
+RISK_HISTORY_COLOR_CORNER:
+    LD A,E
+    CP $79
+    RET NZ
+    JP $817A
     ASSERT $ <= $0FFE
     DS $0FFE-$,$00
     DB CHECKSUM_EVEN,CHECKSUM_ODD

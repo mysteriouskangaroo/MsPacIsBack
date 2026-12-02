@@ -13,7 +13,7 @@ local function finish()
  local f=assert(io.open("hud-meter-startup-result.json","w"));f:write(string.format('{"passed":%s,"players":%d,"first_ready":%d,"ready_frames":%d,"meter_frames":%d,"first_active":%d,"failures":[%s]}',tostring(#failures==0),players,first_ready,ready_frames,meter_frames,first_active,table.concat(e,",")));f:close();manager.machine:exit()
 end
 local function meters()
- local expected={{0x4012,0x29,1},{0x4011,0x2c,1},{0x4010,0x2e,0x19},{0x400f,0x2a,5},{0x400e,0x28,5},{0x400d,0x28,5},{0x4032,0x8d,1},{0x4031,0xad,1},{0x4030,0xaf,0x19},{0x402f,0x8e,5},{0x402e,0x8c,5},{0x402d,0x8c,5}}
+ local expected={{0x4012,0x29,1},{0x4011,0x2d,1},{0x4010,0x2e,0x19},{0x400f,0x2a,5},{0x400e,0x28,5},{0x400d,0x28,5},{0x4032,0x8d,1},{0x4031,0xae,1},{0x4030,0xaf,0x19},{0x402f,0x8e,5},{0x402e,0x8c,5},{0x402d,0x8c,5}}
  for _,c in ipairs(expected) do check(mem:read_u8(c[1])==c[2],"wrong/missing initial meter tile");check(mem:read_u8(c[1]+0x400)==c[3],"wrong initial meter color") end
  for _,a in ipairs({0x402c,0x4033}) do check(mem:read_u8(a)==0x40,"stale credit digit in meter padding") end
  check(mem:read_u8(0x4e13)==0,"initial board changed")

@@ -3,8 +3,10 @@
 Based on the original `mspacmnf` speedup-chip version.
 
 - Ms. Pac-Man retains the original fast-chip movement behavior.
-- Normal roaming ghosts move +33% on board 1, +50% on boards 2-13, and +70%
-  from board 14, relative to unmodified board-1 normal ghosts. These targets
+- Normal roaming ghosts move +33% on boards 1-5, +50% on boards 6-37,
+  +70% on boards 38-56, and +80% from board 57, relative to unmodified
+  board-1 normal ghosts. The table's 33.33% preserves the existing exact +33%.
+  These targets
   cancel the stock board-2/5 speed increases instead of compounding them.
 - Blinky retains the original per-board low-dot speed boosts. Tunnels retain
   their proportional slowdown, with the same board-specific multiplier.
@@ -17,32 +19,29 @@ Based on the original `mspacmnf` speedup-chip version.
   eyes with small lines in their original white outline color. Body colors and
   foot animation stay native. The warning pauses with the energizer/reversal
   timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
-- The first thirteen boards retain the stock layouts: 2 on layout 1, 3 on
-  layout 2, 4 on layout 3, and 4 on layout 4.
-- From board 14, repeat four boards each on layouts 1, 2, 3 and 4.
-- Preserve the opening maze colors. Later colors repeat five four-board bands,
-  adding the original light-blue/yellow-dot scheme after the first-board color.
-  Its first return is boards22-25, then42-45,62-65, and so on. Palette progression
-  uses the overall board independently of maze layout or upside-down orientation.
-- Boards 30-45 rotate the playfield 180 degrees; 46-61 are normal; alternate
-  each sixteen-board cycle thereafter. Scores stay at the top; fruit history
+- Repeat eighteen presentations: native Ms. mazes1-4, original Pac-Man,
+  four hybrid mazes, then those same nine geometries rotated180 degrees.
+- Maze colors change each board through palettes1D,16,14,07,10,18.
+  Palette progression uses the overall board independently of maze geometry.
+- Boards1-9 of each eighteen-board cycle are upright;10-18 are rotated.
+  Scores stay at the top; fruit history
   and remaining-life icons stay at the bottom, all upright. Moving fruit and
   actor positions rotate; artwork stays upright and faces travel. Controls stay
   screen-relative. The maze keeps its original center and READY sits above the
   rotated ghost house. Attract/intermissions stay unrotated.
-- After board 13, the second Act III becomes ACT 4 MISSY. Junior waits beside
+- After board 14, the second Act III becomes ACT 4 MISSY. Junior waits beside
   his parents; the stork reveals a baby girl with a tiny red bow. Original
   animation/timing remain.
-- After board 17, the third Act III becomes ACT 5 SURPRISE. The same stork
+- After board 18, the third Act III becomes ACT 5 SURPRISE. The same stork
   delivery reveals a baby-sized Galaga alien, with cyan/orange/yellow art.
   Both older children face outward beside Ms. Pac-Man. The delivered native
   baby stays hidden through the closing pause until the scene clears.
   Junior after board 9 stays original.
-- Galaxian follows banana: board8 awards7650 points. From board9, maximum
+- Galaxian follows two banana boards: board9 awards7650 points. From board10, maximum
   bonuses cycle apple, pear, banana, Galaxian. Each eaten energizer lowers the
   next release by one rank; remaining pellets are sampled separately at each
   appearance. Original fruit paths, awards and popup expiry remain.
-- Bottom history scrolls the last seven stage icons. Each later stage has its
+- Bottom history scrolls the last five stage icons. Each later stage has its
   own question-mark/maximum-fruit icon, independent of the bonus actually earned.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
@@ -51,6 +50,45 @@ Based on the original `mspacmnf` speedup-chip version.
 - Attract, intermissions, frame timers, fruit and animations retain their cadence.
 - Existing scoring and collision handlers remain in use. Extra ghost movement
   checks contact before and after its additional step.
+- Energizer blue time follows the table independently of native difficulty:
+  6 seconds on board1;5 on2-3;4 on4-5;3 on6-9;2 on10-18;none from19.
+  No-blue energizers retain the native reverse-only timer value1, not zero.
+- From board10, every timed reversal selects a new5-12-second interval.
+  Initial reversal deadlines and energizer pauses remain native; eye warnings
+  follow the actual paused schedule. Boards1-9 keep native reversal timing.
+- HUD speed fills are5/8/11/13 of13 pixels for the33/50/70/80% tiers,
+  computed as floor(boost*13/80). The80% boost is100% of this meter;
+  board1 remains visibly filled. Blinky's extra low-dot boost is not the meter input.
+  Energizer fill is floor(duration*16/6) pixels, with6 seconds equal100%;
+  it reads the full board duration, not its remaining countdown.
+
+## Board Parameter Configuration
+
+Board   Energizer Time  Ghost Speed                 Randomized            Fruit
+        (seconds)       (% incr of stock board 1)   Reverse direction     (score)
+===============================================================================================
+1	      6	              33.33%                      No                    Cherry (100)
+2	      5               33.33%                      No                    Strawberry (200)
+3	      5               33.33%                      No                    Orange (500)
+4	      4	              33.33%                      No                    Pretzel (700)
+5	      4               33.33%                      No                    Apple (1000)
+6	      3               50%                         No                    Pear (2000)
+7	      3               50%                         No                    Banana (5000)
+8	      3               50%                         No                    Banana (5000)
+9	      3               50%                         No                    Galaxian (7650)
+10	    2               50%                         Yes                   Apple-question
+11	    2               50%                         Yes                   Pear-question
+12	    2	              50%                         Yes                   Banana-question
+13	    2	              50%                         Yes                   Galaxian-question
+14	    2	              50%                         Yes                   Apple-question
+15	    2	              50%                         Yes                   Pear-question
+16	    2	              50%                         Yes                   Banana-question
+17	    2               50%                         Yes                   Galaxian-question
+18	    2               50%                         Yes                   Apple-question
+19-37   0 (none)        50%                         Yes                   Continues rotation between 4 ? awards
+38-56   0 (none)        70%                         Yes                   Continues rotation between 4 ? awards
+57-75   0 (none)        80%                         Yes                   Continues rotation between 4 ? awards
+
 
 Build: `./build.ps1`. Play: `./tools/Start-Mame.ps1` (selects `mspacmnf`).
 Local movement/collision tests: `./tools/Test-GhostSpeed.ps1`.
@@ -63,7 +101,7 @@ gameplay, service diagnostics, audio playback and board timing remain unverified
 The normal build now deploys the merged `mspacman.7z` to
 `C:/games/mame/MAME 0.158 ROMs/`. `mspacmnf/pacfast.6f` is replaced and `mspacmnf/u6` is added in
 that parent archive. The build additionally supplies clone-local 6E/6H/6J,
-U5, 5e, 5f and lookup PROM82s126.4a, and deploys all eight added chips as identical loose overrides under
+U5, U7, 5e, 5f and lookup PROM82s126.4a, and deploys all nine added chips as identical loose overrides under
 `mspacmnf/` beside the archive. Keep that folder when copying the game.
 The speed tiers use the overall board number; maze loops never reset them.
 Blue ghosts keep their stock speed.

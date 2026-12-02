@@ -1,7 +1,7 @@
 # Galaxian bonus and energizer risk/reward
 
-Boards1-8 remain cherry100, strawberry200, orange500, pretzel700, apple1000,
-pear2000, banana5000, Galaxian7650. Starting on board9, stage maxima repeat
+Boards1-9 are cherry100, strawberry200, orange500, pretzel700, apple1000,
+pear2000, banana5000, banana5000, Galaxian7650. Starting on board10, stage maxima repeat
 apple, pear, banana, Galaxian. Each eaten energizer lowers the next bonus by
 one rank. Each of the two releases samples remaining pellets when it appears;
 its value then stays fixed until collected or expired.
@@ -13,8 +13,8 @@ its value then stays fixed until collected or expired.
 | Banana | Banana | Pear | Apple | Pretzel | Orange |
 | Galaxian | Galaxian | Banana | Pear | Apple | Pretzel |
 
-The first question-mark board is board9 (apple), then board10 pear, board11
-banana, board12 Galaxian, board13 apple, and so on. The HUD scrolls the last
+The first question-mark board is board10 (apple), then board11 pear, board12
+banana, board13 Galaxian, board14 apple, and so on. The HUD scrolls the last
 five board stages. Four distinct question-mark/fruit icons show the stage's
 maximum, regardless of which fruit was earned. Lives remain at the bottom,
 and the HUD stays upright when the maze rotates.
@@ -29,8 +29,9 @@ Flashing9530 changes color RAM only. VariationBE68 maps these reads through
 rotation-aware0F42. Calling9504 before counting avoids stale saves and dark
 flash phases, without a new RAM counter or touching inactive-player4E38..65.
 
-875F keeps fixed indices0..7 for overall4E13<8, then jumps8128 to refresh/count
-four tiles.8150 computes `(4E13 & 3) + remaining`, giving indices0..7. Both
+875F maps nine fixed stages to indices0..7 (repeating banana on7/8), then
+jumps8128 to refresh/count four tiles.8150 computes
+`((4E13-1) & 3) + remaining`, giving indices0..7. Both
 40/B0 dot thresholds, release flags, collision radius, and87CD routes remain.
 Bonus type is deterministic; route selection still uses the original R source.
 
@@ -43,8 +44,8 @@ matching banana5000's15x14 diagonal.5F38/3E replace verified duplicate aliases
 34/36, preserving original sack07,baby0F,blank1F and every other sprite.
 
 8793 jumps8033, using zero-based4E13 directly, including board256. Boards1-5
-draw a prefix;81B0 starts a five-icon window at level-4. Table8060 has eight
-fixed pairs and four periodic pairs8070..77.2C13 CALL80B0 wraps DE8078->8070
+draw a prefix;81B0 starts a five-icon window at level-4. Table8060 has nine
+fixed pairs and four periodic pairs8072..79.2C13 CALL80B0 wraps DE807A->8072
 and advances HUD HL by2.2C03 CALL80F0 maps risk codes7C..7F to the native quartet basesA0/A4/A8/78
 through table81EC. It draws the original quartet, then replaces only top-left
 with a custom7C..7F corner. Every native fruit pixel, size and RGB color stays
@@ -52,10 +53,10 @@ exact. Six new white pixels in empty upper-left space form a3x5? atx0..2,y0..4.
 The separate normal apple/pear/banana/Galaxian renders are the visual reference.
 
 Risk stage colors are native14/17/16/09.2C0C CALL8108 applies these unchanged;
-only the risk Galaxian color pointer8077 changes its top-left to13. Original
+only the risk Galaxian color pointer8079 changes its top-left to13 through0FF1. Original
 Galaxian09 has no white. Palette13 at physical4A004C-004F becomes00/01/09/0F
 (transparent/red/yellow/white); the corner reencodes native red/yellow exactly.
-Other three quadrants and fixed board8 Galaxian keep09. No normal fruit palette
+Other three quadrants and fixed board9 Galaxian keep09. No normal fruit palette
 is changed. The recorded pre-change93-board/five-intermission audit observed
 zero writes of palette13; palettes that were blank but actually used were not
 selected. Existing Surprise02 remains exact. Primary7F/sound PROMs stay exact.

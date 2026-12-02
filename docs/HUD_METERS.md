@@ -1,5 +1,20 @@
 # Board-stat meters
 
+Current board-table progression: speed fills5/8/11/13 of13 pixels for boosts
+33/50/70/80%, selected by BE24 on boards1-5/6-37/38-56/57+. These are display
+tiers computed as floor(boost*13/80), with80% equal100% of the meter;
+movement uses the exact cadence fractions described in
+`GHOST_SPEED_VALIDATION.md`. Energy reads full4DBD:6/5/4/3/2 seconds display
+16/13/10/8/5 of16 pixels, and native no-blue sentinel1 displays empty from
+board19.0779 calls BDF0 to set the board duration before the existing HUD hook.
+Energy is proportional to6 seconds (720 units), so the division by45 computes
+floor(duration/720*16). Whole-pixel rounding explains the visible percentages.
+The70% speed tier uses3 pixels of its five-column last cell. B641 detects2C
+and preserves this partial cap; centered2C/AD trims its track to five columns,
+while uncentered instruction77 keeps its original eight-column artwork.
+These values supersede the earlier three-tier progression in the historical
+implementation notes below. Pixel layout, art and cutscene ownership stay fixed.
+
 The current gameplay meters are vertically centered in the16px bottom HUD.
 Their original8px artwork now occupiesy276–283, leaving4px above and below.
 Horizontal positions,13/16px tracks, fill values, colors, six-pixel gap,
@@ -55,18 +70,16 @@ giving the two meters a SIX-pixel horizontal gap.
 Both stay upright on rotated mazes.
 
 The speed meter shows the board's NORMAL roaming-ghost tier, excluding
-Blinky's low-dot boosts, blue ghosts, eyes and house movement. The user chose
-a display scale that starts at25% full on board1 and reaches full at the
-maximum +70% boost. Interpolate between those endpoints:
-The target fills remain approximately25%,63%,100%, rounded to3/8/13 pixels
-on the narrower track. This is a visual growth scale; the
-actual +33%, +50%, +70% ghost-speed rules are unchanged:
+Blinky’s low-dot boosts, blue ghosts, eyes and house movement. Its direct
+proportional scale uses the maximum+80% boost as100%, rounded down to whole
+pixels on the13px track:
 
 | Boards | Boost | Filled pixels of13 | Approximate fill |
 |---|---|---|---|
-| 1 | +33% | 3 | 23% (quarter-full target, rounded) |
-| 2-13 | +50% | 8 | 62% |
-| 14 onward | +70% | 13 | 100% |
+| 1-5 | +33% | 5 | 38.46% (target41.25%) |
+| 6-37 | +50% | 8 | 61.54% (target62.5%) |
+| 38-56 | +70% | 11 | 84.62% (target87.5%) |
+| 57 onward | +80% | 13 | 100% |
 
 Energizer duration reads loaded full4DBD, not a countdown. Native070E indexes
 record0796, selecting a word at0861 and storing it at0779. Board1's720 units
@@ -90,7 +103,7 @@ pause, so hooking only0792 cannot show stats at first READY.
 The initial clear now uses parameter0 at0676, taking23F3's full video clear.
 Native score18/history1B/lives1A tasks redraw their own regions. Task1B vector
 23DE now targets22FD too. That call occurs in mode2 before0879/070E initializes
-difficulty, so it draws board1's speed3/13 and full energy16/16 without reading
+difficulty, so it draws board1's speed5/13 and full energy16/16 without reading
 stale4DBD or modifying gameplay state. Mode3 uses actual loaded4DBD thereafter.
 Real coin/start tests cover every frame from the first READY through active
 play for both one- and two-player starts, including the blank lower meter row.

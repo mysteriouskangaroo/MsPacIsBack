@@ -1,5 +1,55 @@
 # Canonical rule analysis status
 
+## Current variation board configuration
+
+The board table in `gamerules.md` supersedes the earlier progression recorded
+below. Canonical sources remain unchanged. Normal ghosts target stock-board1
+speed times1.33 on boards1-5,1.50 on6-37,1.70 on38-56 and1.80 on57+.
+1017 runs the1F9A wrapper twice per frame; native97C4 always runs first,
+retaining individual blue, tunnel, house and living-state gates.97D0 resets
+the16-bit phase4FC0/1 when overall4E13 differs from remembered4FC2, then calls
+the HIGH6J selectorBDC0. Its exact extra fractions33/100,59/340,19/380 cancel
+native15/17/19 populations on boards1,2-4,5; later tiers use7/38,13/38,8/19.
+No player movement code changes. Blinky keeps the ORIGINAL per-board Elroy
+masks and both low-dot thresholds on EVERY board; the same pass fraction
+preserves each mask's proportional speed advantage. Contact is checked before
+and after each extra pass, with native death/ghost-eaten handoff retained.
+
+070E still loads all native difficulty fields.0779 now calls BDF0 to store
+only full4DBD using overall board:720,600,600,480,480,360 on6-9,240 on10-18,
+and native no-blue sentinel1 from19. AF/IX/IY/BC/DE remain intact. Native
+energizer handling copies this duration into the active countdown, keeps its
+sound/scoring/reversal paths, and treats1 as reverse-only. No zero underflow.
+2130 changes its recurring-reversal gate from zero-based0D to09; all native
+deadlines, pause behavior, warning inputs and event-only5-12-second rearm stay.
+
+875F selects nine fixed bonus stages, decrementing stage7/8 to repeat banana
+then select Galaxian. From board10,8128 refreshes live4E34..37 via9504 and
+8150 computes `(overall4E13-1)&3 + remaining`, retaining independent release
+sampling. Nine fixed history pairs now occupy8060..8071, followed by four
+risk pairs8072..8079.80B0 wraps to8072;81B0 maps the oldest of five stages to
+the new cycle.0FF1 colors only the risk-Galaxian corner (pointer8079).
+BE40 reuses the original80BB native-icon continuation; no graphics change.
+BE24 selects floor(boost*13/80)=5/8/11/13 HUD pixels. Initial READY, cutscene hiding and game-over
+cleanup retain their existing ownership; energy reads the full loaded value,
+with6 seconds/720 units equal100% (16 pixels). B641 preserves partial3px
+speed caps instead of overwriting them full; centered2C/AD uses a five-column
+track, keeping the6px gap. Original instruction77 remains unchanged.
+
+The maze generator now ends its last pool atBDC0; its last live object still
+endsBDBC, and all maze objects retain their addresses. BDC0-BE4E contains
+source-built helpers executed only through the unpatched HIGH6J mirror.
+Enabled low3DC0 belongs to U7 and is never used for these helpers. No decode
+trap or hardware register is added. One additional already-unused work-RAM
+byte4FC2 extends the former two-byte cadence allocation to three bytes above
+the downward-growing4FC0 stack. Physical outputs changed:6E,6F,6H,6J,U5,U6;
+5E also changes for the proportional partial cap; U7,5F and PROMs are unchanged
+by this board-configuration update.
+Structural checks and exact-package emulator evidence are recorded under
+`build/`; interactive gameplay and physical-board timing remain unverified.
+
+## Earlier analysis and implementation history
+
 The source build and a narrow MAME startup/input smoke test are established.
 A focused roaming-ghost trace is recorded below; other rules remain untraced. Source reference hints describe
 matching bytes from the flat disassembly; they are not proof of the stock
