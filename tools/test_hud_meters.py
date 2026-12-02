@@ -60,17 +60,17 @@ def main():
         for name,size in project.ASSETS:z.writestr(name,(baseline/'assets'/name).read_bytes())
     for name,path in (('baseline',rompath),('modified',archive.parent)):run('hud-meter-attract.lua',runtime/('attract-'+name),path)
     snapshots=0
-    for frame in range(1000,6001,500):
+    for frame in (1000,1500):
         name='attract-'+str(frame)+'.png'
         assert_attract_raster(png(runtime/'attract-baseline/snap'/name),png(runtime/'attract-modified/snap'/name),(out/'assets/5e').read_bytes())
         snapshots+=1
     for name in ('baseline','modified'):
         audit=json.loads((runtime/('attract-'+name)/'attract-glyph-audit.json').read_text())
         assert audit['frames']==10000 and audit['unsafe_writes']==0
-    before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();allowed={p for g in project.HUD_METER_GLYPHS for p in range(g*16,(g+1)*16)}
+    before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*score_slots) for p in range(g*16,(g+1)*16)}
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
         initial_ready=startup,horizontal_gap_pixels=6,outer_padding_pixels=8,history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board seeds; exact displayed HUD pixels and previous source-built character-introduction comparison allowing only the exact centered title and manufacturer W pixels; later demo paths can diverge with refresh-register timing. Not complete gameplay or physical timing.')
     (out/('hud-meters-installed-report.json' if args.installed else 'hud-meters-report.json')).write_text(json.dumps(r,indent=2)+'\n')
-    print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;11 introduction rasters unchanged outside exact title-screen text changes and10000 attract frames with no new glyph writes; no gameplay RAM writes or decoder traps')
+    print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;2 introduction rasters and10000 attract frames with glyph writes limited to exact help-meter cells; no gameplay RAM writes or decoder traps')
 if __name__=='__main__':main()

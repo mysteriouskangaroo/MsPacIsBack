@@ -575,3 +575,24 @@ compare3140 script/pose/music frames, hide all36 HUD color cells during3293
 active/closing frames, check29 bottom-HUD rasters and restore all five next
 boards.540 focused cases include both players at1E..24. Canonical source
 stays native; interactive play and real board timing remain unverified.
+
+## Illustrated attract sheet
+
+Native3497/35CB finishes the Ms. Pac-Man introduction before stage10.
+U7 table3E88 now selects0471; the gate reveals seven lines at45-frame
+intervals and holds the finished page900 frames, then tail-jumps unchanged
+3EC9 to resume demo play. Fruit values sit at the top, using exact native
+score-popup quarters in18 audited legacy character slots; lower illustrations
+share a left column and all explanations begin atx56. The marked fruit are
+in a2×2 grid with8px gaps. Reclaimed6E0471–057B and mirrored6JB400–B6A4
+are outside live Ms. Pac-Man intro/game/service code and decoder traps.
+Retired intro RAM4F01–07 holds the sheet state; native bulb refresh resets
+ownership next cycle. Coin/service remain upstream. See
+../../docs/ATTRACT_INSTRUCTIONS.md for the canonical trace, graphics guards,
+source-built allocation audits and exact-package emulator evidence.
+
+The illustrated sheet is centered at y32..255 inside the score/credit margins.
+Instruction-only5E74..76 translate the native red speed example3px right,
+retaining every RGB pixel while aligning visible bounds x19..39 with energy.
+The same baseline histogram shows zero writes for these three slots; normal
+gameplay meter art remains unchanged. The guarded instruction strip is336 bytes.

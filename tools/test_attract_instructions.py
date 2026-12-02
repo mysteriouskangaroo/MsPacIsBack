@@ -1,0 +1,121 @@
+"""Exact-package attract sheet: real reveals, interruptions, and native artwork."""
+from pathlib import Path
+import argparse, hashlib, json, os, subprocess, tempfile
+import project
+from test_hud_border import png
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--installed',action='store_true')
+    args=parser.parse_args()
+    out=project.ROOT/'src/mspac-is-back/build'
+    asm=project.ROOT/'src/mspac-is-back/asm'
+    v=json.loads((out/'verification.json').read_text())
+    info=v['deployment'] if args.installed else v
+    archive=Path(info['archive']);overrides=project.runtime_overrides(info)
+    assert v['status']=='passed' and project.source_digest(asm)==v['source_sha256']
+    def check():
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        for entry in overrides:
+            assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest()==entry['sha256']
+    check()
+    runtime=out/('attract-instructions-installed' if args.installed else 'attract-instructions')
+    spec=json.loads((asm/'attract-instructions.json').read_text())
+    top=min(item['y'] for item in spec['lines'])
+    bottom=max(item['y']+16 for item in spec['risk_icons'])
+    assert top==32 and bottom==256 and top-16==272-bottom
+    baseline=out/'attract-instructions-baseline'
+    # Source-built before/after CPU comparison: no supplied original CPU inputs.
+    allowed={'pacman.6e':set(range(0x471,0x57c))|{0xffe,0xfff},
+             'pacman.6j':set(range(0x400,0x6a5)),
+             'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89)}}
+    for name,_,_ in project.CHIPS:
+        before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
+        assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in allowed.get(name,set())),name
+    art=json.loads((asm/'graphics/help-scores.json').read_text())
+    changed={i for g in art['glyphs'] for i in range(g*16,(g+1)*16)}
+    for name,_ in project.ASSETS:
+        before=(baseline/'assets'/name).read_bytes();after=(out/'assets'/name).read_bytes()
+        assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if name!='5e' or i not in changed),name
+    def run(action,rompath,reference=False):
+        where=runtime/('baseline' if reference else action);where.mkdir(parents=True,exist_ok=True)
+        evidence=where/'attract-instructions-result.json';evidence.unlink(missing_ok=True)
+        env=os.environ.copy();env['MSPAC_HELP_ACTION']=action;env['MSPAC_HELP_BASELINE']='1' if reference else '0'
+        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/attract-instructions.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+        # Service is a saved toggle in MAME's per-game CFG. Every scenario must
+        # start with fresh input settings, including on repeated test runs.
+        with tempfile.TemporaryDirectory(prefix='inputs-',dir=where) as settings:
+            command[command.index('-cfg_directory')+1]=str(Path(settings)/'cfg')
+            command[command.index('-nvram_directory')+1]=str(Path(settings)/'nvram')
+            p=subprocess.run(command,cwd=where,env=env,capture_output=True,text=True,timeout=90)
+        (where/'mame.log').write_text(p.stdout+p.stderr)
+        assert p.returncode==0 and evidence.exists(),p.stdout+p.stderr
+        result=json.loads(evidence.read_text())
+        assert not result['failures'] and result['forbidden_reads']==0,result
+        return result,where
+    reference,refwhere=run('cycles',baseline/'merged-roms',True)
+    result,where=run('cycles',archive.parent)
+    assert result['cycles']==2 and result['seen_demo'] and result['intro_exit']==reference['intro_exit']
+    assert len(result['pages'])==2 and all(p['hold']==900 for p in result['pages'])
+    assert result['irq_samples']>2000 and 0<result['max_irq_cycles']<50688,result
+    for cycle in (1,2):
+        reveals=[r for r in result['reveals'] if r['cycle']==cycle]
+        assert [r['pointer'] for r in reveals]==[line['record'] for line in spec['lines']]+[spec['data_end']-1,0]
+        assert [b['frame']-a['frame'] for a,b in zip(reveals,reveals[1:])]==[30]+[45]*len(spec['lines'])
+    for frame in (500,1000,1500):
+        assert png(where/'snap'/f'intro-{frame}.png')==png(refwhere/'snap'/f'intro-{frame}.png')
+    # Decode each packaged character and its actual PROM colors independently of
+    # the renderer; compare every pixel of all native icons and score sprites.
+    glyphs=(out/'assets/5e').read_bytes();sprites=(out/'assets/5f').read_bytes()
+    lookup=(out/'assets/82s126.4a').read_bytes();palette=(out/'assets/82s123.7f').read_bytes()
+    def tile(g):
+        def bit(n):return (glyphs[n//8]>>(7-n%8))&1
+        return tuple(tuple(2*bit(g*128+(7-x)*8+(64,65,66,67,0,1,2,3)[y])+bit(g*128+(7-x)*8+(64,65,66,67,0,1,2,3)[y]+4) for x in range(8)) for y in range(8))
+    def color(pal,pen):
+        value=palette[lookup[(pal&31)*4+pen]&15]
+        return (sum(w*((value>>i)&1) for i,w in enumerate((33,71,151))),
+                sum(w*((value>>(i+3))&1) for i,w in enumerate((33,71,151))),
+                81*((value>>6)&1)+174*((value>>7)&1))
+    rows=png(where/'snap/cycle-1-page-1.png')[2];pixels=0
+    def assert_tile(x,y,g,pal):
+        nonlocal pixels
+        grid=tile(g)
+        for dy in range(8):
+            for dx in range(8):
+                assert rows[y+dy][x+dx]==color(pal,grid[dy][dx]),(x,y,g,pal,dx,dy)
+                pixels+=1
+    for item in spec['fruit_icons']+spec['risk_icons']:
+        x,y,b,p=item['x'],item['y'],item['base'],item['color']
+        base={0x7c:0xa0,0x7d:0xa4,0x7e:0xa8,0x7f:0x78}.get(b,b)
+        for dx,dy,g in ((0,0,b if b in range(0x7c,0x80) else b+1),(8,0,base),(0,8,base+3),(8,8,base+2)):
+            assert_tile(x+dx,y+dy,g,19 if b==0x7f and dx==dy==0 else p)
+    for item in spec['score_icons']:
+        x,y=item['x'],item['y'];native=project.sprite_pixels(sprites,item['sprite'])
+        for g,(dx,dy) in zip(item['glyphs'],((8,0),(0,0),(8,8),(0,8))):
+            assert tile(g)==tuple(tuple(row[dx:dx+8]) for row in native[dy:dy+8])
+            assert_tile(x+dx,y+dy,g,1)
+    for x,y,cells in ((16,112,((0x74,1),(0x75,1),(0x76,1))),
+                      (16,136,((0x24,5),(0x15,5),(0x15,25)))):
+        for i,(g,p) in enumerate(cells):assert_tile(x+i*8,y,g,p)
+    native=json.loads((asm/'graphics/hud-meters-pixels.json').read_text())
+    for dy in range(8):
+        original=native['1f'][dy]+native['15'][dy]+native['11'][dy]
+        expected=[color(1,0)]*3+[color(25 if x>=16 else 1,int(pen) if pen!='.' else 0) for x,pen in enumerate(original[:21])]
+        assert rows[112+dy][16:40]==expected,'Speed example must translate native RGB pixels exactly3px right'
+    # Visible outer edges of both meter examples now line up at x19..39.
+    for y in (112,136):
+        lit=[x for x in range(16,40) if any(rows[y+dy][x]!=(0,0,0) for dy in range(8))]
+        assert (min(lit),max(lit))==(19,39),(y,lit)
+    opened=png(where/'snap/eyes-open.png')[2];closed=png(where/'snap/eyes-closed.png')[2]
+    differences={(x,y) for y in range(288) for x in range(224) if opened[y][x]!=closed[y][x]}
+    assert differences and all(16<=x<32 and 168<=y<184 for x,y in differences),differences
+    interruptions={}
+    for action in ('coin_reveal','coin_hold','service_reveal','service_hold'):
+        interruptions[action]=run(action,archive.parent)[0]
+    check()
+    project.write(out/('attract-instructions-installed-report.json' if args.installed else 'attract-instructions-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],installed=args.installed,cycles=result,exact_pixels=pixels,interruptions=interruptions,limits='Real attract/input/service flows and exact raster pixels; audio disabled. Does not establish physical-board timing or hardware readiness.'))
+    print('PASS attract instructions:2 real cycles,7 paced reveals,15-second hold,native intro/demo,coin/start and service during reveal/hold; exact fruit/score/meter pixels and blinking ghost')
+
+
+if __name__=='__main__':main()

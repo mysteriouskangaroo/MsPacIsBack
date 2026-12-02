@@ -225,6 +225,20 @@ def sprite_pixels(raw, code):
     return tuple(tuple(native[15-x][y] for x in range(16)) for y in range(16))
 
 
+def apply_help_score_graphics(original, data, specification):
+    """Reuse audited legacy Pac-Man art; retain every live wall/HUD/fruit tile."""
+    slots=tuple(range(0x60,0x6e))+tuple(range(0x70,0x77))
+    if len(original)!=4096 or len(data)!=336 or tuple(specification['glyphs'])!=slots or len(specification['original_glyphs'])!=21:
+        raise ValueError('Help artwork requires exactly21 reviewed character slots')
+    result=bytearray(original)
+    for index,(glyph,expected) in enumerate(zip(slots,specification['original_glyphs'])):
+        offset=glyph*16
+        if original[offset:offset+16]!=bytes.fromhex(expected):
+            raise ValueError(f'Help score allocation guard failed for glyph{glyph:02X}')
+        result[offset:offset+16]=data[index*16:index*16+16]
+    return bytes(result)
+
+
 def apply_ghost_blink_graphics(original,data):
     """Replace only verified duplicate aliases39/3A; preserve both native feet."""
     if len(original)!=4096 or len(data)!=128:
@@ -325,7 +339,7 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.anchor or '..' in path.parts or path.suffix.lower()!='.asm':
@@ -337,6 +351,8 @@ def check_layout(manifest):
     if manifest.get('hud_meter_graphics'):
         settings=manifest['hud_meter_graphics']
         if (settings['offset'],settings['size'])!=(0,112) or settings['glyphs']!=list(HUD_METER_GLYPHS):raise ValueError('HUD meters must use exactly the seven audited5E glyphs')
+    if manifest.get('help_score_graphics') and manifest['help_score_graphics']['size']!=336:
+        raise ValueError('Help artwork requires exactly21 audited character tiles')
     bonus_settings=manifest.get('bonus_graphics',[])
     if bonus_settings:
         bonus_found={(entry['chip'],entry['offset']) for entry in bonus_settings}
@@ -389,6 +405,37 @@ def structural(chips,disabled,enabled):
         checks.append(f'{label} bank: checksum-failure branch 301A retained (JR NZ,3031)')
     checks.append('Forty daughterboard patches decoded from the pinned MAME driver')
     return checks
+
+
+def verify_attract_instructions(enabled, asm):
+    """Validate source-described help records in the reviewed physical6J mirror."""
+    specification=json.loads((asm/'attract-instructions.json').read_text())
+    if specification['hold_frames']!=900 or specification['reveal_frames']!=45 or specification['entry']!=0xb580:
+        raise ValueError('Attract instructions require one illustrated sheet at B580 with paced reveals')
+    if enabled[0x3e88:0x3e8a]!=bytes.fromhex('7104') or enabled[0x0471:0x0474]!=bytes.fromhex('3a014f'):
+        raise ValueError('Attract instructions must hook only native stage10 after Ms Pac animation')
+    if enabled[0x3ec9:0x3ed0]!=bytes.fromhex('af32144ec37c05'):
+        raise ValueError('Original attract demo entry must remain intact')
+    cursor=0xb580
+    for line in specification['lines']:
+        text=line['text']
+        if any(c not in " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!" for c in text):
+            raise ValueError('Help text must use the reviewed native font')
+        x,y=line['x'],line['y']
+        if x%8 or y%8 or not (0<=x and x+8*len(text)<=224 and 16<=y<=264):
+            raise ValueError('Help text leaves the cleared playfield')
+        offset=((29-x//8)<<5)+(y//8-2)
+        tag=line['visual']|(0x80 if line['delay']==1 else 0)
+        glyphs=bytes(0x40 if c==' ' else 0x27 if c=="'" else 0x5b if c=='!' else ord(c) for c in text)
+        record=bytes([tag])+offset.to_bytes(2,'little')+glyphs+bytes([0x2f,line['color']|0x80,0x2f,0x80])
+        if line['record']!=cursor or enabled[cursor:cursor+len(record)]!=record:
+            raise ValueError('Help record/source metadata mismatch')
+        cursor+=len(record)
+    if enabled[cursor]!=0xff:raise ValueError('Help sheet lacks its terminator')
+    cursor+=1
+    if cursor!=specification['data_end'] or cursor>0xb6a5:
+        raise ValueError('Help data overlaps the preserved native text pointer table')
+    return f'Attract instructions: single illustrated sheet after stage0F;45-frame reveals/900-frame hold; {cursor-0xb400}/677 bytes at B400; legacy0471-057B controller; retired4F01-07 RAM; native demo retained; central fruit quadrants swapped; no graphics/PROM changes'
 
 
 def seven_zip(arguments, output, log_name):
@@ -751,6 +798,16 @@ def build(args):
             if assembled.returncode:raise ValueError('HUD meter assembly failed: '+assembled.stdout+assembled.stderr)
             hud_patch=target.read_bytes()
             if len(hud_patch)!=112:raise ValueError('HUD meter source must emit seven16-byte glyphs')
+        help_scores=None
+        if manifest.get('help_score_graphics'):
+            settings=manifest['help_score_graphics']
+            source=asm/settings['source'];check_source_layout(source,0)
+            target=output/'assets/help-scores.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            assembled=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"help-scores.lst"}',str(source)],cwd=asm,text=True,capture_output=True)
+            write(output/'help-scores.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Help score assembly failed: '+assembled.stdout+assembled.stderr)
+            help_scores=target.read_bytes()
+            if len(help_scores)!=336 or settings['size']!=336:raise ValueError('Help artwork must emit21 exact character tiles')
         bonus_patches=[]
         for settings in manifest.get('bonus_graphics',[]):
             source=asm/settings['source'];check_source_layout(source,settings['offset'])
@@ -810,6 +867,8 @@ def build(args):
             checks.append('Custom intermissions: source-assembled 144-byte character patch; physical slots 16-1E only; post-copy publisher hook retained')
         if palette_patch is not None:
             checks.append('Surprise: source-assembled palette02 lookup; four entries only; transparent pen0 retained')
+        if manifest.get('attract_instructions'):
+            checks.append(verify_attract_instructions(enabled,asm))
         if manifest.get('playfield_rotation'):
             if tuple(enabled[0x2fba:0x2ffa])!=WALL_ROTATION:
                 raise ValueError('Assembled rotated-wall glyph table differs from reviewed graphics mapping')
@@ -864,6 +923,8 @@ def build(args):
                 assets['5e']=apply_hud_meter_graphics(assets['5e'],hud_patch)
             if blink_patch is not None:
                 assets['5f']=apply_ghost_blink_graphics(assets['5f'],blink_patch)
+            if help_scores is not None:
+                assets['5e']=apply_help_score_graphics(assets['5e'],help_scores,json.loads((asm/'graphics/help-scores.json').read_text()))
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)

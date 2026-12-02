@@ -496,324 +496,216 @@ CHECKSUM_FAILURE:
     DB $24,$22,$91,$A4,$01,$54,$06,$F8,$07,$A8,$0C,$D4,$0D,$FE,$FF,$FF ; $33D0
     DB $FF,$6D,$6D,$6D,$6D,$6D,$6D,$6D,$6D,$B6,$6D,$6D,$DB,$6D,$6D,$6D ; $33E0
     DB $6D,$D6,$5A,$AD,$B5,$25,$25,$25,$25,$92,$24,$92,$24,$2C,$01,$DC ; $33F0
-    DB $05,$08,$07,$B8,$0B,$E4,$0C,$FE,$FF,$FF,$FF,$D5,$6A,$D5,$6A,$D5 ; $3400
-    DB $6A,$D5,$6A,$B6,$6D,$6D,$DB,$6D,$6D,$6D,$6D,$D6,$5A,$AD,$B5,$48 ; $3410
-    DB $24,$22,$91,$92,$24,$92,$24,$2C,$01,$DC,$05,$08,$07,$B8,$0B,$E4 ; $3420
-    DB $0C,$FE,$FF,$FF,$FF ; $3430
-    DB $40,$FC,$D0 ; $3435
-    DB $D2,$D2 ; $3438
-    DB $D2,$D2,$D2 ; $343A
-    DB $D2 ; $343D
-    DB $D2,$D2 ; $343E
-    DB $D4,$FC ; $3440
-    DB $FC,$FC,$DA ; $3442
-    DB $02,$DC ; $3445
-    DB $FC,$FC,$FC ; $3447
-    DB $D0,$D2 ; $344A
-    DB $D2,$D2,$D2 ; $344C
-    DB $D6,$D8,$D2 ; $344F
-    DB $D2,$D2 ; $3452
-    DB $D2,$D4,$FC ; $3454
-    DB $DA ; $3457
-    DB $09,$DC ; $3458
-    DB $FC,$FC ; $345A
-    DB $FC,$DA,$02 ; $345C
-    DB $DC,$FC ; $345F
-    DB $FC,$FC,$DA ; $3461
-    DB $05,$DE ; $3464
-    DB $E4,$05,$DC ; $3466
-    DB $FC,$DA,$02 ; $3469
-    DB $E6,$E8 ; $346C
-    DB $EA,$02,$E6 ; $346E
-    DB $EA ; $3471
-    DB $02,$DC ; $3472
-    DB $FC,$FC ; $3474
-    DB $FC,$DA,$02 ; $3476
-    DB $DC,$FC ; $3479
-    DB $FC,$FC,$DA ; $347B
-    DB $02,$E6 ; $347E
-    DB $EA,$02,$E7 ; $3480
-    DB $EB,$02 ; $3483
-    DB $E6,$EA,$02 ; $3485
-    DB $DC,$FC ; $3488
-    DB $DA,$02,$DE ; $348A
-    DB $FC,$E4 ; $348D
-    DB $02,$DE,$E4 ; $348F
-    DB $02,$DC ; $3492
-    DB $FC,$FC,$FC ; $3494
-    DB $DA,$02 ; $3497
-    DB $DC,$FC,$FC ; $3499
-    DB $FC,$DA,$02 ; $349C
-    DB $DE ; $349F
-    DB $E4,$05,$DE ; $34A0
-    DB $E4,$02 ; $34A3
-    DB $DC,$FC,$DA,$02 ; $34A5
-    DB $DE,$FC,$E4 ; $34A9
-    DB $02,$DE,$E4 ; $34AC
-    DB $02 ; $34AF
-    DB $DC,$FC ; $34B0
-    DB $FC,$FC,$DA ; $34B2
-    DB $02,$DC ; $34B5
-    DB $FC,$FC,$FC ; $34B7
-    DB $DA,$02 ; $34BA
-    DB $DE,$F2,$E8 ; $34BC
-    DB $E8,$EA ; $34BF
-    DB $02,$DE,$E4 ; $34C1
-    DB $02,$DC ; $34C4
-    DB $FC,$DA,$02 ; $34C6
-    DB $E7,$E9 ; $34C9
-    DB $EB,$02,$E7 ; $34CB
-    DB $EB,$02 ; $34CE
-    DB $E7,$D2,$D2 ; $34D0
-    DB $D2,$EB ; $34D3
-    DB $02,$E7,$D2 ; $34D5
-    DB $D2,$D2 ; $34D8
-    DB $EB,$02,$E7 ; $34DA
-    DB $E9 ; $34DD
-    DB $E9 ; $34DE
-    DB $E9,$EB ; $34DF
-    DB $02 ; $34E1
-    DB $DE ; $34E2
-    DB $E4,$02,$DC ; $34E3
-    DB $FC ; $34E6
-    DB $DA ; $34E7
-    DB $1B ; $34E8
-    DB $DE,$E4,$02 ; $34E9
-    DB $DC ; $34EC
-    DB $FC,$DA,$02 ; $34ED
-    DB $E6 ; $34F0
-    DB $E8 ; $34F1
-    DB $F8 ; $34F2
-    DB $02 ; $34F3
-    DB $F6 ; $34F4
-    DB $E8 ; $34F5
-    DB $E8,$E8 ; $34F6
-    DB $E8 ; $34F8
-    DB $E8 ; $34F9
-    DB $E8,$F8,$02 ; $34FA
-    DB $F6 ; $34FD
-    DB $E8 ; $34FE
-    DB $E8 ; $34FF
-    DB $E8,$EA,$02 ; $3500
-    DB $E6 ; $3503
-    DB $F8 ; $3504
-    DB $02,$F6,$E8 ; $3505
-    DB $E8 ; $3508
-    DB $F4 ; $3509
-    DB $E4 ; $350A
-    DB $02 ; $350B
-    DB $DC ; $350C
-    DB $FC,$DA,$02 ; $350D
-    DB $DE ; $3510
-    DB $FC ; $3511
-    DB $E4 ; $3512
-    DB $02 ; $3513
-    DB $F7 ; $3514
-    DB $E9,$E9,$F5 ; $3515
-    DB $F3 ; $3518
-    DB $E9 ; $3519
-    DB $E9,$F9 ; $351A
-    DB $02 ; $351C
-    DB $F7,$E9 ; $351D
-    DB $E9,$E9,$EB ; $351F
-    DB $02,$DE ; $3522
-    DB $E4,$02 ; $3524
-    DB $F7 ; $3526
-    DB $E9 ; $3527
-    DB $E9 ; $3528
-    DB $F5 ; $3529
-    DB $E4,$02 ; $352A
-    DB $DC ; $352C
-    DB $FC ; $352D
-    DB $DA ; $352E
-    DB $02,$DE,$FC ; $352F
-    DB $E4 ; $3532
-    DB $05 ; $3533
-    DB $DE ; $3534
-    DB $E4 ; $3535
-    DB $0B ; $3536
-    DB $DE,$E4,$05 ; $3537
-    DB $DE ; $353A
-    DB $E4,$02,$DC ; $353B
-    DB $FC ; $353E
-    DB $DA,$02 ; $353F
-    DB $DE,$FC ; $3541
-    DB $E4 ; $3543
-    DB $02 ; $3544
-    DB $E6 ; $3545
-    DB $EA,$02,$DE ; $3546
-    DB $E4 ; $3549
-    DB $02 ; $354A
-    DB $EC ; $354B
-    DB $D3 ; $354C
-    DB $D3,$D3,$EE ; $354D
-    DB $02,$E6 ; $3550
-    DB $EA,$02 ; $3552
-    DB $DE,$E4 ; $3554
-    DB $02 ; $3556
-    DB $E6,$EA ; $3557
-    DB $02,$DE ; $3559
-    DB $E4,$02 ; $355B
-    DB $DC,$FC ; $355D
-    DB $DA ; $355F
-    DB $02,$E7,$E9 ; $3560
-    DB $EB,$02 ; $3563
-    DB $DE ; $3565
-    DB $E4,$02 ; $3566
-    DB $E7,$EB ; $3568
-    DB $02 ; $356A
-    DB $DC ; $356B
-    DB $FC,$FC,$FC ; $356C
-    DB $DA ; $356F
-    DB $02 ; $3570
-    DB $DE ; $3571
-    DB $E4 ; $3572
-    DB $02 ; $3573
-    DB $E7 ; $3574
-    DB $EB,$02 ; $3575
-    DB $DE ; $3577
-    DB $E4,$02,$E7 ; $3578
-    DB $EB ; $357B
-    DB $02 ; $357C
-    DB $DC,$FC ; $357D
-    DB $DA ; $357F
-    DB $06,$DE,$E4 ; $3580
-    DB $05 ; $3583
-    DB $F0 ; $3584
-    DB $FC ; $3585
-    DB $FC ; $3586
-    DB $FC ; $3587
-    DB $DA,$02 ; $3588
-    DB $DE ; $358A
-    DB $E4 ; $358B
-    DB $05 ; $358C
-    DB $DE ; $358D
-    DB $E4 ; $358E
-    DB $05 ; $358F
-    DB $DC ; $3590
-    DB $FC ; $3591
-    DB $FA,$E8,$E8 ; $3592
-    DB $E8,$EA ; $3595
-    DB $02 ; $3597
-    DB $DE ; $3598
-    DB $F2,$E8,$E8 ; $3599
-    DB $EA ; $359C
-    DB $02 ; $359D
-    DB $CE ; $359E
-    DB $FC,$FC,$FC ; $359F
-    DB $DA,$02 ; $35A2
-    DB $DE,$F2,$E8 ; $35A4
-    DB $E8 ; $35A7
-    DB $EA ; $35A8
-    DB $02 ; $35A9
-    DB $DE ; $35AA
-    DB $F2,$E8,$E8 ; $35AB
-    DB $EA,$02 ; $35AE
-    DB $DC,$00 ; $35B0
-    DB $00,$00 ; $35B2
-    DB $00,$62,$01 ; $35B4
-    DB $02,$01,$01 ; $35B7
-    DB $01 ; $35BA
-    DB $01,$0C,$01 ; $35BB
-    DB $01,$04,$01 ; $35BE
-    DB $01,$01 ; $35C1
-    DB $04,$04 ; $35C3
-    DB $03,$0C ; $35C5
-    DB $03 ; $35C7
-    DB $03,$03,$04 ; $35C8
-    DB $04,$03,$0C ; $35CB
-    DB $03 ; $35CE
-    DB $01 ; $35CF
-    DB $01,$01 ; $35D0
-    DB $03,$04,$04 ; $35D2
-    DB $03 ; $35D5
-    DB $0C ; $35D6
-    DB $06 ; $35D7
-    DB $03 ; $35D8
-    DB $04 ; $35D9
-    DB $04 ; $35DA
-    DB $03 ; $35DB
-    DB $0C ; $35DC
-    DB $06 ; $35DD
-    DB $03 ; $35DE
-    DB $04 ; $35DF
-    DB $01,$01,$01 ; $35E0
-    DB $01,$01 ; $35E3
-    DB $01,$01,$01 ; $35E5
-    DB $01 ; $35E8
-    DB $01,$01,$01 ; $35E9
-    DB $01 ; $35EC
-    DB $01,$01,$01 ; $35ED
-    DB $01,$01,$01 ; $35F0
-    DB $01 ; $35F3
-    DB $01 ; $35F4
-    DB $01 ; $35F5
-    DB $01,$01 ; $35F6
-    DB $01,$03,$04 ; $35F8
-    DB $04,$0F ; $35FB
-    DB $03,$06 ; $35FD
-    DB $04,$04,$0F ; $35FF
-    DB $03,$06,$04 ; $3602
-    DB $04,$01 ; $3605
-    DB $01 ; $3607
-    DB $01 ; $3608
-    DB $0C,$03,$01 ; $3609
-    DB $01,$01,$03 ; $360C
-    DB $04,$04 ; $360F
-    DB $03,$0C,$03 ; $3611
-    DB $03 ; $3614
-    DB $03,$04 ; $3615
-    DB $04,$03 ; $3617
-    DB $0C,$03,$03 ; $3619
-    DB $03,$04,$01 ; $361C
-    DB $01,$01,$01 ; $361F
-    DB $03,$0C ; $3622
-    DB $01 ; $3624
-    DB $01,$01,$03 ; $3625
-    DB $01,$01,$01 ; $3628
-    DB $08,$18 ; $362B
-    DB $08,$18 ; $362D
-    DB $04,$01,$01 ; $362F
-    DB $01,$01,$03 ; $3632
-    DB $0C,$01,$01 ; $3635
-    DB $01,$03 ; $3638
-    DB $01,$01,$01 ; $363A
-    DB $04,$04 ; $363D
-    DB $03 ; $363F
-    DB $0C ; $3640
-    DB $03 ; $3641
-    DB $03,$03 ; $3642
-    DB $04,$04 ; $3644
-    DB $03,$0C,$03 ; $3646
-    DB $03 ; $3649
-    DB $03,$04,$04 ; $364A
-    DB $01,$01,$01,$0C,$03,$01,$01,$01,$03,$04,$04,$0F,$03,$06,$04,$04 ; $364D
-    DB $0F,$03,$06,$04,$01,$01,$01,$01,$01,$01,$01,$01,$01,$01,$01,$01 ; $365D
-    DB $01,$01 ; $366D
-    DB $01,$01 ; $366F
-    DB $01,$01,$01 ; $3671
-    DB $01,$01 ; $3674
-    DB $01 ; $3676
-    DB $01 ; $3677
-    DB $01,$01,$03 ; $3678
-    DB $04,$04,$03 ; $367B
-    DB $0C ; $367E
-    DB $06,$03,$04 ; $367F
-    DB $04,$03 ; $3682
-    DB $0C,$06 ; $3684
-    DB $03,$04 ; $3686
-    DB $04 ; $3688
-    DB $03,$0C ; $3689
-    DB $03 ; $368B
-    DB $01,$01 ; $368C
-    DB $01,$03 ; $368E
-    DB $04,$04 ; $3690
-    DB $03,$0C,$03 ; $3692
-    DB $03 ; $3695
-    DB $03 ; $3696 | reference: 04 01 02 01 01 01 01 0c 01
-    DB $04,$01,$02,$01,$01,$01,$01,$0C,$01 ; $3697
-    DB $01 ; $36A0 | reference: 04 01 01 01
-    DB $04,$01,$01,$01 ; $36A1
+    ASSERT $ == $3400
+; Physical6J high mirror only. Enabled low3400..36A4 stays native U7.
+; Original diagnostic text pointers36A5 and all startup/sound data stay exact.
+; Canonical Ghidra and12300-frame baseline boot/attract/game/service audit
+; found no reads of this block as B400..B6A4 or disabled low3400..36A4.
+HELP_ANIMATE EQU $+$8000
+    LD A,($4F07)
+    OR A
+    RET Z
+    LD A,($4F06)
+    INC A
+    LD ($4F06),A
+    AND $10
+    LD A,$20
+    JR Z,HELP_EYES_STORE
+    LD A,$39                   ; existing source-built closed-eyes ghost sprite.
+HELP_EYES_STORE:
+    LD ($4C02),A               ; shadow only; no ghost AI/timer/direction state.
+    RET
+    DS $3420-$,$00
+HELP_VISUAL EQU $+$8000
+    OR A
+    RET Z
+    DEC A
+    JR Z,HELP_SPEED_METER
+    DEC A
+    JR Z,HELP_ENERGY_METER
+    DEC A
+    JR Z,HELP_EYE_EXAMPLE
+    DEC A
+    JR Z,HELP_FRUIT_STRIP
+; Four marked fruits in a2x2 grid; preserve each native palette.
+    LD IX,HELP_RISKS
+    LD B,4
+    CALL HELP_ICON_TABLE
+    LD A,$13
+    LD ($473C),A               ; Galaxian top-left only: native red/yellow plus white?.
+    RET
+HELP_SPEED_METER:
+    LD HL,$436C                ; tile x16,y112; artwork shifted3px to align visible edges.
+    LD DE,HELP_SPEED_GLYPHS
+    JR HELP_METER
+HELP_ENERGY_METER:
+    LD HL,$436F                ; x16,y136. Gameplay8/16 energy bar.
+    LD DE,HELP_ENERGY_GLYPHS
+HELP_METER:
+    LD B,3
+HELP_METER_CELL:
+    LD A,(DE)
+    LD (HL),A
+    INC DE
+    LD A,(DE)
+    SET 2,H
+    LD (HL),A
+    RES 2,H
+    INC DE
+    PUSH DE
+    LD DE,-32
+    ADD HL,DE
+    POP DE
+    DJNZ HELP_METER_CELL
+    RET
+HELP_EYE_EXAMPLE:
+    LD HL,$D7A0                ; x16,y168, using original actor coordinate mapping.
+    LD ($4D00),HL
+    LD A,1
+    LD ($4C03),A
+    LD ($4F07),A
+    RET
+HELP_FRUIT_STRIP:
+    LD IX,HELP_FRUITS
+    LD B,8
+    CALL HELP_ICON_TABLE
+    LD IX,HELP_SCORES
+    LD B,8
+HELP_SCORE_ITEM:
+    PUSH BC
+    LD L,(IX+0)
+    LD H,(IX+1)
+    LD A,(IX+2)
+    LD (HL),A                  ; top right
+    PUSH HL
+    LD DE,32
+    ADD HL,DE
+    LD A,(IX+3)
+    LD (HL),A                  ; top left
+    INC HL
+    LD A,(IX+5)
+    LD (HL),A                  ; bottom left
+    POP HL
+    INC HL
+    LD A,(IX+4)
+    LD (HL),A                  ; bottom right
+    DEC HL
+    SET 2,H
+    LD A,1
+    CALL $2B80
+    LD DE,6
+    ADD IX,DE
+    POP BC
+    DJNZ HELP_SCORE_ITEM
+    RET
+HELP_ICON_TABLE EQU $+$8000
+HELP_ICON_TABLE_LOOP:
+    PUSH BC
+    LD L,(IX+0)
+    LD H,(IX+1)
+    LD A,(IX+2)
+    LD C,(IX+3)
+    CALL HELP_ICON
+    LD DE,4
+    ADD IX,DE
+    POP BC
+    DJNZ HELP_ICON_TABLE_LOOP
+    RET
+HELP_ICON EQU $+$8000
+    PUSH BC
+    CALL $80F0
+; Wrapped HUD order differs from the regular playfield. Swap middle quadrants.
+    PUSH HL
+    INC HL
+    LD A,(HL)
+    LD DE,31
+    ADD HL,DE
+    LD D,(HL)
+    LD (HL),A
+    POP HL
+    INC HL
+    LD (HL),D
+    DEC HL
+    SET 2,H
+    POP BC
+    LD A,C
+    CALL $2B80
+    RES 2,H
+    RET
+HELP_SPEED_GLYPHS EQU $+$8000
+    DB $74,$01,$75,$01,$76,$01
+HELP_ENERGY_GLYPHS EQU $+$8000
+    DB $24,$05,$15,$05,$15,$19
+HELP_FRUITS EQU $+$8000
+    DW $4364
+    DB $90,$14
+    DW $4304
+    DB $94,$0F
+    DW $4284
+    DB $98,$15
+    DW $4224
+    DB $9C,$07
+    DW $41A4
+    DB $A0,$14
+    DW $4144
+    DB $A4,$17
+    DW $40C4
+    DB $A8,$16
+    DW $4064
+    DB $78,$09
+HELP_RISKS EQU $+$8000
+    DW $4379
+    DB $7C,$14
+    DW $4319
+    DB $7D,$17
+    DW $437C
+    DB $7E,$16
+    DW $431C
+    DB $7F,$09
+HELP_SCORES EQU $+$8000
+    DW $4367
+    DB $60,$61,$62,$63
+    DW $4307
+    DB $60,$64,$62,$63
+    DW $4287
+    DB $60,$65,$62,$63
+    DW $4227
+    DB $60,$66,$62,$63
+    DW $41A7
+    DB $67,$68,$69,$6A
+    DW $4147
+    DB $6B,$6C,$6D,$70
+    DW $40C7
+    DB $6B,$71,$6D,$70
+    DW $4067
+    DB $6B,$72,$73,$70
+    ASSERT $ <= $3580
+    DS $3580-$,$00
+    DB $04
+    DW $02A2 ; screen x64,y32
+    DB $46,$52,$55,$49,$54,$40,$50,$4F,$49,$4E,$54,$53,$2F,$87,$2F,$80 ; FRUIT POINTS
+    DB $01
+    DW $02CC ; screen x56,y112
+    DB $47,$48,$4F,$53,$54,$40,$53,$50,$45,$45,$44,$2F,$8F,$2F,$80 ; GHOST SPEED
+    DB $02
+    DW $02CF ; screen x56,y136
+    DB $45,$4E,$45,$52,$47,$49,$5A,$45,$52,$40,$53,$54,$52,$45,$4E,$47,$54,$48,$2F,$8F,$2F,$80 ; ENERGIZER STRENGTH
+    DB $03
+    DW $02D3 ; screen x56,y168
+    DB $47,$48,$4F,$53,$54,$53,$40,$45,$59,$45,$53,$40,$42,$4C,$49,$4E,$4B,$49,$4E,$47,$2F,$8F,$2F,$80 ; GHOSTS EYES BLINKING
+    DB $00
+    DW $02D5 ; screen x56,y184
+    DB $41,$42,$4F,$55,$54,$40,$54,$4F,$40,$54,$55,$52,$4E,$40,$41,$52,$4F,$55,$4E,$44,$5B,$2F,$8F,$2F,$80 ; ABOUT TO TURN AROUND!
+    DB $05
+    DW $02DA ; screen x56,y224
+    DB $47,$45,$54,$54,$49,$4E,$47,$40,$45,$4E,$45,$52,$47,$49,$5A,$45,$52,$53,$2F,$8F,$2F,$80 ; GETTING ENERGIZERS
+    DB $00
+    DW $02DC ; screen x56,y240
+    DB $44,$45,$43,$52,$45,$41,$53,$45,$53,$40,$42,$4F,$4E,$55,$53,$5B,$2F,$8F,$2F,$80 ; DECREASES BONUS!
+    DB $FF
+    ASSERT $ <= $36A5
+    DS $36A5-$,$00
+    ASSERT $ == $36A5
     DB $13,$37 ; $36A5 | reference: ; #3713	; 00        HIGH SCORE
     DB $23,$37 ; $36A7 | reference: ; #3723	; 01        CREDIT
     DB $32,$37 ; $36A9 | reference: ; #3732	; 02        FREE PLAY

@@ -1,0 +1,123 @@
+{
+  "glyphs": [
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118
+  ],
+  "original_glyphs": [
+    "01000000000000000000000000000000",
+    "00000000000000000e00000000000000",
+    "3377ffffffffff000000003333333300",
+    "0000000000000000eeeeeeeeeeeeee00",
+    "33337777ffffffff0000000000113333",
+    "0000000000000000eeeeeeeeeeeeeeee",
+    "ffffff00000000003333330000000000",
+    "0000000000000000eeeeee0000000000",
+    "33333333337777ff0000000000000000",
+    "0000000000000000eeeeeeeeeeeeeeee",
+    "ffffffffff0000001133333333000000",
+    "0000000000000000eeeeeeeeee000000",
+    "33110000000000000000000000000000",
+    "0000000000000000ceeeeeee66222200",
+    "eeffbbbb3333ffeeddddddddccccff77",
+    "3333bbbbbbffff00ccccddddddffffcc",
+    "ffff000000ffff0077ffcccc66ffffcc",
+    "333333333333ffee00ccccccccccff77",
+    "00eeff333333ffff0077ffccccccff77",
+    "0000cccc0000ffffccccffffccccffff",
+    "0088ccccccccffff0077ffccccccffff"
+  ],
+  "scores": [
+    {
+      "sprite": 8,
+      "glyphs": [
+        96,
+        97,
+        98,
+        99
+      ]
+    },
+    {
+      "sprite": 9,
+      "glyphs": [
+        96,
+        100,
+        98,
+        99
+      ]
+    },
+    {
+      "sprite": 10,
+      "glyphs": [
+        96,
+        101,
+        98,
+        99
+      ]
+    },
+    {
+      "sprite": 11,
+      "glyphs": [
+        96,
+        102,
+        98,
+        99
+      ]
+    },
+    {
+      "sprite": 12,
+      "glyphs": [
+        103,
+        104,
+        105,
+        106
+      ]
+    },
+    {
+      "sprite": 13,
+      "glyphs": [
+        107,
+        108,
+        109,
+        112
+      ]
+    },
+    {
+      "sprite": 14,
+      "glyphs": [
+        107,
+        113,
+        109,
+        112
+      ]
+    },
+    {
+      "sprite": 62,
+      "glyphs": [
+        107,
+        114,
+        115,
+        112
+      ]
+    }
+  ],
+  "allocation_audit": "build/help-score-allocation-audit/glyph-usage.json"
+}

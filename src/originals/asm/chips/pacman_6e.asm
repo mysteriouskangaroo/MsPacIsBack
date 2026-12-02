@@ -495,6 +495,10 @@ RESET:
     DB $0E,$0C ; $046B | reference: ld      c,#0c		; load C with text code for "Ms Pac Man"
     DB $CD,$85,$05 ; $046D | reference: call    #0585		; draw text to screen, increase subroutine #
     DB $C9 ; $0470 | reference: ret     		; return (to #0195)
+; Legacy Pac-Man ghost-name/energizer attract bodies0471..057B. The enabled
+; Ms. Pac-Man03FE overlay dispatches at3E5C instead. Keep045F/057C/0585 live.
+; Native stage10 U7 table3E88 points3EC9, AFTER3497/35CB finishes Ms.animation.
+; See reproducible AnnotateMsPacManAttractInstructions.java for the RAM trace.
     DB $21,$04,$43 ; $0471 | reference: ld      hl,#4304	; load HL with starting screen address of stationary red ghost
     DB $3E,$01 ; $0474 | reference: ld      a,#01		; load A with the color code for red
     DB $CD,$BF,$05 ; $0476 | reference: call    #05bf		; draw stationary red ghost on screen

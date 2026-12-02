@@ -6,6 +6,9 @@ reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 The current variation uses **mspacmnf**, the original speedup-chip version.
 The attract-screen title reads **MS. PAC IS BACK!!!** in the native uppercase
 font. See [title implementation and validation](docs/ATTRACT_TITLE.md).
+An illustrated instruction sheet follows the character introductions, with
+fruit values first and aligned image/text rows revealed one line at a time.
+See [instruction layout and validation](docs/ATTRACT_INSTRUCTIONS.md).
 Ms. Pac-Man keeps her fast-chip behavior. Normal roaming ghosts move **33%
 faster on board 1, 50% faster on boards 2-13, and 70% faster from board 14**,
 all relative to unmodified board-1 ghosts. These targets replace the stock

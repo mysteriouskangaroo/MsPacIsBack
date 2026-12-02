@@ -15,6 +15,20 @@ spec.loader.exec_module(project)
 
 
 class SourceValidationTests(unittest.TestCase):
+    def test_help_score_graphics_guards_allocations_and_source_paths(self):
+        slots=list(range(0x60,0x6e))+list(range(0x70,0x77))
+        specification={'glyphs':slots,'original_glyphs':['00'*16]*21}
+        result=project.apply_help_score_graphics(bytes(4096),bytes([1])*336,specification)
+        assert all(byte==(1 if i//16 in slots else 0) for i,byte in enumerate(result))
+        for altered in ({**specification,'glyphs':slots[:-1]+[0xfd]},
+                        {**specification,'original_glyphs':[]},
+                        {**specification,'original_glyphs':['ff'*16]*21}):
+            with self.assertRaises(ValueError):project.apply_help_score_graphics(bytes(4096),bytes(336),altered)
+        manifest=self.manifest()
+        for source in ('../roms/5e','graphics/scores.bin'):
+            manifest['help_score_graphics']={'source':source,'size':336}
+            with self.assertRaises(ValueError):project.check_layout(manifest)
+
     def manifest(self):
         return json.loads((ROOT/'src/originals/asm/manifest.json').read_text())
 

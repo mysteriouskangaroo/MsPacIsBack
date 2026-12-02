@@ -496,6 +496,10 @@ CHECKSUM_FAILURE:
     DB $24,$22,$91,$A4,$01,$54,$06,$F8,$07,$A8,$0C,$D4,$0D,$FE,$FF,$FF ; $33D0
     DB $FF,$6D,$6D,$6D,$6D,$6D,$6D,$6D,$6D,$B6,$6D,$6D,$DB,$6D,$6D,$6D ; $33E0
     DB $6D,$D6,$5A,$AD,$B5,$25,$25,$25,$25,$92,$24,$92,$24,$2C,$01,$DC ; $33F0
+; Legacy Pac-Man maze/intermission data3400..36A4, mirrored atB400..B6A4.
+; Enabled low3400 instead comes from U7; these are different physical bytes.
+; Preserve native36A5 text pointers and following startup/service/sound data.
+; Candidate variation storage requires bank/reference/runtime audits first.
     DB $05,$08,$07,$B8,$0B,$E4,$0C,$FE,$FF,$FF,$FF,$D5,$6A,$D5,$6A,$D5 ; $3400
     DB $6A,$D5,$6A,$B6,$6D,$6D,$DB,$6D,$6D,$6D,$6D,$D6,$5A,$AD,$B5,$48 ; $3410
     DB $24,$22,$91,$92,$24,$92,$24,$2C,$01,$DC,$05,$08,$07,$B8,$0B,$E4 ; $3420

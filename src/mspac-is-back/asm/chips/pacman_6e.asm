@@ -495,125 +495,81 @@ RESET:
     DB $0E,$0C ; $046B | reference: ld      c,#0c		; load C with text code for "Ms Pac Man"
     DB $CD,$85,$05 ; $046D | reference: call    #0585		; draw text to screen, increase subroutine #
     DB $C9 ; $0470 | reference: ret     		; return (to #0195)
-    DB $21,$04,$43 ; $0471 | reference: ld      hl,#4304	; load HL with starting screen address of stationary red ghost
-    DB $3E,$01 ; $0474 | reference: ld      a,#01		; load A with the color code for red
-    DB $CD,$BF,$05 ; $0476 | reference: call    #05bf		; draw stationary red ghost on screen
-    DB $0E,$0C ; $0479 | reference: ld      c,#0c		; load C with text code for "CHARACTER / NICKNAME"
-    DB $CD,$85,$05 ; $047B | reference: call    #0585		; insert task to write text to screen
-    DB $C9 ; $047E | reference: ret     		; return
-    DB $0E,$14 ; $047F | reference: ld      c,#14		; load C with text code for "-SHADOW"
-    DB $CD,$93,$05 ; $0481 | reference: call    #0593		; draw text to screen
-    DB $C9 ; $0484 | reference: ret     		; return
-    DB $0E,$0D ; $0485 | reference: ld      c,#0d		; load C with text code for ""BLINKY""
-    DB $CD,$93,$05 ; $0487 | reference: call    #0593		; draw text to screen
-    DB $C9 ; $048A | reference: ret     		; return
-    DB $21,$07,$43 ; $048B | reference: ld      hl,#4307	; load HL with starting screen address of stationary pink ghost
-    DB $3E,$03 ; $048E | reference: ld      a,#03		; load A with color code for pink
-    DB $CD,$BF,$05 ; $0490 | reference: call    #05bf		; draw stationary pink ghost on screen
-    DB $0E,$0C ; $0493 | reference: ld      c,#0c		; load C with text code for "CHARACTER / NICKNAME"
-    DB $CD,$85,$05 ; $0495 | reference: call    #0585		; insert task to write text to screen
-    DB $C9 ; $0498 | reference: ret     		; return
-    DB $0E,$16 ; $0499 | reference: ld      c,#16		; load C with text code for "-SPEEDY"
-    DB $CD,$93,$05 ; $049B | reference: call    #0593		; draw text to screen
-    DB $C9 ; $049E | reference: ret     		; return
-    DB $0E,$0F ; $049F | reference: ld      c,#0f		; load C with text code for ""PINKY""
-    DB $CD,$93,$05 ; $04A1 | reference: call    #0593		; draw text to screen
-    DB $C9 ; $04A4 | reference: ret     		; return
-    DB $21,$0A,$43 ; $04A5 | reference: ld      hl,#430a	; load HL with starting screen address of stationary blue ghost (inky)
-    DB $3E,$05 ; $04A8 | reference: ld      a,#05		; load A with color code for light blue
-    DB $CD,$BF,$05 ; $04AA | reference: call    #05bf		; draw stationary inky on screen
-    DB $0E,$0C ; $04AD | reference: ld      c,#0c		; load C with text code for "CHARACTER / NICKNAME"
-    DB $CD,$85,$05 ; $04AF | reference: call    #0585		; insert task to write text to screen
-    DB $C9 ; $04B2 | reference: ret     		; return
-    DB $0E,$33 ; $04B3 | reference: ld      c,#33		; load C with text code for "-BASHFUL"
-    DB $CD,$93,$05 ; $04B5 | reference: call    #0593		; draw text to screen
-    DB $C9 ; $04B8 | reference: ret     		; return
-    DB $0E,$2F ; $04B9 | reference: ld      c,#2f		; load C with text code for ""INKY""
-    DB $CD,$93,$05 ; $04BB | reference: call    #0593		; draw text to screen
-    DB $C9 ; $04BE | reference: ret     		; return
-    DB $21,$0D,$43 ; $04BF | reference: ld      hl,#430d	; load HL with starting screen address of staionary orange ghost
-    DB $3E,$07 ; $04C2 | reference: ld      a,#07		; load A with color code for orange
-    DB $CD,$BF,$05 ; $04C4 | reference: call    #05bf		; draw stationary orange ghost on screen
-    DB $0E,$0C ; $04C7 | reference: ld      c,#0c		; load C with text code for "CHARACTER / NICKNAME"
-    DB $CD,$85,$05 ; $04C9 | reference: call    #0585		; insert task to write text to screen
-    DB $C9 ; $04CC | reference: ret     		; return
-    DB $0E,$35 ; $04CD | reference: ld      c,#35		; load C with text code for "-POKEY"
-    DB $CD,$93,$05 ; $04CF | reference: call    #0593		; draw text on screen
-    DB $C9 ; $04D2 | reference: ret     		; return
-    DB $0E,$31 ; $04D3 | reference: ld      c,#31		; load C with text code for ""CLYDE""
-    DB $C3,$80,$05 ; $04D5 | reference: jp      #0580		; draw text and increase game mode
-    DB $EF ; $04D8 | reference: rst     #28		; insert task to write text ". 10 Pts"
-    DB $1C ; $04D9 | reference: 11
-    DB $11,$0E,$12 ; $04DA
-    DB $C3,$85,$05 ; $04DD | reference: jp      #0585		; insert task to write text "o 50 Pts"
-    DB $0E,$13 ; $04E0 | reference: ld      c,#13		; load C with text code for "(C) MIDWAY MFG CO"
-    DB $CD,$85,$05 ; $04E2 | reference: call    #0585		; insert task to write text to screen
-    DB $CD,$79,$08 ; $04E5 | reference: call    #0879		; setup game start variables
-    DB $35 ; $04E8 | reference: dec     (hl)
-    DB $EF ; $04E9 | reference: rst     #28		; set task #11 to clear memories #4d00 through #4dff
-    DB $11 ; $04EA | reference: 00
-    DB $00 ; $04EB
-    DB $EF ; $04EC | reference: rst     #28		; set task #05 to reset ghost home counter
-    DB $05 ; $04ED | reference: 01
-    DB $01 ; $04EE
-    DB $EF ; $04EF | reference: rst	#28		; set task #10 to set up difficulty
-    DB $10 ; $04F0 | reference: 14
-    DB $14 ; $04F1
-    DB $EF ; $04F2 | reference: rst     #28		; set task #04 to reset a bunch of memories and set up sprite locations for demo mode
-    DB $04 ; $04F3 | reference: 01
-    DB $01,$3E,$01 ; $04F4
-    DB $32,$14,$4E ; $04F7 | reference: ld      (#4e14),a	; store into number of lives left
-    DB $AF ; $04FA | reference: xor     a		; A := #00
-    DB $32,$70,$4E ; $04FB | reference: ld      (#4e70),a	; store into number of players ( 0=1 1=2 )
-    DB $32,$15,$4E ; $04FE | reference: ld      (#4e15),a	; store into number of lives displayed
-    DB $21,$32,$43 ; $0501 | reference: ld      hl,#4332	; load HL with screen address where energizer is in attract mode
-    DB $36,$14 ; $0504 | reference: ld      (hl),#14	; draw energizer
-    DB $3E,$FC ; $0506 | reference: ld      a,#fc		; load A with code for invisible maze block
-    DB $11,$20,$00 ; $0508 | reference: ld      de,#0020	; load DE with offset for columns
-    DB $06,$1C ; $050B | reference: ld      b,#1c		; For B = 1 to #1C
-    DB $DD,$21,$40,$40 ; $050D | reference: ld      ix,#4040	; load IX with start address of video memory for playfield
-    DB $DD,$77,$11 ; $0511 | reference: ld      (ix+#11),a	; draw invisible maze block
-    DB $DD,$77,$13 ; $0514 | reference: ld      (ix+#13),a	; draw invisible maze block
-    DB $DD,$19 ; $0517 | reference: add     ix,de		; add offset for next column
-    DB $10,$F6 ; $0519 | reference: djnz    #0511           ; Next B
-    DB $C9 ; $051B | reference: ret     		; return
-    DB $21,$A0,$4D ; $051C | reference: ld      hl,#4da0	; load HL with red ghost substate address
-    DB $06,$21 ; $051F | reference: ld      b,#21		; B := #21
-    DB $3A,$3A,$4D ; $0521 | reference: ld      a,(#4d3a)	; load A with pacman X tile position
-    DB $90 ; $0524 | reference: sub     b		; has pacman/ghost reached the far right side of the screen?
-    DB $20,$05 ; $0525 | reference: jr      nz,#052c        ; no, skip ahead and do a core loop
-    DB $36,$01 ; $0527 | reference: ld      (hl),#01	; yes, change ghost substate to going for pac-man
-    DB $C3,$8E,$05 ; $0529 | reference: jp      #058e		; jump ahead, increase game state and return
-    DB $CD,$17,$10 ; $052C | reference: call    #1017		; another core game loop which does many things
-    DB $CD,$17,$10 ; $052F | reference: call    #1017		; another core game loop which does many things
-    DB $CD,$23,$0E ; $0532 | reference: call    #0e23		; change animation of ghosts every 8th frame
-    DB $CD,$0D,$0C ; $0535 | reference: call    #0c0d		; handle power pill flashes
-    DB $CD,$D6,$0B ; $0538 | reference: call    #0bd6		; set ghost colors
-    DB $CD,$A5,$05 ; $053B | reference: call    #05a5		; check for direction reversal after eating power pill
-    DB $CD,$FE,$1E ; $053E | reference: call    #1efe		; check for red ghost direction reversal
-    DB $CD,$25,$1F ; $0541 | reference: call    #1f25		; check for pink ghost direction reversal
-    DB $CD,$4C,$1F ; $0544 | reference: call    #1f4c		; check for blue ghost (inky) direction reversal
-    DB $CD,$73,$1F ; $0547 | reference: call    #1f73		; check for orange ghost direction reversal
-    DB $C9 ; $054A | reference: ret
-    DB $21,$A1,$4D ; $054B | reference: ld      hl,#4da1	; load HL with pink ghost substate
-    DB $06,$20 ; $054E | reference: ld      b,#20		; B := #20
-    DB $3A,$32,$4D ; $0550 | reference: ld      a,(#4d32)	; load A with red ghost X tile position 2
-    DB $C3,$24,$05 ; $0553 | reference: jp      #0524		; check for reaching position to release next ghost
-    DB $21,$A2,$4D ; $0556 | reference: ld      hl,#4da2	; load HL with blue ghost (inky) substate
-    DB $06,$22 ; $0559 | reference: ld      b,#22		; B := #22
-    DB $3A,$32,$4D ; $055B | reference: ld      a,(#4d32)	; load A with red ghost X tile position 2
-    DB $C3,$24,$05 ; $055E | reference: jp      #0524		; check for reaching position to release next ghost
-    DB $21,$A3,$4D ; $0561 | reference: ld      hl,#4da3	; load HL with orange ghost substate
-    DB $06,$24 ; $0564 | reference: ld      b,#24		; B := #24
-    DB $3A,$32,$4D ; $0566 | reference: ld      a,(#4d32)	; load A with red ghost X tile position 2
-    DB $C3,$24,$05 ; $0569 | reference: jp      #0524		; check for reaching position to release next ghost
-    DB $3A,$D0,$4D ; $056C | reference: ld      a,(#4dd0)	; load A with current number of killed ghosts
-    DB $47 ; $056F | reference: ld      b,a		; copy to B
-    DB $3A,$D1,$4D ; $0570 | reference: ld      a,(#4dd1)	; load A with killed ghost animation state
-    DB $80 ; $0573 | reference: add     a,b		; add to number of killed ghosts
-    DB $FE,$06 ; $0574 | reference: cp      #06		; == #06?  (are we done ?)
-    DB $CA,$8E,$05 ; $0576 | reference: jp      z,#058e		; yes, skip ahead and increase subroutine number
-    DB $C3,$2C,$05 ; $0579 | reference: jp      #052c		; no, loop back again to core loop
+    ASSERT $ == $0471
+; Post-introduction stage10 gate. The original3497 animation completes via
+; 35CB ->058E before U7 table3E88 calls us. Preserve native045F/057C/0585.
+; Retired animation RAM only:4F01 active80/doneFF;4F02 delay;4F04 next record;
+; 4F06 eye-demo phase;4F07 eye-demo enable. Native bulbs reset4F01 next cycle.
+; IRQ caller0192 has interrupts masked: clear once, then at most one text
+; record plus its small illustration per frame. No new interrupt/I/O code.
+ATTRACT_INSTRUCTIONS_GATE:
+    LD A,($4F01)
+    CP $FF
+    JP Z,$3EC9
+    BIT 7,A
+    JR NZ,HELP_TICK
+    LD A,$80
+    LD ($4F01),A
+    LD HL,0
+    LD ($4F06),HL
+    LD HL,$B580
+    LD ($4F04),HL
+    LD HL,30
+    LD ($4F02),HL
+    CALL $2675                 ; hide all previous introduction actors.
+    JP $2400                   ; clear896 middle cells; keep score/credit HUD.
+HELP_TICK:
+    CALL $B400                 ; renderer-only open/closed ghost-eye example.
+    LD HL,($4F02)
+    DEC HL
+    LD ($4F02),HL
+    LD A,H
+    OR L
+    RET NZ
+    LD HL,($4F04)
+    LD A,H
+    OR L
+    JR Z,HELP_FINISHED
+    LD A,(HL)
+    CP $FF
+    JR Z,HELP_FULLY_REVEALED
+    PUSH AF                    ; illustration tag; bit7 groups scores into one row.
+    INC HL
+    PUSH HL
+    LD B,0
+    CALL $2C62                 ; native text record renderer, explicit pointer.
+    POP HL
+HELP_NEXT_RECORD:
+    INC HL
+    LD A,(HL)
+    CP $80
+    JR NZ,HELP_NEXT_RECORD
+    INC HL
+    LD ($4F04),HL
+    POP AF
+    PUSH AF
+    AND $7F
+    CALL $B420                 ; meter, animated ghost, fruit strip or marked apple.
+    POP AF
+    LD HL,45                   ; readable line-by-line reveal, three quarters second.
+    BIT 7,A
+    JR Z,HELP_SET_DELAY
+    LD HL,1                    ; score columns form one horizontal line in8 frames.
+HELP_SET_DELAY:
+    LD ($4F02),HL
+    RET
+HELP_FULLY_REVEALED:
+    LD HL,0
+    LD ($4F04),HL
+    LD HL,900                  ; fully visible for15 seconds, eyes keep blinking.
+    JR HELP_SET_DELAY
+HELP_FINISHED:
+    LD A,$FF
+    LD ($4F01),A
+    CALL $2675                 ; retire illustrated ghost before native demo setup.
+    JP $3EC9                   ; unchanged demo entry clears lives and runs057C.
+    ASSERT $ <= $057C
+    DS $057C-$,$00
     DB $CD,$BE,$06 ; $057C | reference: call    #06be		; jump to new subroutine based on game state
     DB $C9 ; $057F | reference: ret   			; returns to #0195
     DB $3A,$75,$4E ; $0580 | reference: ld      a,(#4e75)	; load A with ghost name mode (0 or 1)

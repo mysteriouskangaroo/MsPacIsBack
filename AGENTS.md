@@ -414,3 +414,36 @@ Package/deploy clone-local u7 as the ninth override; test the exact loaded
 CPU region. Run tools/test_attract_title.py and --installed, plus the title
 regressions above. See docs/ATTRACT_TITLE.md for the native text trace,
 physical-byte encoding and source-built baseline evidence.
+
+## Illustrated attract instructions
+
+After native3497/35CB finishes the ghost/Ms.introductions, stage10 table3E88
+selects0471 instead of3EC9. Reveal one sheet, fruit values FIRST, then aligned
+images left/text right atx56. Use exact in-game score art, gameplay meter
+glyphs with empty palette19, an animated eye example, and four marked fruit
+in a spaced2x2 grid. Seven reveals45 frames apart, then hold900 frames and
+tail-jump unchanged3EC9. Preserve native coin/start/service and repeat cycles.
+Only retired intro RAM4F01..07 is owned; bulbs clear the marker next cycle.
+Helpers/data occupy physical6J high mirrorB400..B6A4; low enabled3400 isU7.
+Keep raw36A5 text pointers and all following service/startup/sound data.
+
+Eighteen exact native score-popup quarters use5E60..6D/70..73, audited zero
+writes over10000 baseline attract frames and93 real board transitions/all
+intermissions. They are legacy Pac-Man art, not blank/free-by-assumption.
+Never move them into wall/fillerC0..FF, live fruit, or blank6E/6F. Assemble
+336 bytes from graphics/help-scores.asm in CI without ROM inputs; local
+packaging guards each original tile before merging. Existing5F/PROM/HUD art
+remain exact. Regular-playfield fruit quadrants differ from wrapped HUD order.
+
+Instruction-only74..76 shift the speed example3px right so both meters'
+visible edges align atx19..39. They had zero writes in the same baseline
+audit; preserve the original gameplay meter pixels. The whole sheet occupies
+y32..255, centered between scores and credits with16px outer spacing.
+
+Run tools/test_attract_instructions.py and --installed, existing title/HUD,
+intermission, rotation/READY and93-board-color checks. The instruction test
+checks real repeated reveals/demo/input/service, exact native art pixels and
+emulated interrupt duration. Gameplay starts reject all21 instruction glyphs.
+The attract HUD audit permits meter glyphs only at six exact help cells while
+mode1/stage10 owns the page. See docs/ATTRACT_INSTRUCTIONS.md. Physical chip
+changes are6E/6J/U7/5E; physical timing/chip review remains outstanding.

@@ -505,7 +505,9 @@ CHIP_U7_START:
     CHASE_NOTE $98 ; CPU $3BFD, physical $BF7D: 16 -> 8 ticks
     CHASE_NOTE $94 ; CPU $3BFE, physical $BF7E: 16 -> 8 ticks
     CHASE_NOTE $97 ; CPU $3BFF, physical $BF7F: 16 -> 8 ticks
-    DB $53,$EC,$53,$7F,$C8,$48,$EC,$30,$8D,$17,$4D,$0A,$7F,$C8,$4A,$17 ; $BF80
+    U7_DECODED_BYTE $71 ; physical BF80: enabled3E88, stage10 ->0471 help gate.
+    U7_DECODED_BYTE $04 ; physical BF81: enabled3E89, pointer high byte.
+    DB $53,$7F,$C8,$48,$EC,$30,$8D,$17,$4D,$0A,$7F,$C8,$4A,$17 ; $BF82
     DB $17,$4D,$0A,$7F,$C8,$6E,$17,$4D,$C8,$A6,$17,$4D,$0A,$7F,$C8,$4C ; $BF90
     DB $0A,$6F,$A4,$88,$5C,$17,$F8,$0A,$5E,$5E,$57,$03,$0C,$00,$DB,$22 ; $BFA0
     DB $DB,$7C,$00,$DB,$3C,$02,$AC,$0F,$DB,$7C,$20,$DB,$3C,$22,$AC,$45 ; $BFB0

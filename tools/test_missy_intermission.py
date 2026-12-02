@@ -81,7 +81,10 @@ def main():
         expected[start:end]=bytes(n-0x20 for n in native[start:end])
     # Existing title-screen changes are checked independently by their own test.
     for address in (*range(0x7ff,0x814),0x7fd,0xd4d):expected[address]=modified[address]
-    assert modified==expected, 'U7 changed outside Chase durations and existing title-screen data'
+    assert native[0xe88:0xe8a]==bytes.fromhex('c93e')
+    assert modified[0xe88:0xe8a]==bytes.fromhex('7104')
+    expected[0xe88:0xe8a]=bytes.fromhex('7104')
+    assert modified==expected, 'U7 changed outside Chase durations, title data and exact instruction handoff'
     music_checks=check_music(reports['speedup-originals']['music'],reports['mspac-is-back']['music'])
     assert len(before['scenes'])==len(after['scenes'])==5
     for a,b in zip(before['scenes'],after['scenes']):

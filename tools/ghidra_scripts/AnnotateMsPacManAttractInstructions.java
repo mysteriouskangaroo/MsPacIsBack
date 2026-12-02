@@ -1,0 +1,23 @@
+import ghidra.app.script.GhidraScript;
+
+// Canonical native attract trace first; variation allocation follows that trace.
+public class AnnotateMsPacManAttractInstructions extends GhidraScript {
+    public void run() throws Exception {
+        String tree = getScriptArgs()[0];
+        boolean enabled = currentProgram.getName().contains("enabled");
+        setPlateComment(toAddr(0x0471), "Legacy Pac-Man ghost-name/energizer attract bodies through057B. Ms. Pac-Man's enabled03FE overlay jumps3E5C and uses its separate dispatcher. Keep live045F setup and057C demo substate dispatcher;0585/058E remain shared text/task helpers. Startup checksum reads these bytes as data, so a variation must regenerate both 6E byte-lane compensation values.");
+        setPlateComment(toAddr(0xb400), "Physical6J mirror B400-B6A4 corresponds to legacy Pac-Man maze/intermission data at raw3400-36A4. Enabled low3400-36A4 instead comes from U7. Candidate variation text storage only after reference and runtime audits; preserve raw36A5 text pointer table and all startup/service text/sound tables. Never equate zero/static-unused bytes with hardware-safe spare memory.");
+        if (enabled) {
+            long[] addresses = {0x3e5c, 0x3e68, 0x3497, 0x35cb, 0x3ec9};
+            String[] names = {"ATTRACT_MARQUEE_DISPATCH", "ATTRACT_STAGE_TABLE", "ATTRACT_MS_PAC_MAN_ANIMATION", "ATTRACT_ANIMATION_END", "ATTRACT_DEMO_ENTRY"};
+            for (int i=0; i<addresses.length; i++) {createLabel(toAddr(addresses[i]), names[i], true); if (i!=1) disassemble(toAddr(addresses[i]));}
+            setPlateComment(toAddr(0x3e5c), "Mode1 uses4E02 stages00..10. Stages05/07/09/0B introduce Blinky/Pinky/Inky/Sue;0D STARRING;0E Ms. Pac-Man;0F3497 moves her through the marquee. Stage10 skips bulb refresher3ED0, then table3E88 selects3EC9. Native3EC9 clears4E14 and tail-jumps057C for ordinary demo setup/updates. An instruction sequence belongs at this stage10 handoff, after all original introductions.");
+            setPlateComment(toAddr(0x35cb), "All six FF animation channels complete: for attract4E02!=0, clear4F00 and JP058E to increment4E02. Thus entry to stage10 has no pending animation/end timer and4F02..03 no longer needs its channel pointer. In gameplay4E02=0, use shared2195 end wait instead.");
+            setPlateComment(toAddr(0x3ed0), "Marquee bulb refresh increments4F01, masks to0F and stores it. It runs for stages00..0F, NEVER stage10. Stage02 also writes604F01. Therefore stage10 can temporarily own4F01 and retired animation pointer4F02/03; a new introduction naturally clears high marker bits before any next stage10.");
+        }
+        if (tree.equals("mspac-is-back")) {
+            createLabel(toAddr(0x0471), "ATTRACT_INSTRUCTIONS_GATE", true);
+            setPlateComment(toAddr(0x0471), "Variation-only stage10 gate, reached by enabled U7 table3E88. 4F01=80 owns one illustrated sheet,FF passes through to original3EC9. Retired animation RAM4F02/03 holds frame delay,4F04/05 next B580 text record,4F06 eye phase,4F07 enables the sprite example. Reveal every45 frames, hold complete sheet900 frames. Native introductory bulb refresh clears the marker next cycle. No new RAM/hardware I/O or interrupt hooks; coin/service handling remains upstream. B400 animates eyes, B420 draws exact native fruit/meter/score art in regular playfield quadrant order. Eighteen audited legacy character slots60-6D/70-73 hold deduplicated native score sprite quarters. Additional audited74-76 shift the instructional speed example3px right to align visible edges. The full sheet occupies y32-255, centered between scores and credits. No wall/filler/gameplay-HUD/sprite artwork changes.");
+        }
+    }
+}

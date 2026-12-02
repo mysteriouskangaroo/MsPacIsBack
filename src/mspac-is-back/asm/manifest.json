@@ -1,5 +1,6 @@
 {
   "format": 1,
+  "attract_instructions": true,
   "target": "mspacmnf: repeating mazes, alternating playfield rotation from board 30, fixed HUD, board-tier ghost speeds (+33/+50/+70% over stock board 1)",
   "imported_utc": "2026-12-01T01:45:25.397869+00:00",
   "status": "initial byte reconstruction; partial reference hints",
@@ -153,5 +154,9 @@
       143,
       17
     ]
+  },
+  "help_score_graphics": {
+    "source": "graphics/help-scores.asm",
+    "size": 336
   }
 }

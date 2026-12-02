@@ -52,6 +52,7 @@ emu.register_frame_done(function()
             -- including normal/rotated mazes and post-intermission handoffs.
             for a=0x4000,0x43ff do
                 local code=mem:read_u8(a)
+                if (code>=0x60 and code<=0x6d) or (code>=0x70 and code<=0x76) then failures[#failures+1]="instruction artwork escaped into gameplay at"..a end
                 local hud=(a>=0x4002 and a<=0x400b) or (a>=0x4022 and a<=0x402b)
                 local meter=(a>=0x400d and a<=0x4012)
                 if (code==0x11 or code==0x15 or code==0x1f or code==0x24 or code==0x2f or code==0x77 or code==0x8f) and not meter then failures[#failures+1]="meter glyph escaped fixed stats at"..a end
