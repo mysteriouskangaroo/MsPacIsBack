@@ -161,6 +161,41 @@ RANDOM_REVERSAL_REARM:
 RANDOM_REVERSAL_LOAD:
     LDIR ; complete the original fourteen-byte difficulty copy first
     JP $BC00 ; same picker on every life/board; preserve native LDIR outputs
+    ASSERT $ == $2145
+; Former padding after the shared reversal loader;2140 tail-jumps away.
+;00E0 calls after native4C02->4C22 copy and BEFORE priority swaps. Recolor
+; only the copied closed-eye frames, never persistent game color shadows.
+; Ghost slot selects spare04/06/08/0A; next frame is copied fresh. Do not
+; derive identity from native colors: those may lag a blue-to-normal transition.
+GHOST_BLINK_BUFFER_COLORS:
+    LD IX,$4C20 ; displaced00E0 contract; preserve all other caller registers
+    PUSH AF
+    PUSH BC
+    PUSH HL
+    LD HL,$4C22
+    LD B,4
+GHOST_BLINK_BUFFER_EACH:
+    LD A,(HL)
+    AND $3F ; ignore native cabinet artwork flips
+    SUB $39
+    CP 2
+    JR NC,GHOST_BLINK_BUFFER_NEXT
+GHOST_BLINK_BUFFER_CLOSED:
+    INC HL
+    LD A,4
+    SUB B ; loop count4/3/2/1 -> ghost index0/1/2/3
+    ADD A,A
+    ADD A,4 ; private palette04/06/08/0A, independent of stale native colors
+    LD (HL),A
+    DEC HL
+GHOST_BLINK_BUFFER_NEXT:
+    INC HL
+    INC HL
+    DJNZ GHOST_BLINK_BUFFER_EACH
+    POP HL
+    POP BC
+    POP AF
+    RET
     ASSERT $ <= $216B
     DS $216B-$,0
 ; A=icon,C=filled pixels0..16,E=palette,HL=leftmost video address.

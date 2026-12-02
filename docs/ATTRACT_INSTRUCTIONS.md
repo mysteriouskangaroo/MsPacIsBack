@@ -7,6 +7,11 @@ The lower rows share a left illustration column and a right text column:
 ghost speed, energizer strength, an animated blinking ghost, and four marked
 fruit icons in a spaced2×2 grid beside GETTING ENERGIZERS / DECREASES BONUS!.
 Text uses the original uppercase font.
+The warning reads GHOSTS FACE BLINKING / ABOUT TO TURN AROUND!.
+FACE replaces EYES at physical6J35A0-35A3 (HIGH B5A0-B5A3), with the same
+four-character length and record layout. The wording-only follow-up preserves
+all warning art, palettes and gameplay code; its scoped package/pixel checks
+are recorded in `../src/mspac-is-back/build/face-wording-final-verification.json`.
 Below the marked-fruit explanation, the sheet explains the clearing award in
 two rows: TIME BONUS FOR / COMPLETING LEVELS FAST!, at y248/256. The fruit
 explanation is at y208/224, with its2?2 icons at y200/224. This adds16px
@@ -98,7 +103,10 @@ The build assembles336 instruction-art bytes from source even with
 `-SkipPackaging`; local packaging checks the21 original character-byte
 guards before merging into a full4096-byte5E. CPU startup checks, physical
 chip sizes, daughterboard scrambling, complete merged archive testing and
-the nine installed overrides remain required.
+the ten installed overrides remain required. The blinking red example now
+uses two3x2 cyan eye bars and a hollow, deeper red outline through the shared
+warning sprite and sprite-buffer palette filter. Its16-on/16-off demonstration
+matches the gameplay pulse cadence.
 
 Focused tests compare every fruit/score/meter pixel with packaged graphics
 and PROM colors, compare every instruction glyph including the two new rows,

@@ -41,19 +41,22 @@ def main():
             # reorder. Build metadata and the instruction pixel test pin all
             # four records; their fixed B5C9-B624 allocation contains no code.
             allowed.update(range(0x5c9,0x625))
+            allowed.update(range(0x5a0,0x5a4)) # Equal-length EYES->FACE help text; exact instruction-pixel test.
         if name=='pacman.6e':
             allowed.update((*range(0x4ea,0x4f2),0xffe,0xfff)) # Separately tested fruit-sound release wrapper.
         if name=='u5':
             allowed.update(project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0))for a in range(0x8784,0x8787))
         # Independently guarded shared reversal picker and setup hook.
-        if name=='pacman.6e':allowed.update(range(0x837,0x83a))
+        if name=='pacman.6e':allowed.update((*range(0x837,0x83a),*range(0xe0,0xe4)))
         if name=='pacman.6h':allowed.update((*range(0x130,0x16b),0xffe,0xfff))
         if name=='pacman.6j':allowed.update(range(0xc00,0xc50))
+        if name=='pacman.6f':allowed.update((0x63d,0xffe,0xfff)) # Independently pixel/timer-checked six-pulse warning.
         allowed.update(collision_changes(name)) # Separately verified pickup instructions/overlay/constants.
         allowed.update(ghost_collision_changes(name)) # Independently checked post-player contact guard.
         assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),('Unexpected game-over CPU change',name)
     for name,_ in project.ASSETS:
-        assert(predecessor/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),('Game-over cleanup must preserve graphics/PROM',name)
+        old=(predecessor/'assets'/name).read_bytes();new=(out/'assets'/name).read_bytes()
+        assert all(a==b or i in project.GHOST_BLINK_ASSET_OFFSETS.get(name,set())for i,(a,b)in enumerate(zip(old,new))),('Game-over cleanup must preserve other graphics/PROM',name)
     before=(out/'act6-celebration-baseline/assets/5e').read_bytes();after=(out/'assets/5e').read_bytes()
     changed={e['glyph'] for e in manifest['act6_graphics']['glyphs']}
     assert all(a==b or i//16 in changed for i,(a,b)in enumerate(zip(before,after)))

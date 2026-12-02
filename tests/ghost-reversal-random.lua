@@ -115,7 +115,7 @@ emu.register_frame_done(function()
   for g=0,3 do
    check(mem:read_u8(0x4db1+g)==(event and 1 or 0),"native reversal flags")
    local left=t.left+(t.pause and 1 or 0)
-   local closed=left>=1 and left<=180 and ((180-left)%64)<16 and not t.pause
+   local closed=left>=1 and left<=180 and ((180-left)%32)<16 and not t.pause
    if event then closed=false end
    check(mem:read_u8(0x4c02+2*g)==(closed and 0x39 or 0x20),"eye warning at chosen deadline")
   end

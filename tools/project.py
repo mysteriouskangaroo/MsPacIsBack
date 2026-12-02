@@ -120,7 +120,7 @@ def encode_u5(decoded):
 
 WALL_ROTATION = (192, 193, 206, 207, 240, 241, 250, 251, 200, 201, 202, 203, 204, 205, 194, 195, 213, 212, 211, 210, 209, 208, 217, 216, 215, 214, 220, 220, 218, 218, 228, 228, 227, 226, 225, 224, 222, 222, 235, 234, 233, 232, 231, 230, 239, 238, 237, 236, 196, 197, 245, 244, 243, 242, 235, 234, 231, 230, 198, 199, 252, 253, 254, 255)
 ROTATED_WALL_SPARES = {0xce:0xc2,0xcf:0xc3,0xf0:0xc4,0xf1:0xc5,0xfa:0xc6,0xfb:0xc7}
-CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a','5f','u7')
+CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a','82s123.7f','5f','u7')
 
 
 def runtime_overrides(verification):
@@ -251,6 +251,28 @@ def apply_risk_palette_patch(original,data):
     return original[:0x4c]+data+original[0x50:]
 
 
+GHOST_BLINK_PALETTES = (4,6,8,10)
+GHOST_BLINK_RGB_INDICES = (4,8,10)
+GHOST_BLINK_ASSET_OFFSETS = {'5f':set(range(0xe40,0xec0)), '82s126.4a':{4*p+i for p in GHOST_BLINK_PALETTES for i in range(4)}, '82s123.7f':set(GHOST_BLINK_RGB_INDICES)}
+GHOST_BLINK_COLORS = bytes.fromhex('00050b0800010b0a000b0b0d00040b02c20595')
+
+
+def apply_ghost_blink_colors(lookup,rgb,data):
+    """Allocate four blank palettes and three otherwise unreferenced RGB entries."""
+    if len(lookup)!=256 or len(rgb)!=32 or data!=GHOST_BLINK_COLORS:
+        raise ValueError('Blink colors require full256/32-byte PROMs and19 reviewed source bytes')
+    if any(rgb[i]!=0 or i in lookup for i in GHOST_BLINK_RGB_INDICES):
+        raise ValueError('Blink pulse would overwrite a referenced/nonblack RGB entry04/08/0A')
+    result=bytearray(lookup)
+    for i,palette in enumerate(GHOST_BLINK_PALETTES):
+        if any(lookup[palette*4:palette*4+4]):
+            raise ValueError('Blink palette would overwrite nonblank lookup entries')
+        result[palette*4:palette*4+4]=data[i*4:i*4+4]
+    colors=bytearray(rgb)
+    for index,value in zip(GHOST_BLINK_RGB_INDICES,data[16:]):colors[index]=value
+    return bytes(result),bytes(colors)
+
+
 
 def sprite_pixels(raw, code):
     """Physical5F to upright16x16 pen indices, per the pinned MAME layout."""
@@ -285,10 +307,14 @@ def apply_ghost_blink_graphics(original,data):
     result=original[:0xe40]+data+original[0xec0:]
     for phase in range(2):
         native=sprite_pixels(original,0x20+phase)
-        expected=tuple(tuple(1 if y==6 and x in (4,5,6,9,10,11) else 3 if pixel in (1,2) else pixel
+        expected=tuple(tuple(1 if y in (6,7) and x in (4,5,6,9,10,11) else 3 if pixel in (1,2) else pixel
                              for x,pixel in enumerate(row)) for y,row in enumerate(native))
+        filled=expected
+        expected=tuple(tuple(0 if pixel==3 and y<12 and all(0<=x+dx<16 and 0<=y+dy<16 and filled[y+dy][x+dx]
+                               for dy in (-1,0,1) for dx in (-1,0,1)) else pixel
+                             for x,pixel in enumerate(row)) for y,row in enumerate(filled))
         if sprite_pixels(result,0x39+phase)!=expected:
-            raise ValueError('Blink sprite must preserve the native body/feet and use six white eyelid pixels')
+            raise ValueError('Blink sprite must keep a hollow native outline, exact bottom three foot rows and two3x2 eyelid bars')
     return result
 
 def reference_hints():
@@ -375,7 +401,7 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics','centered_hud_graphics','clearing_bonus_graphics','attract_challenge_graphics'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','ghost_blink_colors','hud_meter_graphics','help_score_graphics','centered_hud_graphics','clearing_bonus_graphics','attract_challenge_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.anchor or '..' in path.parts or path.suffix.lower()!='.asm':
@@ -384,6 +410,10 @@ def check_layout(manifest):
         settings=manifest['ghost_blink_graphics']
         if (settings['offset'],settings['size'])!=(0xe40,128):
             raise ValueError('Ghost blink must use only reviewed5F aliases39/3A')
+    if manifest.get('ghost_blink_colors'):
+        settings=manifest['ghost_blink_colors']
+        if settings.get('size')!=19 or settings.get('palettes')!=list(GHOST_BLINK_PALETTES) or settings.get('rgb_indices')!=list(GHOST_BLINK_RGB_INDICES):
+            raise ValueError('Blink colors must use spare palettes04/06/08/0A and RGB04/08/0A')
     if manifest.get('hud_meter_graphics'):
         settings=manifest['hud_meter_graphics']
         if (settings['offset'],settings['size'])!=(0,112) or settings['glyphs']!=list(HUD_METER_GLYPHS):raise ValueError('HUD meters must use exactly the seven audited5E glyphs')
@@ -667,7 +697,7 @@ def deploy_merged_archive(archive, settings, output, clone_override=None, extra_
             if record_before['existed'] and not Path(record_before['backup']).is_file():
                 raise ValueError('First clone chip backup is missing')
         data=override_source.read_bytes()
-        if len(data)!=(256 if name=='82s126.4a' else 2048 if name=='u5' else 4096):
+        if len(data)!=(32 if name=='82s123.7f' else 256 if name=='82s126.4a' else 2048 if name=='u5' else 4096):
             raise ValueError('Clone override must match its reviewed chip size')
         override_records.append({'path':str(clone_destination),'sha256':hashlib.sha256(data).hexdigest(),
                                  'first_deployment_record':str(override_state)})
@@ -873,6 +903,17 @@ def build(args):
             if assembled.returncode:raise ValueError('Ghost blink assembly failed: '+assembled.stdout+assembled.stderr)
             blink_patch=target.read_bytes()
             if len(blink_patch)!=128:raise ValueError('Ghost blink sprite strip must be128 bytes')
+        blink_colors=None
+        color_settings=manifest.get('ghost_blink_colors')
+        if color_settings:
+            source=asm/color_settings['source'];check_source_layout(source,0)
+            target=output/'assets/ghost-blink-colors.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            command=[str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"ghost-blink-colors.lst"}',str(source)]
+            assembled=subprocess.run(command,cwd=asm,text=True,capture_output=True)
+            write(output/'ghost-blink-colors.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Blink color assembly failed: '+assembled.stdout+assembled.stderr)
+            blink_colors=target.read_bytes()
+            if blink_colors!=GHOST_BLINK_COLORS:raise ValueError('Blink colors must use reviewed deeper bodies and contrasting eyelid colors')
         hud_patch=None
         hud_settings=manifest.get('hud_meter_graphics')
         if hud_settings:
@@ -1068,7 +1109,11 @@ def build(args):
                 raise ValueError('Ghost blink must preserve and skip decoder trap bytes1600-1607')
             for address,frame in ((0x1317,0x34),(0x131f,0x35),(0x1327,0x36),(0x134c,0x36)):
                 if enabled[address]!=frame:raise ValueError('Death animation must use native original frames, never bonus/blink aliases')
-            checks.append('Ghost blink: source-built two-phase5F eyes; renderer-only helper skips1600-1607 traps; native warning inputs retained with event-only interval rearm')
+            checks.append('Ghost blink: source-built two-phase5F bodies with two3x2 eyelid bars; renderer-only helper skips1600-1607 traps; native warning/interval timing retained')
+        if blink_colors is not None:
+            if enabled[0x00e0:0x00e4]!=bytes.fromhex('cd452100') or enabled[0x2145:0x216b]!=bytes.fromhex('dd21204cf5c5e521224c06047ee63fd639fe023009233e049087c604772b232310eae1c1f1c9'):
+                raise ValueError('Blink palettes require native sprite-buffer copy hook at00E0 and helper2145')
+            checks.append('Blink colors: spare palettes04/06/08/0A retain native red/pink/cyan/orange bodies; cyan/red/blue/violet eyelids only for copied frames39/3A; one unused RGB04 becomes violet; game color shadows/normal eyes and all other PROM entries retained')
         if bonus_patches:
             if enabled[0x8762:0x8764]!=bytes((0xfe,9)) or enabled[0x8764:0x8767]!=bytes((0xd2,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
                 raise ValueError('Energizer bonus selector/table differs from reviewed mapping')
@@ -1168,6 +1213,8 @@ def build(args):
                 assets['5e']=apply_hud_meter_graphics(assets['5e'],hud_patch)
             if blink_patch is not None:
                 assets['5f']=apply_ghost_blink_graphics(assets['5f'],blink_patch)
+            if blink_colors is not None:
+                assets['82s126.4a'],assets['82s123.7f']=apply_ghost_blink_colors(assets['82s126.4a'],assets['82s123.7f'],blink_colors)
             if help_scores is not None:
                 assets['5e']=apply_help_score_graphics(assets['5e'],help_scores,json.loads((asm/'graphics/help-scores.json').read_text()))
             if centered_hud is not None:
@@ -1294,7 +1341,8 @@ def smoke(args):
         for label,data in [('loaded_base_cpu',enabled[:0x4000]),('loaded_u5',enabled[0x8000:0x8800]),('loaded_6j_mirror',enabled[0xb000:0xc000]),
                            ('loaded_character_graphics',(output/'assets/5e').read_bytes()),
                            ('loaded_sprite_graphics',(output/'assets/5f').read_bytes()),
-                           ('loaded_color_lookup',(output/'assets/82s126.4a').read_bytes())]:
+                           ('loaded_color_lookup',(output/'assets/82s126.4a').read_bytes()),
+                           ('loaded_rgb_palette',(output/'assets/82s123.7f').read_bytes())]:
             expected=0
             for byte in data: expected=(expected*33+byte)%2147483647
             result['checks'][label]=result['samples'].get(label)==expected

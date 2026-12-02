@@ -44,10 +44,10 @@ authorized the named variation build to rebuild and deploy mspacman.7z into
 C:/games/mame/MAME 0.158 ROMs/. Use the immutable project roms/mspacman.7z
 and roms/mspacman/ as the merged-set packaging reference. Replace
 mspacmnf/pacfast.6f and add clone-local u6, u5, pacman.6e, pacman.6h,
-pacman.6j, 5e, 5f, 82s126.4a and u7; preserve all parent and other clone entries. The user
+pacman.6j, 5e, 5f, 82s126.4a, 82s123.7f and u7; preserve all parent and other clone entries. The user
 explicitly authorized rearranging the installed ROM set as needed. MAME
 prefers CRC matches over nested archive names, so deploy/test identical loose
-copies of all nine added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
+copies of all ten added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
 Verify loaded decoded CPU regions, modified character/sprite graphics and lookup PROM.
 Do not deploy a separate mspacmnf.7z. Package under
 build/merged-roms/, test that exact merged archive, and preserve the first
@@ -330,7 +330,7 @@ color tests. Preserve native actor, HUD, door, flashing and tunnel behavior.
 Use the real paused scheduler0E36:4DC1 indexes thresholds4D86;4DC2 is its
 absolute counter and4DA6 pauses it. Enabled Ms.Pac-Man0E5C resets the index to1,
 so never assume Pac-Man's seven-phase sequence. For remaining1..180 ticks,
-close eyes for16 of each64 ticks, three blinks beginning exactly180 ticks before
+close eyes for16 of each32 ticks, six complete pulses beginning exactly180 ticks before
 the scheduled reversal. Change sprite shadows only; never the timer, reversal
 flags, direction, collision or speed. Exclude inactive play, death/ghost-eaten
 pauses, global energizers, individual blue/dead ghosts and house states!=1.
@@ -339,9 +339,35 @@ pauses, global energizers, individual blue/dead ghosts and house states!=1.
 The helper reuses inactive Pac-Man-only15E6-1686 bodies (Ms.Pac-Man counters
 4E06..08 stay zero). Jump over decoder-disable1600-1607, preserving those eight
 bytes, the1688 overlay and168C player entry. All registers/stack are preserved;
-no new RAM.5F39/3A hold full native ghost20/21 bodies/feet with six white eyelid
-pixels,3px each atx4..6/9..11,y6. MAME's first plane is the HIGH pen bit; white
-outline is pen1/RGBDEDEFF, pupil blue is pen2. Preserve ghost palettes/PROMs.
+no new RAM.5F39/3A hold native20/21 bodies/feet with two3x2 eyelid bars at
+x4..6/9..11,y6..7. MAME's first plane is the HIGH pen bit; eyelid=pen1,
+body=pen3, unused pupil=pen2. Cyan/red/blue/violet lines contrast with the
+red/pink/cyan/orange ghosts. Closed frames deepen the bodies to red184/0/0,
+pink184/71/174,teal71/184/174,amber222/151/81; open frames restore native colors.
+Normal eyes and ALL native palettes remain intact. Only CPU6F163D period-mask
+operand changes3F->1F for this faster cadence; instruction cost/layout stays exact.
+Closed-frame interiors are hollow: remove pen3 above row12 when all eight
+neighbors remain inside the filled silhouette. Retain exact native bottom
+three foot rows12..14, the outline and12 eye-bar pixels. Result:64/66 body
+pixels versus146/148 in the earlier filled warning. Never hollow open sprites.
+00E0 calls2145 after native4C02->4C22 copy, before native flip/priority swaps.
+Only copied39/3A frames get ghost-slot palettes04/06/08/0A. Never recolor persistent
+4C03/05/07/09 shadows: native0AC3 does not restore those every frame. Each IRQ
+freshly copies the normal color before filtering; no leaked palettes or new RAM.
+2145..216A is padding after loader2140's tail-JP, before fixed HUD216B; keep all
+reversal hooks unchanged. Preserve IX=4C20 and original AF/BC/DE/HL outputs.
+Source graphics/ghost-blink-colors.asm emits19 bytes:four packed spare palettes
+plus RGB04=C2 (71,0,255 violet),08=05 (184,0,0),0A=95 (184,71,174).
+Native RGB0D/02 provide teal/amber bodies. Guard lookup04/06/08/0A all blank,
+RGB04/08/0A black and unreferenced by the ENTIRE original lookup. Modify only those entries.
+Palette audits:36375 board/attract/scene frames,7903 attract-cycle frames and
+3361 service frames contain zero uses outside deliberate native RAM-test store
+304F/PC3050 while decoding is disabled. Service's3868 such writes are recorded,
+not counted as artwork use. Native cold-boot/service grids remain pixel-identical.
+Package RGB82s123.7f as a tenth clone override; verify actual loaded RGB/lookup
+PROMs, never merely archive membership. Contrast changed CPU6E/6H,5F,lookup4A
+and RGB7F; body-pulse follow-up changes CPU6F163D/checksums,5F39/3A interiors,
+four private lookup body entries and RGB08/0A relative to that source-built predecessor.
 
 39/3A are duplicate aliases of35/36, BUT native death animation references
 those aliases. Remap131F->35 and1327->36. Also release Galaxian/7650 aliases by
@@ -349,7 +375,7 @@ those aliases. Remap131F->35 and1327->36. Also release Galaxian/7650 aliases by
 death frame pixel-identical. Never label a duplicate unused without checking
 all selectors. Assemble128 bytes from graphics/ghost-blink.asm in CI without
 ROM inputs; normal packaging validates duplicate guards and exact native
-body/feet/white-line pixels before emitting full4096-byte5F.
+silhouette/feet/hollow interior/two-pixel eyelid bars before emitting full4096-byte5F.
 
 Run tools/test_ghost_blink.py and --installed:2656 cases,32 exact MAME ghost
 bitmaps, real main-loop warnings against the selected board-tier deadlines, and the

@@ -1,18 +1,34 @@
 # Timed reversal eye warning
 
 Normal roaming ghosts blink during the last180 scheduler ticks (about three
-seconds) before a timed reversal. Each blink uses two horizontal three-pixel
-lines in the exact original eye-outline white, RGB `DEDEFF`. Three blinks run
-for sixteen closed ticks (about0.27 seconds) followed by48 open ticks. The
-180-tick warning window ends during the final open interval. Body colors and both native
-foot phases stay intact. Blinking stops when the reversal is requested.
+seconds) before a timed reversal. Each eye closes to a3x2-pixel bar, giving
+both eyes twelve colored pixels in total:
 
-The slower-blink follow-up changes only physical6F offsets063D/063F
-(`AND3F`/`CP10`) and its generated startup compensation at0FFF. The original
-warning used8 closed ticks per32; the new16/64 cadence doubles both the hold
-and interval. Instruction locations, worst-case cost, RAM ownership and I/O
-remain unchanged. See `../src/mspac-is-back/build/ghost-blink-slower-final-verification.json`
-for current build/test evidence and recorded regression limits.
+| Ghost | Body during pulse | Closed-eye line color |
+| --- | --- | --- |
+| Red | Deep red `(184,0,0)` | Cyan `(0,255,255)` |
+| Pink | Deep pink `(184,71,174)` | Red `(255,0,0)` |
+| Cyan | Teal `(71,184,174)` | Blue `(33,33,255)` |
+| Orange | Amber `(222,151,81)` | Violet `(71,0,255)` |
+
+Six complete pulses run for sixteen closed/deeper-color ticks (about0.27
+seconds), alternating with16 open/normal-color ticks. Pulses begin at180,148,
+116,84,52 and20 ticks remaining; the last ends with5 ticks remaining. This
+provides six visible warnings even at the minimum five-second reversal interval.
+Normal open frames retain the original body colors, white eye outlines and
+blue pupils. Both native foot phases and silhouettes stay intact. Blinking
+stops when the reversal is requested.
+
+During each pulse the body interior is removed, leaving a colored outline,
+the bright eye bars and all three native foot rows. Closed frames have64/66
+body-color pixels instead of146/148, removing82 interior pixels in either
+foot phase. This makes a much stronger dark flash than changing the filled
+body color alone, while retaining each ghost's outline and moving feet.
+
+The body-pulse update changes only the renderer's period mask at163D from3F
+to1F, retaining its16-tick closed hold and identical instruction layout/cost.
+The scheduler and reversal intervals are unchanged. Current evidence is in
+`../src/mspac-is-back/build/ghost-blink-body-pulse-final-verification.json`.
 
 The real reversal timer pauses during an energizer, so the warning stops then
 and resumes according to the remaining timer afterward. Blue ghosts, returning
@@ -68,8 +84,8 @@ Four source-built predecessor read audits found zero raw physical reads of
 3C00..3C4F in37070 board/intermission frames,66973 fruit frames,3271 service
 frames and74359 attract/control frames. These are bounded observations,
 supported by the sound-pointer trace, not proof of all hardware behavior.
-Only physical CPU6E/6H/6J change for this update; daughterboard/music/graphics
-outputs remain byte-identical to the source-built predecessor. Source-build
+The earlier interval update changed physical CPU6E/6H/6J; its daughterboard/music/graphics
+outputs remained byte-identical to the source-built predecessor. Source-build
 size/layout/checksum/encoding checks and exact-package tests remain required.
 Extra selection work is bounded below700 nominal Z80 T-states per setup/event;
 there is no new hardware I/O. Measured IRQ limits are recorded by the tests;
@@ -107,15 +123,49 @@ old bodies. The helper saves all used registers, jumps over bank-disable
 `1600..1607`, and finishes before the live `1688` overlay/player entry `168C`.
 It runs after ordinary ghost-frame selection and before original cabinet
 flipping, so artwork stays upright on the rotated playfield. No extra RAM,
-sprite slot, palette, PROM or per-ghost movement pass is required.
+sprite slot or per-ghost movement pass is required.
 
 Physical5F frames39/3A replace verified duplicate aliases35/36 with exact
-20/21 ghost bodies/feet. The only art change is replacing eye/pupil pixels with
-body color and adding six white pixels at `(4..6,6)` and `(9..11,6)`. The full
+20/21 ghost silhouettes/feet. Eye/pupil pixels are replaced with body color
+before adding twelve pen1 pixels atx4..6/9..11,y6..7. Interior pen3 pixels above
+row12 become transparent unless an eight-neighbor cell touches the silhouette's
+outside. That leaves a one-pixel outline with reinforced diagonal corners;
+bottom rows12..14 retain every native foot pixel. The full
 128-byte strip assembles from `asm/graphics/ghost-blink.asm` in ROM-free CI;
 local packaging checks every pen against supplied native graphics and emits a
 complete4096-byte5F. MAME lists the high pen bit first: outline white is pen1,
 pupil blue pen2, native per-ghost body color pen3.
+
+`00E0` calls a38-byte filter at2145 after copying native4C02..1D to4C22..3D,
+before native shape-bit rotation and priority swaps. The helper establishes
+the displaced IX=4C20 and preserves AF/BC/DE/HL. For each copied39/3A frame
+(masking cabinet flip bits), it maps ghost slot0/1/2/3 to private4/6/8/0A, independent of stale
+frightened-color shadows. Other
+shapes retain their exact copied colors. Persistent4C03/05/07/09 colors are
+untouched; native0AC3 refreshes them only periodically and skips eaten-ghost
+pauses, so temporarily recoloring those shadows would leak into open eyes.
+Every IRQ starts with a fresh native copy. The38-byte helper occupies padding after
+2140's tail jump and ends before fixed HUD216B. No new RAM or hardware port
+writes are introduced; only the normal sprite publication uses new colors.
+
+`graphics/ghost-blink-colors.asm` assembles19 bytes in ROM-free CI:four packed
+4-entry lookup palettes and three RGB bytes. Allocation guards require palettes
+04/06/08/0A blank, RGB entries04/08/0A black, and no reference to any of those
+RGB indices anywhere in the original lookup. Pen3 uses deeper shades only on
+closed frames; pen1 retains cyan/red/blue/violet. RGB04=C2 gives violet71/0/255;
+RGB08=05 gives deep red184/0/0; RGB0A=95 gives deep pink184/71/174 through the
+existing resistor ladder. Native RGB0D/02 provide teal/amber. All other
+lookup and RGB entries stay exact, including normal eyes, frightened ghosts,
+returning eyes, walls, fruit, HUD and service colors. Both full color PROMs
+are packaged; RGB82s123.7f is now the tenth loose clone override. Startup
+smoke checks hash what MAME actually loaded for both PROMs.
+
+Source-built predecessor audits through36375 board/attract/intermission frames,
+7903 natural attract frames and3361 service frames observed zero candidate
+palette uses outside native RAM-test store304F (tap PC3050, decoding disabled).
+Service's3868 deliberate pattern writes are recorded separately. These are
+bounded observations, supported by blank-preimage guards; cold-boot/service
+alignment grid tests compare exact video/color RAM and rendered pixels.
 
 A duplicate is not automatically unused. Native death animation also selects
 39/3A, so their selectors at131F/1327 now use35/36. Existing Galaxian/7650
@@ -132,9 +182,13 @@ and installed files, including all clone overrides:
   board values, all seven schedule slots plus stopped state7, timer pauses,
   both foot phases, all directions, cabinet orientation and rotated playfields.
 - Gameplay RAM and ghost colors remain unchanged by the renderer; no fetches
-  access the1600..1607 decoder trap.
+  access the1600..1607 decoder trap. Copied palettes change only on closed
+  frames; the persistent game color shadows remain native.
 - 32 completed MAME ghost bitmaps match every expected pixel, including exactly
-  six outline-white pixels and zero pupil-blue pixels while eyes are closed.
+  twelve pixels of each ghost's contrasting line color, two3x2 bars, native
+  silhouette/feet, hollow deeper-colored outlines and no remaining pupil-shaped pixels
+  while eyes are closed. The full180-tick fast-tier sweep must contain six
+  complete16-tick pulses and restore normal colors on open frames.
 - Real main-loop runs begin blinking180 ticks before each selected deadline
   and match every reversal to its preceding chosen interval, including first
   intervals on both lives. Only the player position is seeded offscreen to
@@ -149,7 +203,9 @@ and inverted-speed checks remain required. Results and snapshots live under
 address layout, physical daughterboard encoding and startup checksums.
 
 The earlier eye-artwork update changed physical CPU6F, daughterboard U5 and
-sprite5F. The current interval update changes CPU6E/6H/6J only. Program full chip images, never the intermediate
+sprite5F. The contrast update modified CPU6E/6H, sprite5F, lookup4A and RGB7F.
+The body-pulse follow-up changes CPU6F, sprite5F and lookup4A/RGB7F, relative to
+that source-built predecessor. Program full chip images, never the intermediate
 sprite strip or flat decoded CPU view. The complete variation still uses its
 other previously modified chips. Board revision, chip types/pinouts, programmer
 configuration and real interrupt/video/hardware timing remain unverified;

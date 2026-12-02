@@ -15,7 +15,7 @@ for _,kind in ipairs({"blue","mixed_blue","eyes","house","exiting","dead_player"
 for _,n in ipairs({0,29,45,61}) do for cabinet=0,1 do for foot=0,1 do for _,remaining in ipairs({180,172,148,0}) do add(n,0,remaining,foot,"normal",cabinet,true) end end end end
 for _,n in ipairs({0,29}) do for _,remaining in ipairs({180,179,173,172,148,1,0}) do add(n,0,remaining,0,"tick",0,true) end end
 for slot=0,7 do add(29,slot,180,0,"tick-paused") end
--- Complete MAME rasters for exact white eyelids, body color and both foot phases.
+-- Complete MAME rasters for exact contrasting3x2 eyelids, native bodies and both foot phases.
 for _,n in ipairs({0,29}) do for foot=0,1 do add(n,0,180,foot,"art-closed",0,true);add(n,0,181,foot,"art-open",0,true) end end
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
 local function readword(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
@@ -48,13 +48,17 @@ local function begin()
   mem:write_u8(0x4da7+ghost,(c.kind=="blue" or c.kind=="mixed_blue" and ghost%2==0) and 1 or 0)
   mem:write_u8(0x4dac+ghost,c.kind=="eyes" and 1 or 0)
   mem:write_u8(0x4d2c+ghost,ghost);word(0x4d00+2*ghost,0x8064+ghost*0x1800)
-  mem:write_u8(0x4c02+2*ghost,0x20+2*ghost+c.foot);mem:write_u8(0x4c03+2*ghost,({1,3,5,7})[ghost+1])
+  c.stale_color=c.kind=="normal" and c.level==0 and c.remaining==179
+  mem:write_u8(0x4c02+2*ghost,0x20+2*ghost+c.foot);mem:write_u8(0x4c03+2*ghost,c.stale_color and 0x11 or ({1,3,5,7})[ghost+1])
  end
  word(0x4d08,0x8080);mem:write_u8(0x4c0b,9)
  before=hex(0x4d00,0x200)
  local code={0,0xf3}
  if c.kind=="tick" or c.kind=="tick-paused" then call(code,0x0e36) end
  if c.full then call(code,0x1490);call(code,0x141f) else call(code,0x15b4) end
+ -- Execute the real native sprite copy followed by its new color filter.
+ for _,b in ipairs({0x21,0x02,0x4c,0x11,0x22,0x4c,0x01,0x1c,0,0xed,0xb0})do code[#code+1]=b end
+ call(code,0x2145)
  for _,b in ipairs({0x3e,0xa5,0x32,0xaf,0x4f,0x76}) do code[#code+1]=b end
  mem:write_u8(0x4faf,0);for i,b in ipairs(code) do mem:write_u8(0x4eff+i,b) end
  mem:read_u8(0x3ff8);mem:write_u8(0x5000,0);cpu.state.IFF1.value=0;cpu.state.IFF2.value=0;cpu.state.HALT.value=0;cpu.state.SP.value=0x4fc0;cpu.state.PC.value=0x4f00;cpu.state.IX.value=0x4c00;cpu.state.BC.value=c.cabinet<<8
@@ -83,9 +87,9 @@ emu.register_frame_done(function()
   for g=0,3 do check(mem:read_u8(0x4db1+g)==0,"energizer pause posted reversal") end
  else check(hex(0x4d00,0x200)==before,"renderer modified gameplay RAM") end
  local next_target=current_slot<7 and readword(0x4d86+current_slot*2) or -1
- local delta=next_target-now;local closed=delta>=1 and delta<=180 and ((180-delta)%64)<16
+ local delta=next_target-now;local closed=delta>=1 and delta<=180 and ((180-delta)%32)<16
  closed=closed and c.kind~="tick-paused" and c.kind~="blue" and c.kind~="dead_player" and c.kind~="eating" and c.kind~="attract" and c.kind~="ready" and c.kind~="intermission"
- local actual={}
+ local actual={};local palettes={}
  for ghost=0,3 do
   local eligible=c.kind~="house" and c.kind~="exiting" and c.kind~="eyes" and not(c.kind=="mixed_blue" and ghost%2==0)
   local direction=ghost
@@ -94,7 +98,11 @@ emu.register_frame_done(function()
   if c.cabinet==1 then expected=expected|0xc0 end
   local value=mem:read_u8(0x4c02+2*ghost);actual[#actual+1]=value
   check(value==expected,string.format("ghost%d frame%02X expected%02X",ghost,value,expected))
-  check(mem:read_u8(0x4c03+2*ghost)==({1,3,5,7})[ghost+1],"ghost color changed")
+  local native=({1,3,5,7})[ghost+1]
+  check(mem:read_u8(0x4c03+2*ghost)==(c.stale_color and 0x11 or native),"persistent ghost color changed")
+  local palette=mem:read_u8(0x4c23+2*ghost);palettes[#palettes+1]=palette
+  local blinking=(value&0x3f)==0x39 or (value&0x3f)==0x3a
+  check(palette==(blinking and native+3 or c.stale_color and 0x11 or native),"copied blink-only palette")
  end
  check(cpu.state.SP.value==0x4fc0,"stack imbalance");check(traps==0,"decoder gap accessed")
  local snapshot=""
@@ -103,11 +111,11 @@ emu.register_frame_done(function()
   for a=0x4ff0,0x4fff do mem:write_u8(a,0) end
   for a=0x5060,0x506f do mem:write_u8(a,0) end
   -- Native hardware attribute encoding; all four body colors side by side.
-  for g=0,3 do local shape=actual[g+1];mem:write_u8(0x4ff2+2*g,((shape<<2)|(shape>>6))&255);mem:write_u8(0x4ff3+2*g,({1,3,5,7})[g+1]);mem:write_u8(0x5062+2*g,100);mem:write_u8(0x5063+2*g,40+32*g) end
+  for g=0,3 do local shape=actual[g+1];mem:write_u8(0x4ff2+2*g,((shape<<2)|(shape>>6))&255);mem:write_u8(0x4ff3+2*g,palettes[g+1]);mem:write_u8(0x5062+2*g,100);mem:write_u8(0x5063+2*g,40+32*g) end
   c.art_ready=true;return
   end
   snapshot=string.format("%s-level%d-foot%d.png",c.kind,c.level,c.foot);screen:snapshot(snapshot)
  end
- results[#results+1]=string.format('{"level":%d,"slot":%d,"remaining":%d,"foot":%d,"kind":"%s","frames":[%s],"snapshot":"%s"}',c.level,c.slot,c.remaining,c.foot,c.kind,table.concat(actual,","),snapshot)
+ results[#results+1]=string.format('{"level":%d,"slot":%d,"remaining":%d,"foot":%d,"kind":"%s","frames":[%s],"palettes":[%s],"snapshot":"%s"}',c.level,c.slot,c.remaining,c.foot,c.kind,table.concat(actual,","),table.concat(palettes,","),snapshot)
  begin()
 end,"frame")

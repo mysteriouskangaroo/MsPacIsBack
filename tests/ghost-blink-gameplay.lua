@@ -85,7 +85,7 @@ emu.register_frame_done(function()
   seen_events=#events
   local clock=word(0x4dc2);local slot=mem:read_u8(0x4dc1)
   local delta=word(0x4d86+slot*2)-clock
-  local expected=slot<7 and delta>=1 and delta<=180 and ((180-delta)%64)<16 and mem:read_u8(0x4da6)==0
+  local expected=slot<7 and delta>=1 and delta<=180 and ((180-delta)%32)<16 and mem:read_u8(0x4da6)==0
   local shapes={};local blink=false
   for g=0,3 do
    local shape=mem:read_u8(0x4c02+2*g)&0x3f;shapes[#shapes+1]=shape
@@ -93,6 +93,13 @@ emu.register_frame_done(function()
    local eligible=mem:read_u8(0x4da0+g)==1 and mem:read_u8(0x4dac+g)==0 and mem:read_u8(0x4da7+g)==0
    if closed~=(expected and eligible) then failures[#failures+1]="warning mismatch counter"..clock.." ghost"..g end
    blink=blink or closed
+   -- Hardware attrs contain the PREVIOUS rendered frame. Check the actual
+   -- published shape's palette instead of comparing it to this frame's timer.
+   if mem:read_u8(0x4da6)==0 and mem:read_u8(0x4da4)==0 and mem:read_u8(0x4da5)==0 then
+    local hw=mem:read_u8(0x4ff2+2*g);local hwshape=(hw>>2)&0x3f
+    local hwclosed=hwshape==0x39 or hwshape==0x3a
+    if hwclosed and mem:read_u8(0x4ff3+2*g)~=({4,6,8,10})[g+1] then failures[#failures+1]="hardware blink palette mismatch" end
+   end
   end
   if blink and first_warning<0 then first_warning=clock end
   if clock==239 or clock==240 or clock==248 then screen:snapshot("warning-counter-"..clock..".png") end

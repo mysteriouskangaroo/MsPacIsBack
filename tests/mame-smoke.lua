@@ -31,6 +31,9 @@ emu.register_frame_done(function()
         local lookup_checksum=0
         for address=32,287 do lookup_checksum=(lookup_checksum*33+proms:read_u8(address))%2147483647 end
         samples.loaded_color_lookup=lookup_checksum
+        local rgb_checksum=0
+        for address=0,31 do rgb_checksum=(rgb_checksum*33+proms:read_u8(address))%2147483647 end
+        samples.loaded_rgb_palette=rgb_checksum
         local sprite_graphics=manager.machine.memory.regions[":gfx1"]
         local sprite_checksum=0
         for address=4096,8191 do sprite_checksum=(sprite_checksum*33+sprite_graphics:read_u8(address))%2147483647 end

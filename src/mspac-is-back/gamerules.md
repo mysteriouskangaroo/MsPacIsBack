@@ -14,11 +14,13 @@ Based on the original `mspacmnf` speedup-chip version.
   including in tunnels and while flashing. Each ghost's own blue flag controls
   the bonus, so non-blue ghosts can stay fast while others are blue.
 - Returning eyes and movement inside the ghost house retain their speed.
-- Roaming normal ghosts blink their eyes during the last180 game ticks
-  (about3 seconds) before a scheduled reversal. Three deliberate blinks replace the
-  eyes with small lines in their original white outline color. Body colors and
-  foot animation stay native. Each blink holds closed for16 ticks (about0.27
-  seconds), then open for48 ticks. The warning pauses with the energizer/reversal
+- Normal roaming ghosts give six eye and body warning pulses during the final
+  180 game ticks (about 3 seconds) before a scheduled reversal, even when the
+  interval is only 5 seconds. Closed eyes become two 3x2-pixel bars: cyan on
+  the red ghost, red on pink, blue on cyan, and violet on orange. Bodies become
+  hollow outlines in dark red, dark pink, teal and amber; feet stay visible.
+  Each pulse lasts 16 ticks (about 0.27 seconds), alternating with 16 ticks of
+  normal eyes and body colors. Foot animation stays native. The warning pauses with the energizer/reversal
   timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
 - Repeat eighteen presentations: native Ms. mazes1-4, original Pac-Man,
   four hybrid mazes, then those same nine geometries rotated180 degrees.
@@ -140,7 +142,7 @@ gameplay, service diagnostics, audio playback and board timing remain unverified
 The normal build now deploys the merged `mspacman.7z` to
 `C:/games/mame/MAME 0.158 ROMs/`. `mspacmnf/pacfast.6f` is replaced and `mspacmnf/u6` is added in
 that parent archive. The build additionally supplies clone-local 6E/6H/6J,
-U5, U7, 5e, 5f and lookup PROM82s126.4a, and deploys all nine added chips as identical loose overrides under
+U5, U7, 5e, 5f, lookup PROM82s126.4a and RGB PROM82s123.7f, and deploys all ten added chips as identical loose overrides under
 `mspacmnf/` beside the archive. Keep that folder when copying the game.
 The speed tiers use the overall board number; maze loops never reset them.
 Blue ghosts keep their stock speed.

@@ -542,16 +542,34 @@ reads4DC1/4D86/4DC2 and changes only ghost sprite shadows for the last180 ticks.
 `15B4 ->15E6` replaces three inactive Pac-Man cutscene overrides and retains
 original cabinet flipping15BD. The helper skips decoder1600-1607, preserves
 registers/stack and uses no new RAM. All per-ghost blue/dead/house flags remain
-authoritative. Sixteen closed ticks per64 produce three deliberate white-line blinks;
-normal20/21 feet are preserved in source-built5F39/3A. Inverted maze art stays
+authoritative. Sixteen closed ticks per32 produce six complete warning pulses;
+two3x2 pen1 bars use cyan/red/blue/violet on red/pink/cyan/orange ghosts.
+Closed-frame bodies deepen to red184/0/0,pink184/71/174,teal71/184/174 and
+amber222/151/81; interiors are hollow during the pulse, leaving64/66 colored
+body pixels,12 eye-bar pixels and exact native bottom three foot rows.
+Open frames keep native colors. Normal20/21 silhouettes/feet
+are preserved in source-built5F39/3A.00E0->2145
+filters only freshly copied sprite-buffer colors4C23/25/27/29, mapping ghost
+slots to private4/6/8/0A for closed frames. Persistent color shadows stay
+native;0AC3 updates them periodically and skips eaten-ghost pauses. Helper2145
+reuses padding after reversal loader2140, before HUD216B; AF/BC/DE/HL and
+IX=4C20 contract retained. Four blank lookup palettes plus originally unused
+RGB04=C2(violet),08=05(deep red),0A=95(deep pink) provide the pulse colors;
+existing RGB0D/02 supply teal/amber. All three changed RGB entries must be
+black and unreferenced by the entire original lookup. Other game colors stay exact; full RGB/lookup PROMs
+are tested as loaded and deployed with all ten clone overrides. Inverted maze art stays
 upright through the existing renderer.
 
 Death animation actively selects duplicate38/39/3A/3E aliases. Selectors1317,
 131F,1327,134C now use identical native34/35/36/36, including U5 overlay804C for
 134C. This frees bonus and warning art without changing native death pixels.
-Only6F/U5/5F change relative to the previous build. See
+The earlier alias change used6F/U5/5F; contrast adds6E/6H/5F/lookup4A/RGB7F. See
 `../../docs/GHOST_REVERSAL_WARNING.md` for code/graphics ownership and test limits;
-`build/ghost-blink-final-verification.json` records current build evidence.
+`build/ghost-blink-body-pulse-final-verification.json` records current evidence.
+The body-pulse follow-up changes only CPU6F163D's period mask3F->1F (plus
+startup checksum compensation), hollow5F39/3A interiors and four private
+lookup-body entries/two spare RGB entries. Instruction layout/cost, native
+scheduler and all other chips stay exact.
 
 
 ## Randomized reversals on every board

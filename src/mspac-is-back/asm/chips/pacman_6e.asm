@@ -81,7 +81,8 @@ RESET:
     DB $11,$22,$4C ; $00D8 | reference: ld      de,#4c22	; load DE with destination (sprite buffer)
     DB $01,$1C,$00 ; $00DB | reference: ld      bc,#001c	; load counter with #1C bytes to copy
     DB $ED,$B0 ; $00DE | reference: ldir    		; copy
-    DB $DD,$21,$20,$4C ; $00E0 | reference: ld      ix,#4c20	; load IX with start of sprite buffer
+    CALL $2145 ; blink palettes in the copied sprite buffer; native shadows stay intact.
+    NOP ; displaced LD IX,4C20 is performed by the helper.
     DB $DD,$7E,$02 ; $00E4 | reference: ld      a,(ix+#02) 	; load A with red ghost sprite
     DB $07 ; $00E7 | reference: rlca
     DB $07 ; $00E8 | reference: rlca			; rotate 2 bits up

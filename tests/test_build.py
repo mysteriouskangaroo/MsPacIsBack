@@ -221,6 +221,37 @@ class SourceValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'nonduplicate'):
             project.apply_ghost_blink_graphics(graphics,bytes(128))
 
+    def test_blink_colors_touch_only_four_blank_palettes_and_unused_rgb(self):
+        lookup=bytes(256);rgb=bytes(32)
+        colored,palette=project.apply_ghost_blink_colors(lookup,rgb,project.GHOST_BLINK_COLORS)
+        self.assertEqual(palette[4],0xc2)
+        self.assertEqual((palette[8],palette[10]),(0x05,0x95))
+        self.assertTrue(all(a==b for i,(a,b)in enumerate(zip(rgb,palette))if i not in (4,8,10)))
+        self.assertEqual([colored[p*4:p*4+4] for p in (4,6,8,10)],
+                         [bytes((0,5,11,8)),bytes((0,1,11,10)),bytes((0,11,11,13)),bytes((0,4,11,2))])
+        changed={p*4+i for p in (4,6,8,10)for i in range(4)}
+        self.assertTrue(all(a==b for i,(a,b)in enumerate(zip(lookup,colored))if i not in changed))
+        for offset in (16,24,32,40,99):
+            bad=bytearray(lookup);bad[offset]=4 if offset==99 else 1
+            with self.subTest(offset=offset),self.assertRaises(ValueError):
+                project.apply_ghost_blink_colors(bad,rgb,project.GHOST_BLINK_COLORS)
+        for index in (4,8,10):
+            with self.subTest(index=index),self.assertRaises(ValueError):
+                project.apply_ghost_blink_colors(lookup,rgb[:index]+b'\x01'+rgb[index+1:],project.GHOST_BLINK_COLORS)
+            bad=bytearray(lookup);bad[99]=index
+            with self.subTest(index=index),self.assertRaises(ValueError):
+                project.apply_ghost_blink_colors(bad,rgb,project.GHOST_BLINK_COLORS)
+
+    def test_blink_color_source_and_allocation_are_pinned(self):
+        for source in ('../../roms/82s123.7f','graphics/colors.bin'):
+            manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+            manifest['ghost_blink_colors']['source']=source
+            with self.assertRaises(ValueError):project.check_layout(manifest)
+        for key,value in (('palettes',[1,3,5,7]),('rgb_indices',[0,8,10]),('size',18)):
+            manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+            manifest['ghost_blink_colors'][key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):project.check_layout(manifest)
+
     def test_character_patch_stays_inside_exact_blank_glyph_slots(self):
         graphics=bytearray(4096)
         graphics[0x150]=0xa5
@@ -418,6 +449,7 @@ class SourceValidationTests(unittest.TestCase):
             self.assertEqual((output/'assets/missy-glyphs.bin').stat().st_size,144)
             self.assertEqual((output/'assets/surprise-palette.bin').read_bytes(),bytes((0,5,7,9)))
             self.assertEqual((output/'assets/risk-palette.bin').read_bytes(),bytes((0,1,9,15)))
+            self.assertEqual((output/'assets/ghost-blink-colors.bin').read_bytes(),project.GHOST_BLINK_COLORS)
             for name in ('galaxian-history','galaxian-sprite','7650-sprite','risk-corners'):
                 self.assertEqual((output/'assets'/(name+'.bin')).stat().st_size,64)
             self.assertFalse((output/'assets/5f').exists())

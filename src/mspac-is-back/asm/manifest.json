@@ -340,5 +340,16 @@
     ],
     "native_drawer": "3253-327C; stack table3AE2",
     "preserve": "cold boot and service-exit monitor alignment grid"
+  },
+  "ghost_blink_colors": {
+    "source": "graphics/ghost-blink-colors.asm",
+    "size": 19,
+    "palettes": [
+      4,
+      6,
+      8,
+      10
+    ],
+    "rgb_indices": [4, 8, 10]
   }
 }
