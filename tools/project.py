@@ -455,13 +455,15 @@ def structural(chips,disabled,enabled):
 def verify_attract_instructions(enabled, asm):
     """Validate source-described help records in the reviewed physical6J mirror."""
     specification=json.loads((asm/'attract-instructions.json').read_text())
-    if specification['hold_frames']!=900 or specification['reveal_frames']!=45 or specification['entry']!=0xb580:
-        raise ValueError('Attract instructions require one illustrated sheet at B580 with paced reveals')
+    if specification['hold_frames']!=900 or specification['reveal_frames']!=45 or specification['entry']!=0xb55e:
+        raise ValueError('Attract instructions require one illustrated sheet at B55E with paced reveals')
     if enabled[0x3e88:0x3e8a]!=bytes.fromhex('7104') or enabled[0x0471:0x0474]!=bytes.fromhex('3a014f'):
         raise ValueError('Attract instructions must hook only native stage10 after Ms Pac animation')
     if enabled[0x3ec9:0x3ed0]!=bytes.fromhex('af32144ec37c05'):
         raise ValueError('Original attract demo entry must remain intact')
-    cursor=0xb580
+    if enabled[0xb54e:0xb55b]!=bytes.fromhex('c308bb1027e80364000a000100') or enabled[0xbb08:0xbb2e]!=bytes.fromhex('dde5dd21c84f1151b50605c51a4f131a47133eff3cb7ed4230fa09dd7700dd23c110e8dde1c9'):
+        raise ValueError('Retain the original bounded bonus formatter through its fixed B54E entry and audited HIGH BB08 body')
+    cursor=0xb55e
     for line in specification['lines']:
         text=line['text']
         if any(c not in " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!" for c in text):
@@ -472,15 +474,15 @@ def verify_attract_instructions(enabled, asm):
         offset=((29-x//8)<<5)+(y//8-2)
         tag=line['visual']|(0x80 if line['delay']==1 else 0)
         glyphs=bytes(0x40 if c==' ' else 0x27 if c=="'" else 0x5b if c=='!' else ord(c) for c in text)
-        record=bytes([tag])+offset.to_bytes(2,'little')+glyphs+bytes([0x2f,line['color']|0x80,0x2f,0x80])
+        record=bytes([tag])+offset.to_bytes(2,'little')+glyphs+bytes([0x2f,line['color']|0x80])
         if line['record']!=cursor or enabled[cursor:cursor+len(record)]!=record:
             raise ValueError('Help record/source metadata mismatch')
         cursor+=len(record)
     if enabled[cursor]!=0xff:raise ValueError('Help sheet lacks its terminator')
     cursor+=1
-    if cursor!=specification['data_end'] or cursor>0xb6a5:
-        raise ValueError('Help data overlaps the preserved native text pointer table')
-    return f'Attract instructions: single illustrated sheet after stage0F;45-frame reveals/900-frame hold; {cursor-0xb400}/677 bytes at B400; legacy0471-057B controller; retired4F01-07 RAM; native demo retained; central fruit quadrants swapped; no graphics/PROM changes'
+    if cursor!=specification['data_end'] or cursor>0xb626:
+        raise ValueError('Help data overlaps the preserved Act6 actor positions')
+    return f'Attract instructions: nine draw-only native records at B55E-B624, including TIME BONUS FOR / COMPLETING LEVELS FAST!;45-frame reveals/900-frame hold; {cursor-0xb400}/677 bytes at B400; original bounded bonus formatter through B54E trampoline/HIGH BB08-BB2F audited inactive history copy; fixed Act6 tables at B626; legacy0471-057B controller/retired4F01-07 RAM/native demo retained; no graphics/PROM changes'
 
 
 def seven_zip(arguments, output, log_name):
@@ -709,7 +711,7 @@ def assemble_act6_overlay(asm,output,assembler):
     write(output/'act6-overlay.log',run.stdout+run.stderr)
     if run.returncode:raise ValueError('Act6 overlay assembly failed: '+run.stdout+run.stderr)
     data=target.read_bytes()
-    if len(data)!=164:raise ValueError('Act6 overlay must occupy exactly3818-38BB')
+    if len(data)!=196:raise ValueError('Act6 overlay must occupy exactly3818-38DB')
     return data
 
 
@@ -931,7 +933,7 @@ def build(args):
             check_source_layout(asm/'act6-overlay.asm',0x3818)
             act6_overlay=assemble_act6_overlay(asm,output,assembler)
             settings=manifest['act6_graphics']
-            if [g['glyph'] for g in settings['glyphs']]!=[0x27,0x3c,0x3d,0x3e,0x77,0x8f] or settings['size']!=96:
+            if [g['glyph'] for g in settings['glyphs']]!=[0x27,0x11,0x1f,0x2f,0x77,0x8f] or settings['size']!=96:
                 raise ValueError('Act6 art must occupy only six audited zero-write glyphs')
             source=asm/settings['source'];check_source_layout(source,0)
             target=output/'assets/act6-glyphs.bin';target.unlink(missing_ok=True)
@@ -940,6 +942,10 @@ def build(args):
             if run.returncode:raise ValueError('Act6 art assembly failed: '+run.stdout+run.stderr)
             act6_graphics=target.read_bytes()
             if len(act6_graphics)!=96:raise ValueError('Act6 art must emit six exact16-byte glyphs')
+        if manifest.get('startup_grid_graphics'):
+            grid=manifest['startup_grid_graphics']
+            if [e['glyph']for e in grid['glyphs']]!=list(range(0x3c,0x40)):
+                raise ValueError('Preserve every native startup grid glyph3C-3F')
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
         if manifest.get('attract_challenge'):
@@ -961,22 +967,26 @@ def build(args):
             for address,expected in ((0x0706,'f204'),(0x0a6d,'5805'),(0x0558,'3ace4fb7ca8bb7fa2ab3'),(0xb789,'180c3a134efe35c26f0ac30fb300'),
                                      (0x04f2,'3ace4fe640ca7c0acd18b4c31ebe'),(0x0456,'3e0632044ec34009'),
                                      (0xb30f,'3e8032ce4f0e0ccd1f36219038cdde943e0632ac423e1632ac46c9'),
-                                     (0xb418,'af32ce4f32004fc9'),(0xbe1e,'32144ec349be'),(0xbe49,'32154ec35604'),
+                                     (0xb418,'c3bc380000000000'),(0xbe1e,'32144ec349be'),(0xbe49,'32154ec35604'),
                                      (0xbcf9,'110050c3652a'),(0x21fa,'32cc4ec3fa2f'),(0x2ffa,'32dc4ec9'),
                                      (0x2d62,'c37016'),(0x1670,'3ace4fb7ca4e3605c50602dfc1c3722d'),
                                      (0x2dc6,'cdb095'),(0x95b0,'c54f3ace4fb779280187dd770cc1c9'),
                                      (0x97e3,'20012203240526072d091909'),(0xb374,'3a024fe63ffe203802ee3f'),
-                                     (0xb3c5,'3a094eb711fc4328021ee9215a4206061acdbdb71b10f9c9')):
+                                     (0xb3da,'3a094eb711fc4328021ee9215a4206061acdbdb71b10f9c9')):
                 expected=bytes.fromhex(expected)
                 if enabled[address:address+len(expected)]!=expected:raise ValueError(f'Act6 hook/allocation mismatch at{address:04X}')
             # The adjacent direction tables are LIVE in service/attract. Only
             # the independently audited physical6J330F-33FF copy is reclaimed.
             if chips['pacman.6j'][0x2ff:0x30f]!=bytes.fromhex('00ff01000001ff0000ff01000001ff00'):
                 raise ValueError('Retain live physical6J32FF-330E direction tables')
-            if enabled[0x3818:0x38bc]!=act6_overlay:
+            if enabled[0x3818:0x38dc]!=act6_overlay:
                 raise ValueError('Act6 physical U7 differs from readable decoded overlay; regenerate source')
-            if enabled[0xb32a:0xb343]!=bytes.fromhex('2a0c4f7dfe8b200423220c4ffe94ca43b3fe93caddb3c3a334'):
+            if enabled[0x38bc:0x38d6]!=bytes.fromhex('af32ce4f32004fcd7526cd0024214c380600cd622ccddab3afc9'):
+                raise ValueError('Act6 game over must retire/hide actors, clear old tiles, redraw only final score and return zero for lives')
+            checks.append('Act6 game-over cleanup: B418->38BC in separately audited U7 tail38BC-38DB; retire4FCE/4F00 before native2675/2400, draw only FINAL SCORE record384C and copy winning score viaB3DA, return A0 for existing life retirement; native0940 owns GAME OVER/credits/opponent continuation; no new RAM/I/O/graphics or decoder-trap access')
+            if enabled[0xb32a:0xb343]!=bytes.fromhex('2a0c4f7dfe8b200423220c4ffe94ca43b3fe93caf2b3c3a334'):
                 raise ValueError('Act6 must run native six-channel clapper and skip only F7 title erase')
+            if enabled[0xb3ab:0xb3da]!=bytes.fromhex('3a024fc614e67f1e27fe203805fe6038082f0f0f0fe603180c0f0f0fe60321b438d75f3e0316402152420e02cd9c38'):raise ValueError('Act6 baby must rise, hold for two spins, then descend upright')
             cursor=0x3818
             for line in finale['lines']:
                 x,y,text=line['x'],line['y'],line['text']
@@ -989,7 +999,7 @@ def build(args):
             if cursor!=0x388f or enabled[cursor]!=0:raise ValueError('Act6 text overlaps intro/animation helper')
             for address,expected in ((0xbde0,'fe12d8110d00fe24'),(0xbe2f,'fe12'),(0xbe35,'fe24')):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):raise ValueError('Speed/HUD tiers must change at boards19 and37')
-            checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby jumps/spins twice per64 frames; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six zero-write5E glyphs27/3C/3D/3E/77/8F; live32FF tables/decoder traps retained')
+            checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby rises upright32 frames, holds24px high for64 frames completing two spins, then descends upright32 frames in128-frame cycles; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six retired5E glyphs27/11/1F/2F/77/8F; native startup grid3C-3F retained; live32FF tables/decoder traps retained')
         if args.tree=='mspac-is-back':
             if enabled[0x0837:0x083a]!=bytes.fromhex('edb0c9') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2133]!=bytes.fromhex('f5c5d5'):
                 raise ValueError('Recurring reversal must retain native difficulty load and hook only timed matches')
@@ -1150,6 +1160,11 @@ def build(args):
                     if patched[start:start+16]!=bytes.fromhex(entry['before']):raise ValueError('Act6 legacy glyph guard failed')
                     patched[start:start+16]=act6_graphics[16*i:16*i+16]
                 assets['5e']=bytes(patched)
+            if manifest.get('startup_grid_graphics'):
+                for entry in manifest['startup_grid_graphics']['glyphs']:
+                    start=entry['glyph']*16
+                    if assets['5e'][start:start+16]!=bytes.fromhex(entry['before']):
+                        raise ValueError('Native cold-boot/service alignment grid artwork was overwritten')
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)

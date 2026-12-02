@@ -376,10 +376,25 @@ CHIP_U7_START:
     U7_DECODED_BYTE $72 ; Act6 CPU 38B2; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $C9 ; Act6 CPU 38B3; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $27 ; Act6 CPU 38B4; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $3C ; Act6 CPU 38B5; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $3D ; Act6 CPU 38B6; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $3E ; Act6 CPU 38B7; decoded source act6-overlay.asm.
-    DB $6E,$03,$6E,$81,$7C,$04,$96,$9A,$5A,$12,$5C,$6E,$43,$6E,$01,$5A ; $BA20
+    U7_DECODED_BYTE $11 ; Act6 CPU 38B5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $1F ; Act6 CPU 38B6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 38B7; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $32 ; Act6 CPU 38C0; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38C1; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 38C2; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CD ; Act6 CPU 38C3; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $75 ; Act6 CPU 38C4; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $26 ; Act6 CPU 38C5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CD ; Act6 CPU 38C6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38C7; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2C ; Act6 CPU 38D0; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CD ; Act6 CPU 38D1; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $DA ; Act6 CPU 38D2; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $B3 ; Act6 CPU 38D3; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $AF ; Act6 CPU 38D4; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $C9 ; Act6 CPU 38D5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38D6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38D7; decoded source act6-overlay.asm.
     DB $00,$00,$6C,$01,$0D,$47,$4B,$4D,$10,$10,$6E,$89,$6E,$81,$A4,$01 ; $BA30
     DB $10,$10,$6E,$4F,$6E,$01,$44,$06,$5E,$5C,$1A,$6E,$4F,$6E,$01,$44 ; $BA40
     DB $4F,$6E,$01,$48,$06,$90,$9A,$16,$4C,$06,$98,$12,$14,$58,$1A,$10 ; $BA50
@@ -688,11 +703,26 @@ CHIP_U7_START:
     U7_DECODED_BYTE $00 ; Act6 CPU 38B9; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $00 ; Act6 CPU 38BA; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $00 ; Act6 CPU 38BB; decoded source act6-overlay.asm.
-    DB $2A
+    U7_DECODED_BYTE $AF ; Act6 CPU 38BC; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $32 ; Act6 CPU 38BD; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CE ; Act6 CPU 38BE; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 38BF; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $24 ; Act6 CPU 38C8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $21 ; Act6 CPU 38C9; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4C ; Act6 CPU 38CA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $38 ; Act6 CPU 38CB; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $06 ; Act6 CPU 38CC; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38CD; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CD ; Act6 CPU 38CE; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $62 ; Act6 CPU 38CF; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38D8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38D9; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38DA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38DB; decoded source act6-overlay.asm.
+    DB $6E
     DB $01
-    DB $03
-    DB $0B
-    DB $90,$1A,$94,$10,$90,$12,$16,$E6,$12,$5C,$6E,$43,$6E,$01,$6E,$81 ; $BE20
+    DB $6E
+    DB $81
     DB $6E,$4F,$6E,$81,$A0,$01,$10,$10,$43,$45,$4B,$4D,$6E,$43,$6E,$81 ; $BE30
     DB $14,$5E,$5C,$9A,$96,$10,$10,$5C,$06,$14,$5E,$5C,$9A,$96,$10,$6E ; $BE40
     DB $56,$5A,$12,$5C,$6E,$4F,$6E,$01,$10,$6E,$4F,$6E,$01,$4C,$06,$9A ; $BE50

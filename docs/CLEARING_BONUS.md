@@ -68,7 +68,9 @@ is in `../src/mspac-is-back/build/clearing-bonus-5000-verification.json`.
 RAM4FC3/4 and4FC5/6 are player clocks;4FC7 clear latch;4FC8-CC formatting;
 4FCD sound ownership. All lie above initial SP4FC0, which grows downward.
 Code occupies retired low6E0420-045E/051F-057B and HIGH6J B713-B7CA, plus existing
-padding B54E-B57F/B8BB-B909/BE9B-BEBD. The maze generator now stops at38BB.
+padding B8BB-B909/BE9B-BEBD. B54E now jumps to its unchanged subtraction
+formatter at HIGH BB08-BB2D, with divisors at B551-B55A; the help-screen
+message uses the reclaimed text bytes. The maze generator now stops at38BB.
 The retained, now-unreachable compact10000 text lives at BCF9-BCFD, in the seven bytes of
 zero-read padding after the fruit helper. B8FF-B909 now holds the clear-only
 sound-priority selector; the fruit helper and silent streams3CDE/3CDF stay intact.

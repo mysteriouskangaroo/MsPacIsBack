@@ -24,8 +24,9 @@ def main():
     runtime=out/('attract-instructions-installed' if args.installed else 'attract-instructions')
     spec=json.loads((asm/'attract-instructions.json').read_text())
     top=min(item['y'] for item in spec['lines'])
-    bottom=max(item['y']+16 for item in spec['risk_icons'])
-    assert top==32 and bottom==256 and top-16==272-bottom
+    bottom=max(*(item['y']+16 for item in spec['risk_icons']),
+               *(item['y']+8 for item in spec['lines']))
+    assert top==32 and bottom==264 and top-16==16 and 272-bottom==8
     for key in ('fruit_icons','score_icons'):
         assert [item['x'] for item in spec[key]]==list(range(16,185,24))
     assert all(fruit['x']==score['x'] for fruit,score in zip(spec['fruit_icons'],spec['score_icons']))
@@ -46,7 +47,7 @@ def main():
     allowed['pacman.6e'].update((0x9d9,0x9f0))
     allowed['pacman.6f']={0x63d,0x63f,0xffe,0xfff}|set(range(0x66d,0x680))|set(range(0xf9a,0xffe))
     allowed['pacman.6h']|=set(range(0x128,0x195))|set(range(0x4f3,0x4f6))|set(range(0xd2e,0xd31))
-    allowed['pacman.6j']|=set(range(0x713,0x7cb))|set(range(0xcf9,0xcfe))|{0xb8d}
+    allowed['pacman.6j']|=set(range(0x713,0x7cb))|set(range(0xcf9,0xcfe))|set(range(0xb08,0xb30))|{0xb8d}
     for start,end in ((0x81dd,0x81e0),(0x8030,0x8048),(0x8060,0x8080),(0x80b0,0x80c0),(0x80f0,0x8100),(0x8108,0x8110),(0x8128,0x8140),(0x8150,0x8160),(0x8170,0x8180),(0x81b0,0x81c0),(0x81e8,0x81f0),(0x875f,0x8770),(0x8793,0x879d),(0x87b2,0x87b5),(0x8058,0x805b),(0x8082,0x8085)):
         allowed['u5'].update(project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(start,end))
     # Encode a decoded-address allocation mask through the real U6 wiring.
@@ -62,7 +63,7 @@ def main():
     allowed['pacman.6j']|=set(range(0x30f,0x400))|{0xcfe}
     allowed['u5']|={project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(0x8162,0x8165)}
     # Source-built attract challenge has its own structural/graphics guards.
-    allowed['u7']|={project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0)) for lo,hi in ((0x3b08,0x3b2a),(0x3ce0,0x3d00),(0x3e86,0x3e88),(0x3818,0x38bc)) for a in range(lo,hi)}
+    allowed['u7']|={project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0)) for lo,hi in ((0x3b08,0x3b2a),(0x3ce0,0x3d00),(0x3e86,0x3e88),(0x3818,0x38dc)) for a in range(lo,hi)}
     # Independent board54 finale handoff; source build pins the exact stub.
     allowed['pacman.6h'].update(range(0xffa,0xffe))
     # Independent centered challenge uses only these audited low-U7 allocations.
@@ -124,6 +125,12 @@ def main():
             for dx in range(8):
                 assert rows[y+dy][x+dx]==color(pal,grid[dy][dx]),(x,y,g,pal,dx,dy)
                 pixels+=1
+    # Verify every displayed instruction, including both new time-bonus rows,
+    # against the packaged native font and its actual palette.
+    for line in spec['lines']:
+        for i,c in enumerate(line['text']):
+            g=0x40 if c==' ' else 0x27 if c=="'" else 0x5b if c=='!' else ord(c)
+            assert_tile(line['x']+8*i,line['y'],g,line['color'])
     for item in spec['fruit_icons']+spec['risk_icons']:
         x,y,b,p=item['x'],item['y'],item['base'],item['color']
         base={0x7c:0xa0,0x7d:0xa4,0x7e:0xa8,0x7f:0x78}.get(b,b)
@@ -134,27 +141,27 @@ def main():
         for g,(dx,dy) in zip(item['glyphs'],((8,0),(0,0),(8,8),(0,8))):
             assert tile(g)==tuple(tuple(row[dx:dx+8]) for row in native[dy:dy+8])
             assert_tile(x+dx,y+dy,g,1)
-    for x,y,cells in ((16,112,((0x74,1),(0x75,1),(0x76,1))),
-                      (16,136,((0x24,5),(0x15,5),(0x15,25)))):
+    for x,y,cells in ((16,104,((0x74,1),(0x75,1),(0x76,1))),
+                      (16,128,((0x24,5),(0x15,5),(0x15,25)))):
         for i,(g,p) in enumerate(cells):assert_tile(x+i*8,y,g,p)
     native=json.loads((asm/'graphics/hud-meters-pixels.json').read_text())
     for dy in range(8):
         original=native['1f'][dy]+native['15'][dy]+native['11'][dy]
         expected=[color(1,0)]*3+[color(25 if x>=16 else 1,int(pen) if pen!='.' else 0) for x,pen in enumerate(original[:21])]
-        assert rows[112+dy][16:40]==expected,'Speed example must translate native RGB pixels exactly3px right'
+        assert rows[104+dy][16:40]==expected,'Speed example must translate native RGB pixels exactly3px right'
     # Visible outer edges of both meter examples now line up at x19..39.
-    for y in (112,136):
+    for y in (104,128):
         lit=[x for x in range(16,40) if any(rows[y+dy][x]!=(0,0,0) for dy in range(8))]
         assert (min(lit),max(lit))==(19,39),(y,lit)
     opened=png(where/'snap/eyes-open.png')[2];closed=png(where/'snap/eyes-closed.png')[2]
     differences={(x,y) for y in range(288) for x in range(224) if opened[y][x]!=closed[y][x]}
-    assert differences and all(16<=x<32 and 168<=y<184 for x,y in differences),differences
+    assert differences and all(16<=x<32 and 160<=y<176 for x,y in differences),differences
     interruptions={}
     for action in ('coin_reveal','coin_hold','service_reveal','service_hold'):
         interruptions[action]=run(action,archive.parent)[0]
     check()
     project.write(out/('attract-instructions-installed-report.json' if args.installed else 'attract-instructions-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],installed=args.installed,cycles=result,exact_pixels=pixels,interruptions=interruptions,limits='Real attract/input/service flows and exact raster pixels; audio disabled. Does not establish physical-board timing or hardware readiness.'))
-    print('PASS attract instructions:2 real cycles,7 paced reveals,15-second hold,native intro/demo,coin/start and service during reveal/hold; exact fruit/score/meter pixels and blinking ghost')
+    print('PASS attract instructions:2 real cycles,9 paced reveals including time-bonus message,15-second hold,native intro/demo,coin/start and service during reveal/hold; exact text/fruit/score/meter pixels and blinking ghost')
 
 
 if __name__=='__main__':main()

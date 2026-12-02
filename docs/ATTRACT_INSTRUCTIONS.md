@@ -7,6 +7,11 @@ The lower rows share a left illustration column and a right text column:
 ghost speed, energizer strength, an animated blinking ghost, and four marked
 fruit icons in a spaced2×2 grid beside GETTING ENERGIZERS / DECREASES BONUS!.
 Text uses the original uppercase font.
+Below the marked-fruit explanation, the sheet explains the clearing award in
+two rows: TIME BONUS FOR / COMPLETING LEVELS FAST!, at y248/256. The fruit
+explanation is at y208/224, with its2?2 icons at y200/224. This adds16px
+between the eye-warning and fruit sections and lowers the time-bonus block
+by8px. The existing wording, artwork and reveal timing stay intact.
 All eight fruit/score pairs use equal24px horizontal spacing, atx16,40,64,
 88,112,136,160,184; each native16px score frame sits directly below its fruit.
 
@@ -23,8 +28,8 @@ includes the full fruit/score strip. The complete sheet remains for900
 frames, then continues into the original demo. Coin/start and service inputs
 remain active throughout. The next attract cycle repeats the sheet.
 
-The sheet is centered vertically between the scores and credit line: its
-bounds arey32–255, with16px above and below insidey16–271.
+The sheet stays between the scores and credit line: its bounds are y32-263,
+with16px above and8px below inside the cleared playfield at y16-271.
 
 ## Native trace and allocation
 
@@ -42,7 +47,8 @@ The variation owns these previously bypassed legacy Pac-Man areas:
 | --- | --- |
 | 0471–057B, physical6E | Sheet controller; preserve045F/057C/0585 |
 | B400–B6A4, physical6J high mirror | Illustrations and text; enabled low3400 remains native U7 |
-| B580–B625 | Seven native text records and sheet terminator |
+| B55E–B624 | Nine draw-only native text records and sheet terminator |
+| B54E–B55A and BB08–BB2F | Fixed bonus-format entry/divisors and relocated original formatter |
 | 4F01–4F07 | Retired intro state: ownership, countdown, record pointer, blink phase/enable |
 | 5E60–6D and70–73 | Eighteen deduplicated quarters of the existing eight score-popup sprites |
 | 5E74–76 | Exact RGB translation of the native speed example, three pixels right |
@@ -54,6 +60,23 @@ Preserve raw6J36A5 onward: text pointers, startup/service strings and sound
 data are live. Regular playfield fruit drawing swaps the middle quadrants
 of the wrapped HUD compositor; the marked Galaxian corner alone uses
 palette13 to keep the white question mark and original fruit colors.
+
+All sheet records use native2C62 draw mode with a high-bit uniform color.
+That path returns HL at the color byte, so the controller advances once to
+the next record. Unused per-record erase tails are omitted; the existing
+whole-screen clear still owns cleanup. The original decimal formatter moves
+behind its fixed B54E entry into HIGH BB08; its subtraction algorithm and
+register contract remain unchanged, with only one extra JP. Its ten divisor
+bytes stay at B551. This makes room without extending the clearing IRQ with
+five binary divisions. Act6 actor positions remain at B626 and its handoff
+remains at04F2.
+
+BB08–BB2F is the independent physical6J Pac-Man history copy. Enabled U7
+history is separate, and enabled2BF4 redirects through8793/8033. Existing
+source-built read audits recorded zero physical reads in37070 board/scene,
+66973 fruit,3271 service and74359 control frames. Native Easter-egg code
+ends at3B07 and sound definitions begin at3B30; both remain intact. These
+are bounded emulator allocation observations, not physical timing proof.
 
 The source-built pre-change package is preserved under
 `src/mspac-is-back/build/attract-instructions-baseline/`.
@@ -78,7 +101,8 @@ chip sizes, daughterboard scrambling, complete merged archive testing and
 the nine installed overrides remain required.
 
 Focused tests compare every fruit/score/meter pixel with packaged graphics
-and PROM colors, compare native score images pixel-for-pixel, check open and
+and PROM colors, compare every instruction glyph including the two new rows,
+compare native score images pixel-for-pixel, check open and
 closed ghost rasters, two unseeded cycles, all reveal delays,900-frame holds,
 unchanged introductory rasters, native demo handoff, and coin/start/service
 during both reveal and hold. Measured emulator interrupt work remains below
@@ -92,3 +116,5 @@ board timing, sound playback or hardware readiness. Relative to the prior
 variation this feature changes physical6E,6J,U7 and5E. Board revision,
 EPROM types/pinout, programmer settings and physical timing still require
 review before burning/installing chips.
+The time-bonus wording follow-up changes only6E and6J; graphics and PROM
+outputs remain byte-identical to its recorded source-built predecessor.

@@ -49,6 +49,9 @@ Based on the original `mspacmnf` speedup-chip version.
 - Overall level, difficulty, fruit selection, palette/intermission progression
   and early-level tunnel slowdown policy are not reset by returning to layout 1.
 - Attract, intermissions, frame timers, fruit and animations retain their cadence.
+- Below the question-mark fruit explanation, the rules screen shows
+  TIME BONUS FOR / COMPLETING LEVELS FAST! in
+  the original font and paced reveal sequence.
 - Natural clears earn a speed bonus:5,000 points at zero elapsed time,
   decreasing linearly to zero at90 seconds, rounded to the nearest10 points.
   The timer uses the native60-tick game second, starts after READY and stops
@@ -79,12 +82,15 @@ Based on the original `mspacmnf` speedup-chip version.
   Energizer fill is floor(duration*16/6) pixels, with6 seconds equal100%;
   it reads the full board duration, not its remaining countdown.
 - Completing board54 awards100,000 extra points and plays ACT6 YOU WIN.
+  After the celebration, clear the screen to GAME OVER, FINAL SCORE with its
+  value, and credits only. Remove all actors, icons and other messages.
   A native clapperboard introduces ACT6 / THE END.
   The congratulations screen shows the winning player's final score including
   both the clearing bonus and the win award. Pac-Man, Ms. Pac-Man, Junior,
   Missy, baby Galaga and all four ghosts celebrate together while the original
   Chase music plays at its normal pace. Pac-Man, Ms.Pac-Man, Junior and Missy
-  repeatedly jump; baby Galaga jumps and spins twice each time. The bonus is
+  repeatedly jump; baby Galaga rises upright, holds at the top for two spins,
+  then descends upright and repeats. The bonus is
   shown above the cast; FINAL SCORE, TRY FOR HIGHER SCORE! and THANK YOU FOR
   PLAYING! appear below. Act2 keeps its existing faster pace.
   The winner's run ends; in a two-player game the other player continues with

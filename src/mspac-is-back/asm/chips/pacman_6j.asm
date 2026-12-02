@@ -524,16 +524,35 @@ ACT6_HEIGHT EQU $+$8000
     LD DE,$1E1D
     LD C,9
     CALL $389C
+ ; Baby alone: rise upright32 frames, spin at the top64, descend upright32.
+ ; Adding20 aligns phase127 (ground/start of ascent) with the first frame
+ ; after the twenty native bonus awards; no new RAM or shared clock changes.
     LD A,($4F02)
+    ADD A,20
+    AND $7F
+    LD E,$27                  ; upright throughout ascent and descent.
+    CP 32
+    JR C,ACT6_BABY_MOVE-$8000
+    CP 96
+    JR C,ACT6_BABY_SPIN-$8000
+    CPL                       ; phase127..96 -> ascending height0..3 rows.
+ACT6_BABY_MOVE EQU $+$8000
+    RRCA
+    RRCA
+    RRCA
+    AND 3                     ; phase31..0 -> descending height3..0 rows.
+    JR ACT6_BABY_DRAW-$8000
+ACT6_BABY_SPIN EQU $+$8000
     RRCA
     RRCA
     RRCA
     AND 3
     LD HL,$38B4
     RST $10
-    LD E,A                    ; four quarter-turns per32 frames, two spins/jump.
+    LD E,A                    ; eight quarter-turns at8 frames each: two spins.
+    LD A,3                    ; fixed24px height until both spins finish upright.
+ACT6_BABY_DRAW EQU $+$8000
     LD D,$40
-    LD A,($4F04)
     LD HL,$4252
     LD C,2
     CALL $389C
@@ -579,10 +598,8 @@ HELP_EYES_STORE:
     RET
     ASSERT $ == $3418
 ACT6_RETIRE EQU $+$8000
-    XOR A
-    LD ($4FCE),A
-    LD ($4F00),A
-    RET
+    JP $38BC                  ; finale-only clear/hide/redraw; returns A=0 for lives.
+    DS 5,0                    ; retain downstream HELP_VISUAL and all fixed addresses.
     ASSERT $ == $3420
     DS $3420-$,$00
 HELP_VISUAL EQU $+$8000
@@ -601,14 +618,14 @@ HELP_VISUAL EQU $+$8000
     LD B,4
     CALL HELP_ICON_TABLE
     LD A,$13
-    LD ($473C),A               ; Galaxian top-left only: native red/yellow plus white?.
+    LD ($473A),A               ; moved Galaxian top-left: native red/yellow plus white?.
     RET
 HELP_SPEED_METER:
-    LD HL,$436C                ; tile x16,y112; artwork shifted3px to align visible edges.
+    LD HL,$436B                ; tile x16,y104; artwork shifted3px to align visible edges.
     LD DE,HELP_SPEED_GLYPHS
     JR HELP_METER
 HELP_ENERGY_METER:
-    LD HL,$436F                ; x16,y136. Gameplay8/16 energy bar.
+    LD HL,$436E                ; x16,y128. Gameplay8/16 energy bar.
     LD DE,HELP_ENERGY_GLYPHS
 HELP_METER:
     LD B,3
@@ -628,7 +645,7 @@ HELP_METER_CELL:
     DJNZ HELP_METER_CELL
     RET
 HELP_EYE_EXAMPLE:
-    LD HL,$D7A0                ; x16,y168, using original actor coordinate mapping.
+    LD HL,$D798                ; x16,y160, using original actor coordinate mapping.
     LD ($4D00),HL
     LD A,1
     LD ($4C03),A
@@ -723,13 +740,13 @@ HELP_FRUITS EQU $+$8000
     DW $40A4
     DB $78,$09
 HELP_RISKS EQU $+$8000
-    DW $4379
+    DW $4377                   ; fruit explanation lowered16px, retaining its2x2 spacing.
     DB $7C,$14
-    DW $4319
+    DW $4317
     DB $7D,$17
-    DW $437C
+    DW $437A
     DB $7E,$16
-    DW $431C
+    DW $431A
     DB $7F,$09
 HELP_SCORES EQU $+$8000
     DW $4347
@@ -751,61 +768,49 @@ HELP_SCORES EQU $+$8000
     ASSERT $ <= $3580
     ASSERT $ <= $354E
     DS $354E-$,$00
-; Binary HL (0..10000) -> five native digit tiles4FC8..4FCC. At most ten
-; subtracts per decimal place; no division-dependent unbounded frame work.
+; Retain B54E's formatter ABI and its original bounded-subtraction algorithm.
+; The body now uses HIGH BB08's audited inactive physical6J history copy;
+; enabled low3B08 is independent U7. This frees help text space without five
+; extra per-clear binary divisions. No score/timer/RAM contract changes.
 BONUS_DECIMAL EQU $+$8000
-    PUSH IX
-    LD IX,$4FC8
-    LD DE,BONUS_DIVISORS
-    LD B,5
-BONUS_DECIMAL_PLACE:
-    PUSH BC
-    LD A,(DE)
-    LD C,A
-    INC DE
-    LD A,(DE)
-    LD B,A
-    INC DE
-    LD A,$FF
-BONUS_DECIMAL_SUBTRACT:
-    INC A
-    OR A
-    SBC HL,BC
-    JR NC,BONUS_DECIMAL_SUBTRACT
-    ADD HL,BC
-    LD (IX+0),A
-    INC IX
-    POP BC
-    DJNZ BONUS_DECIMAL_PLACE
-    POP IX
-    RET
+    JP BONUS_DECIMAL_BODY
 BONUS_DIVISORS EQU $+$8000
     DW 10000,1000,100,10,1
-    ASSERT $ <= $3580
-    DS $3580-$,$00
+    DS $355E-$,$00
+    ASSERT $ == $355E
+; Draw-only native2C62 records: tag,offset,text,2F,uniform color. The sheet
+; clears as a whole; unused per-record erase tails are omitted. Native2C62
+; returns HL at the high-bit color byte, so the controller advances once.
     DB $04
-    DW $02A2 ; screen x64,y32
-    DB $46,$52,$55,$49,$54,$40,$50,$4F,$49,$4E,$54,$53,$2F,$87,$2F,$80 ; FRUIT POINTS
+    DW $02A2
+    DB "FRUIT@POINTS",$2F,$87
     DB $01
-    DW $02CC ; screen x56,y112
-    DB $47,$48,$4F,$53,$54,$40,$53,$50,$45,$45,$44,$2F,$8F,$2F,$80 ; GHOST SPEED
+    DW $02CB
+    DB "GHOST@SPEED",$2F,$8F
     DB $02
-    DW $02CF ; screen x56,y136
-    DB $45,$4E,$45,$52,$47,$49,$5A,$45,$52,$40,$53,$54,$52,$45,$4E,$47,$54,$48,$2F,$8F,$2F,$80 ; ENERGIZER STRENGTH
+    DW $02CE
+    DB "ENERGIZER@STRENGTH",$2F,$8F
     DB $03
-    DW $02D3 ; screen x56,y168
-    DB $47,$48,$4F,$53,$54,$53,$40,$45,$59,$45,$53,$40,$42,$4C,$49,$4E,$4B,$49,$4E,$47,$2F,$8F,$2F,$80 ; GHOSTS EYES BLINKING
+    DW $02D2
+    DB "GHOSTS@EYES@BLINKING",$2F,$8F
     DB $00
-    DW $02D5 ; screen x56,y184
-    DB $41,$42,$4F,$55,$54,$40,$54,$4F,$40,$54,$55,$52,$4E,$40,$41,$52,$4F,$55,$4E,$44,$5B,$2F,$8F,$2F,$80 ; ABOUT TO TURN AROUND!
+    DW $02D4
+    DB "ABOUT@TO@TURN@AROUND[",$2F,$8F
     DB $05
-    DW $02DA ; screen x56,y224
-    DB $47,$45,$54,$54,$49,$4E,$47,$40,$45,$4E,$45,$52,$47,$49,$5A,$45,$52,$53,$2F,$8F,$2F,$80 ; GETTING ENERGIZERS
+    DW $02D8                   ; y208: leave room after the two eye-warning lines.
+    DB "GETTING@ENERGIZERS",$2F,$8F
     DB $00
-    DW $02DC ; screen x56,y240
-    DB $44,$45,$43,$52,$45,$41,$53,$45,$53,$40,$42,$4F,$4E,$55,$53,$5B,$2F,$8F,$2F,$80 ; DECREASES BONUS!
+    DW $02DA                   ; y224.
+    DB "DECREASES@BONUS[",$2F,$8F
+    DB $00
+    DW $02DD                   ; y248: time-bonus block lowered one tile row.
+    DB "TIME@BONUS@FOR",$2F,$87
+    DB $00
+    DW $037E                   ; y256, ending above the native credit/HUD area.
+    DB "COMPLETING@LEVELS@FAST[",$2F,$8F
     DB $FF
-    ASSERT $ <= $3630
+    ASSERT $ <= $3626
+    DS $3626-$,$00              ; keep Act6 actor positions and STARRING record fixed.
     ASSERT $ == $3626
 ACT6_ACTOR_POSITIONS EQU $+$8000
     DB 104,184,104,152,104,120,104,88,176,120
@@ -1397,9 +1402,41 @@ BONUS_CUE_PRIORITY EQU $+$8000
     DB $D2,$FA,$3A ; $3B02 | reference: jp      nc,#3afa	; no, loop again
     DB $24 ; $3B05 | reference: inc     h		; yes, increase H
     DB $18,$F2 ; $3B06 | reference: jr      #3afa           ; and loop again
-    DB $90,$14,$94,$0F,$98,$15,$98,$15,$A0,$14,$A0,$14,$A4,$17,$A4,$17 ; $3B08
-    DB $A8,$09,$A8,$09,$9C,$16,$9C,$16,$AC,$16,$AC,$16,$AC,$16,$AC,$16 ; $3B18
-    DB $AC,$16,$AC,$16,$AC,$16,$AC,$16 ; $3B28
+    ASSERT $ == $3B08
+; Unused physical6J history data only: enabled2BF4->8793->8033 bypasses it,
+; and enabled low3B08 comes from U7. Earlier source-built read audits observed
+; zero physical reads in37070 board/scene,66973 fruit,3271 service and74359
+; control frames. Preserve the live Easter-egg routine through3B07 and all
+; native sound definitions from3B30. The existing formatter's body is exact
+; apart from its divisor-table address; at most ten subtracts per digit.
+BONUS_DECIMAL_BODY EQU $+$8000
+    PUSH IX
+    LD IX,$4FC8
+    LD DE,BONUS_DIVISORS
+    LD B,5
+BONUS_DECIMAL_PLACE:
+    PUSH BC
+    LD A,(DE)
+    LD C,A
+    INC DE
+    LD A,(DE)
+    LD B,A
+    INC DE
+    LD A,$FF
+BONUS_DECIMAL_SUBTRACT:
+    INC A
+    OR A
+    SBC HL,BC
+    JR NC,BONUS_DECIMAL_SUBTRACT
+    ADD HL,BC
+    LD (IX+0),A
+    INC IX
+    POP BC
+    DJNZ BONUS_DECIMAL_PLACE
+    POP IX
+    RET
+    ASSERT $ <= $3B30
+    DS $3B30-$,$00
     DB $73 ; $3B30 | reference: 20 00 0c 00 0a 1f 00  		; extra life sound
     DB $20,$00,$0C,$00,$0A,$1F,$00 ; $3B31
     DB $72 ; $3B38 | reference: 20 fb 87 00 02 0f 00		; credit sound

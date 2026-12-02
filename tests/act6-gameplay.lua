@@ -47,6 +47,25 @@ end
 local function digits()
  local t={};for i=0,5 do local v=mem:read_u8(0x425a-32*i);t[#t+1]=v==0x40 and ' ' or tostring(v)end;return table.concat(t)
 end
+local function gameover_check()
+ local elapsed=frame-current.finish
+ if elapsed<3 then return end -- allow the native task queue and sprite buffers to publish.
+ current.gameover_frames=(current.gameover_frames or 0)+1
+ check(digits()==string.format('%6d',current.expected),'game over retains winner final score')
+ check(hex(0x4d00,10)==string.rep('00',10)and hex(0x4dd2,2)=='0000','game over retires all actors')
+ check(mem:read_u8(0x4f00)==0,'game over stops scene publication')
+ local allowed={}
+ for _,line in ipairs({{72,160,'GAME  OVER'},{64,208,'FINAL SCORE:'}})do
+  for i=1,#line[3]do
+   local c=line[3]:sub(i,i);local g=c==' 'and 0x40 or c==':'and 0x8f or c:byte()
+   local a=0x4000+((232-line[1])//8)*32+(line[2]-16)//8-32*(i-1)
+   allowed[a]=true;check(mem:read_u8(a)==g,'game over text '..line[3])
+  end
+ end
+ for i=0,5 do allowed[0x425a-32*i]=true end
+ for a=0x4040,0x43bf do check(allowed[a]or mem:read_u8(a)==0x40,'game over contains leftover tile '..string.format('%04x',a))end
+ if current.gameover_frames==4 or current.gameover_frames==30 then screen:snapshot('gameover-player-'..(current.player+1)..'-'..current.gameover_frames..'.png')end
+end
 local function scene_owned()return frame>900 and mem:read_u8(0x4fce)>=0x40 and mem:read_u8(0x4fce)<=0x80 end
 local function install()
 taps[#taps+1]=mem:install_read_tap(0xb30f,0xb30f,'finale_init_irq',function()if frame>900 then irq_owned=true end end)
@@ -119,7 +138,7 @@ emu.register_frame_done(function()
      for row=0,4 do
       local g=mem:read_u8(item[1]+row)
       check(mem:read_u8(item[1]+0x400+row)==item[3],'family tile column palette')
-      if (item[2] and g==item[2])or(not item[2]and(g==0x27 or g==0x3c or g==0x3d or g==0x3e))then
+      if (item[2] and g==item[2])or(not item[2]and(g==0x27 or g==0x11 or g==0x1f or g==0x2f))then
        found=found+1
        current.tiles[item[1]..':'..row..':'..g]=true
       end
@@ -138,11 +157,18 @@ emu.register_frame_done(function()
     check(mem:read_u8(0x4d08)==176-jump and mem:read_u8(0x4dd2)==176-jump,'both parents follow full jump arc')
     local row=3-(jump//8)
     check(mem:read_u8(0x42d2+row)==0x1b and mem:read_u8(0x42b2+row)==0x1d,'Junior and Missy follow jump arc')
-    local spin={0x27,0x3c,0x3d,0x3e};check(mem:read_u8(0x4252+row)==spin[((remaining>>3)&3)+1],'baby jumps and rotates twice per64-frame jump')
-    current.animation=current.animation or {};if #current.animation<128 then current.animation[#current.animation+1]={remaining=remaining,parent_y=176-jump,child_row=row,baby=spin[((remaining>>3)&3)+1]}end
+    local spin={0x27,0x11,0x1f,0x2f}
+    local baby_phase=(remaining+20)&127
+    local baby_height,baby_orientation,baby_stage
+    if baby_phase>=96 then baby_height=(127-baby_phase)//8;baby_orientation=1;baby_stage='up'
+    elseif baby_phase>=32 then baby_height=3;baby_orientation=((baby_phase>>3)&3)+1;baby_stage='spin'
+    else baby_height=baby_phase//8;baby_orientation=1;baby_stage='down'end
+    local baby_row=3-baby_height
+    check(mem:read_u8(0x4252+baby_row)==spin[baby_orientation],'baby upright ascent, two spins held at top, upright descent')
+    current.animation=current.animation or {};if #current.animation<128 then current.animation[#current.animation+1]={remaining=remaining,parent_y=176-jump,child_row=row,baby_phase=baby_phase,baby_row=baby_row,baby_stage=baby_stage,baby=spin[baby_orientation]}end
     current.poses[hex(0x4d08,2)..hex(0x4dd2,2)]=true
     if current.frames==58 then screen:snapshot('render-warmup.png')end
-    if current.frames==60 or current.frames==68 or current.frames==84 or current.frames==100 then screen:snapshot('act6-player-'..(p+1)..'-frame-'..current.frames..'.png')end
+    if current.frames==30 or current.frames==46 or current.frames==60 or current.frames==68 or current.frames==84 or current.frames==100 or current.frames==116 or current.frames==132 or current.frames==148 then screen:snapshot('act6-player-'..(p+1)..'-frame-'..current.frames..'.png')end
    end
   elseif current.start>0 and flag==0 then
    check(current.frames>=1280 and current.frames<=1282,'full scene duration')
@@ -153,6 +179,7 @@ emu.register_frame_done(function()
   end
  elseif phase=='handoff' then
   check(not(mode==3 and state==3 and p==current.player),'finished winner resumed')
+  if mode==3 and state==7 then gameover_check()end
   if mode==3 and state==3 and p~=current.player then
    check(mem:read_u8(0x4e13)==6,'other board preserved')
    check(mem:read_u8(0x4e42)==0 and mem:read_u8(0x4e43)==0,'winner retired after any extra life')
@@ -162,7 +189,10 @@ emu.register_frame_done(function()
     if case=='both' and #scenes==1 then seed(595990)
     else mem:write_u8(0x4e14,0);mem:write_u8(0x4e15,0);mem:write_u8(0x4e04,4);phase='gameover' end
    end
-  elseif mode~=3 then phase='restart';phase_frame=frame end
+  elseif mode~=3 then
+   check((current.gameover_frames or 0)>=30,'winner game over screen observed')
+   phase='restart';phase_frame=frame
+  end
  elseif phase=='gameover' and mode~=3 then phase='restart';phase_frame=frame
  elseif phase=='restart' then
   local elapsed=frame-phase_frame

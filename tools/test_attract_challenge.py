@@ -22,7 +22,8 @@ def main():
     for name,_,_ in project.CHIPS:
         old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
         if name=='u7':
-            allowed={project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in (*range(0x3b08,0x3b2a),*range(0x3ce0,0x3d00),*range(0x3818,0x38bc),0x3e86,0x3e87)}
+            # Act6's separately assembled/guarded overlay includes its game-over wrapper.
+            allowed={project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in (*range(0x3b08,0x3b2a),*range(0x3ce0,0x3d00),*range(0x3818,0x38dc),0x3e86,0x3e87)}
             assert all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new)))
     rompath=runtime/'baseline-roms';rompath.mkdir(exist_ok=True)
     with zipfile.ZipFile(rompath/'mspacmnf.zip','w',zipfile.ZIP_DEFLATED)as z:

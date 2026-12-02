@@ -239,13 +239,19 @@
     "overlay": {
       "source": "act6-overlay.asm",
       "start": 14360,
-      "size": 164
+      "size": 196
     },
     "animation": {
       "period_frames": 64,
       "parent_jump_pixels": 31,
       "child_jump_rows": 3,
-      "baby_rotations_per_jump": 2
+      "baby_rotations_per_jump": 2,
+      "baby_period_frames": 128,
+      "baby_ascent_frames": 32,
+      "baby_spin_hold_frames": 64,
+      "baby_descent_frames": 32,
+      "baby_peak_height_pixels": 24,
+      "baby_travel_orientation": "upright"
     }
   },
   "attract_challenge_graphics": {
@@ -291,6 +297,31 @@
         "before": "000000000000000000eedd00eedd0000"
       },
       {
+        "glyph": 17,
+        "before": "000000cecececece0000003737373737"
+      },
+      {
+        "glyph": 31,
+        "before": "eecceeccee04040c57fedfde77020206"
+      },
+      {
+        "glyph": 47,
+        "before": "020202020202cece0404040404043737"
+      },
+      {
+        "glyph": 119,
+        "before": "0202020202cecece0404040404373737"
+      },
+      {
+        "glyph": 143,
+        "before": "020202cecececece0404043737373737"
+      }
+    ],
+    "size": 96
+  },
+  "startup_grid_graphics": {
+    "glyphs": [
+      {
         "glyph": 60,
         "before": "ff00000000000000ff88888888888888"
       },
@@ -303,14 +334,11 @@
         "before": "00000000000000ff88888888888888ff"
       },
       {
-        "glyph": 119,
-        "before": "0202020202cecece0404040404373737"
-      },
-      {
-        "glyph": 143,
-        "before": "020202cecececece0404043737373737"
+        "glyph": 63,
+        "before": "11111111111111ff00000000000000ff"
       }
     ],
-    "size": 96
+    "native_drawer": "3253-327C; stack table3AE2",
+    "preserve": "cold boot and service-exit monitor alignment grid"
   }
 }

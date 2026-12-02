@@ -629,11 +629,19 @@ stays native; interactive play and real board timing remain unverified.
 ## Illustrated attract sheet
 
 Native3497/35CB finishes the Ms. Pac-Man introduction before stage10.
-U7 table3E88 now selects0471; the gate reveals seven lines at45-frame
+U7 table3E88 now selects0471; the gate reveals nine lines at45-frame
 intervals and holds the finished page900 frames, then tail-jumps unchanged
 3EC9 to resume demo play. Fruit values sit at the top, using exact native
 score-popup quarters in18 audited legacy character slots; lower illustrations
-share a left column and all explanations begin atx56. The marked fruit are
+share a left column. TIME BONUS FOR / COMPLETING LEVELS FAST! occupies
+y248/256 below the marked-fruit explanation (text y208/224, icons y200/224);
+this adds16px after the eye warning. The speed/energy/eye group moves
+up8px, retaining its wording and artwork. Draw-only native records at B55E
+omit unused erase tails; uniform
+color rendering leaves HL at the color byte, so the next tag follows it.
+The unchanged subtraction formatter moves behind B54E to audited physical6J
+HIGH BB08–BB2F, preserving native Easter-egg/sound boundaries and Act6 tables.
+The marked fruit are
 in a2×2 grid with8px gaps. Reclaimed6E0471–057B and mirrored6JB400–B6A4
 are outside live Ms. Pac-Man intro/game/service code and decoder traps.
 Retired intro RAM4F01–07 holds the sheet state; native bulb refresh resets
@@ -641,7 +649,9 @@ ownership next cycle. Coin/service remain upstream. See
 ../../docs/ATTRACT_INSTRUCTIONS.md for the canonical trace, graphics guards,
 source-built allocation audits and exact-package emulator evidence.
 
-The illustrated sheet is centered at y32..255 inside the score/credit margins.
+The illustrated sheet occupies y32..263, with16px above and8px below inside
+the score/credit margins. The Galaxian white corner follows the moved icon
+at473A; no stale palette override remains on the neighboring pear.
 Instruction-only5E74..76 translate the native red speed example3px right,
 retaining every RGB pixel while aligning visible bounds x19..39 with energy.
 The same baseline histogram shows zero writes for these three slots; normal
@@ -744,6 +754,18 @@ native/variation instruction comments. See `../../docs/CLEARING_BONUS.md`.
 
 ## Act6 YOU WIN after board54
 
+Final-game cleanup: state34 gate04F2 calls B418->U7 38BC. Clear4FCE and4F00
+before2675 zeros all native actor positions.2400 removes all middle-screen
+tiles, including child artwork and the congratulations/bonus/closing text.
+Draw only384C's FINAL SCORE record through2C62, then copy the winner's six
+native score glyphs throughB3DA. ReturnA=0 to existing BE1E/BE49 retirement
+and0940. The last player gets native GAME OVER and credits; an opponent can
+continue through0961 as before. Ordinary game overs do not call this helper.
+The new32-byte overlay tail38BC-38DB has separate source-built read-audit
+evidence. Hardware sprite publication sees4F00=0 and hidden positions in the
+same normal IRQ. Exact final rasters and repeated hold frames reject leftover
+actors, tile children, HUD icons or other messages; no new I/O/timer/RAM.
+
 The natural-clear path08E5->B719 still owns4FC7 only for the timed clearing
 award. Act6 instead uses the same shared completed-board scene dispatch as
 all earlier acts, so both a natural clear and rack skip of54 play YOU WIN.
@@ -757,10 +779,10 @@ B30F; every other later board retains0A6F. This replaces the former natural-
 only trigger, so rack skips reach the sixth act like the first five. The new
 scene first owns4FCE=80 for the native clapper. B30F calls361F with C0C, initializing the six original Chase scripts without requesting music. B32A runs34A3 once/frame; the common lower-right script at4F0C skips only858B/F7 (title erase). ACT6 is drawn at the native42AC numeral and THE END at the native title position. Common8593 clears the middle playfield; private8594 marker defers the tableau to the following frame to avoid combining the clear/text costs in one IRQ.
 
-Tableau B343 requests Chase, publishes six frame/color pairs, and draws compact text from U7 decoded3818. Four ghosts and both parents use hardware sprites; Junior/Missy retain tile pairs1B/1C and1D/1E. AtB374, countdown modulo64 creates a symmetric0..31..0 arc. Both parents use Y176-height; children quantize height/8 into five-row private columns y160..199. Baby uses four rotated8x8 glyphs27/3C/3D/3E, changing orientation every8 ticks: two complete turns per64-frame jump. Comma77 and colon8F complete the requested native-font message. Six replaced glyphs had zero writes in all three source-built baseline audits. Diagnostic digits and live border glyphs stay intact; earlier scenes keep baby19/1A and their original positions/palettes.
+Tableau B343 requests Chase, publishes six frame/color pairs, and draws compact text from U7 decoded3818. Four ghosts and both parents use hardware sprites; Junior/Missy retain tile pairs1B/1C and1D/1E. AtB374, countdown modulo64 creates a symmetric0..31..0 arc. Both parents use Y176-height; Junior/Missy quantize height/8 into five-row private columns y160..199. Baby uses four rotated8x8 glyphs27/11/1F/2F in an independent128-frame sequence. (countdown+20) modulo128 aligns the first animation frame with ground level. Phases127..96 rise upright using complemented low5 bits/8;95..32 hold at24px while eight8-frame quarter-turns complete two full spins;31..0 descend upright. Only the hold selects rotated artwork. Comma77 and colon8F complete the requested native-font message. All six replacements have zero rendering writes from frame1 in the three source-built baseline flows; only RAM-test pattern writes at304F/PC3050 are excluded. Diagnostic digits and live border glyphs stay intact; earlier scenes keep baby19/1A and their original positions/palettes.
 
 4FCE=54..41 decrements before twenty BCF9->2A65 packed-BCD5000 awards, preserving
-native extra-life/high-score/carry/rollover behavior. At40, B3C5 selects the
+native extra-life/high-score/carry/rollover behavior. At40, B3DA selects the
 winning player's native score-header glyphs43FC(P1) or43E9(P2) using4E09, copies
 six digits/spaces toward decreasing32-byte playfield columns at425A, and uses
 B7BD for white colors. FINAL SCORE therefore includes the actual clearing and
@@ -786,6 +808,31 @@ Physical allocation is241 bytes of the audited duplicated6J330F-33FF table,
 accessed through B30F, plus recorded prior padding/obsolete10000 readout
 space and audited unused U7 text3818-38BB. Readable act6-overlay.asm must
 assemble identically to the scrambled physical U7 declarations. New graphics
-are bounded to the six zero-write glyphs27/3C/3D/3E/77/8F. Native active low330F is a separate U7 table. The extended audit found
+are bounded to the six zero-write glyphs27/11/1F/2F/77/8F. Native active low330F is a separate U7 table. The extended audit found
 adjacent32FF-330E direction-table reads during service/attract; those bytes are
 preserved. See docs/ACT6_YOU_WIN.md for runtime reports and hardware limits.
+
+
+## Startup alignment-grid graphics regression
+
+The native boot/service path3246 disables interrupts and draws the alignment
+grid at3253-327C. SP3AE2 supplies three region records;3261 writes3C,
+3263 writes D=3E,326A writes C=3D and326E writes3F. Restoring SP4FC0 at327C
+starts the normal eight-delay hold and service switch wait. These four
+character tiles are live; the grid routine and native delays remain exact.
+
+Act6 initially assigned three rotations to3C-3E after a frame800-onward audit
+incorrectly classified them as unused. Cold-boot grid drawing occurs around
+frame251, outside that audit. A release of MAME's toggled service input also
+does not switch service off, so the previous service scenario missed the exit
+grid. The repair retains all3C-3F pixel bytes and places rotations in obsolete
+HUD source glyphs11/1F/2F, which the existing B650 mapper already translates
+into active centered artwork. Upright baby27, comma77 and colon8F remain.
+The new audit starts at frame1 with a positive native-grid write control;
+exclude only the304F RAM pattern store, not startup rendering.
+
+Normal builds reject any final5E grid bytes differing from their source-built
+pre-finale64-byte guard. tools/test_startup_grid.py checks native cold and
+service-exit drawing, video/color RAM and every224x288 raster pixel. The saved
+broken source-built image differs by34,272 pixels on each grid; repaired
+packaged/installed output differs by zero. No runtime CPU/RAM patch is used.

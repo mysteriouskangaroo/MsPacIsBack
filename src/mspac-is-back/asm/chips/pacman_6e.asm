@@ -535,7 +535,7 @@ ATTRACT_INSTRUCTIONS_GATE:
     LD ($4F01),A
     LD HL,0
     LD ($4F06),HL
-    LD HL,$B580
+    LD HL,$B55E
     LD ($4F04),HL
     LD HL,30
     LD ($4F02),HL
@@ -558,16 +558,10 @@ HELP_TICK:
     JR Z,HELP_FULLY_REVEALED
     PUSH AF                    ; illustration tag; bit7 groups scores into one row.
     INC HL
-    PUSH HL
     LD B,0
     CALL $2C62                 ; native text record renderer, explicit pointer.
-    POP HL
-HELP_NEXT_RECORD:
-    INC HL
-    LD A,(HL)
-    CP $80
-    JR NZ,HELP_NEXT_RECORD
-    INC HL
+    INC HL                     ; native uniform-color return points at the color byte.
+                               ; draw-only records end there; next byte is the next tag.
     LD ($4F04),HL
     POP AF
     PUSH AF
@@ -592,6 +586,8 @@ HELP_FINISHED:
     CALL $2675                 ; retire illustrated ghost before native demo setup.
     JP $3EC9                   ; unchanged demo entry clears lives and runs057C.
     ASSERT $ <= $0500
+    ASSERT $ <= $04F2
+    DS $04F2-$,$00              ; preserve Act6's fixed handoff address.
     ASSERT $ == $04F2
 ACT6_END_GATE:
     LD A,($4FCE)

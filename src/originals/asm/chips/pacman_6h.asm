@@ -1470,6 +1470,8 @@ CHIP_PACMAN_6H_START:
     DB $C9 ; $2C5D | reference: ret
     DB $21,$A5,$36 ; $2C5E | reference: ld      hl,#36a5	; load HL with the text string lookup table
     DB $DF ; $2C61 | reference: rst     #18		; (hl+2*b) -> hl
+; Native2C62 uniform-color draw mode returns HL at the color byte. A private
+; draw-only stream can advance once; shared erase records still need their tails.
     DB $5E ; $2C62 | reference: ld      e,(hl)		; load E with value from table
     DB $23 ; $2C63 | reference: inc     hl		; next table entry
     DB $56 ; $2C64 | reference: ld      d,(hl)  	; DE contains start offset

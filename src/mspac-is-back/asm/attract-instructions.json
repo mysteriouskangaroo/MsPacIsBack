@@ -1,7 +1,7 @@
 {
   "hold_frames": 900,
   "reveal_frames": 45,
-  "entry": 46464,
+  "entry": 46430,
   "lines": [
     {
       "x": 64,
@@ -10,61 +10,79 @@
       "color": 7,
       "visual": 4,
       "delay": 45,
-      "record": 46464
+      "record": 46430
     },
     {
       "x": 56,
-      "y": 112,
+      "y": 104,
       "text": "GHOST SPEED",
       "color": 15,
       "visual": 1,
       "delay": 45,
-      "record": 46483
+      "record": 46447
     },
     {
       "x": 56,
-      "y": 136,
+      "y": 128,
       "text": "ENERGIZER STRENGTH",
       "color": 15,
       "visual": 2,
       "delay": 45,
-      "record": 46501
+      "record": 46463
     },
     {
       "x": 56,
-      "y": 168,
+      "y": 160,
       "text": "GHOSTS EYES BLINKING",
       "color": 15,
       "visual": 3,
       "delay": 45,
-      "record": 46526
+      "record": 46486
     },
     {
       "x": 56,
-      "y": 184,
+      "y": 176,
       "text": "ABOUT TO TURN AROUND!",
       "color": 15,
       "visual": 0,
       "delay": 45,
-      "record": 46553
+      "record": 46511
     },
     {
       "x": 56,
-      "y": 224,
+      "y": 208,
       "text": "GETTING ENERGIZERS",
       "color": 15,
       "visual": 5,
       "delay": 45,
-      "record": 46581
+      "record": 46537
     },
     {
       "x": 56,
-      "y": 240,
+      "y": 224,
       "text": "DECREASES BONUS!",
       "color": 15,
       "visual": 0,
       "delay": 45,
-      "record": 46606
+      "record": 46560
+    },
+    {
+      "x": 56,
+      "y": 248,
+      "text": "TIME BONUS FOR",
+      "color": 7,
+      "visual": 0,
+      "delay": 45,
+      "record": 46581
+    },
+    {
+      "x": 16,
+      "y": 256,
+      "text": "COMPLETING LEVELS FAST!",
+      "color": 15,
+      "visual": 0,
+      "delay": 45,
+      "record": 46600
     }
   ],
   "fruit_icons": [
@@ -226,37 +244,37 @@
   "risk_icons": [
     {
       "x": 8,
-      "y": 216,
+      "y": 200,
       "base": 124,
       "color": 20,
-      "address": 17273
+      "address": 17271
     },
     {
       "x": 32,
-      "y": 216,
+      "y": 200,
       "base": 125,
       "color": 23,
-      "address": 17177
+      "address": 17175
     },
     {
       "x": 8,
-      "y": 240,
+      "y": 224,
       "base": 126,
       "color": 22,
-      "address": 17276
+      "address": 17274
     },
     {
       "x": 32,
-      "y": 240,
+      "y": 224,
       "base": 127,
       "color": 9,
-      "address": 17180
+      "address": 17178
     }
   ],
-  "data_end": 46630,
+  "data_end": 46629,
   "speed_example": {
     "x": 19,
-    "y": 112,
+    "y": 104,
     "tile_x": 16,
     "glyphs": [
       116,

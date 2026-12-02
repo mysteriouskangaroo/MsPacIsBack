@@ -1,4 +1,4 @@
-; Act6 decoded U7 overlay. Replaces only unused legacy Pac-Man text3818-38BB.
+; Act6 decoded U7 overlay. Replaces only unused legacy Pac-Man text3818-38DB.
 ; Source-built before-change audits: no reads through real attract,54 boards,
 ; all six scenes,fruit lifecycle and service. Native Ms.Pac-Man text is3Dxx.
 ; tools/generate_act6_overlay.py emits equivalent physical-byte declarations.
@@ -42,6 +42,26 @@ ACT6_TILE_UP:
     LD (HL),D
     RET
 ACT6_SPIN:
-    DB $27,$3C,$3D,$3E
+    DB $27,$11,$1F,$2F
     ASSERT $ <= $38BC
     DS $38BC-$,$00
+; Post-celebration handoff only: remove actors/old text, then redraw just the
+; final label and score. Native0940/0952 subsequently draws GAME OVER/credits.
+; Native2400 preserves score-header glyphs used byB3DA and the credit row.
+; Adjacent retired text38BC-38DB: zero reads in the source-built predecessor
+; across36375 board/all-scene,66919 fruit and3361 startup/service frames.
+; No new RAM, timer, hardware I/O or interrupt hook. Return A=0 to clear lives.
+ACT6_GAME_OVER:
+    XOR A
+    LD ($4FCE),A
+    LD ($4F00),A              ; stop cutscene copies BEFORE hiding native positions.
+    CALL $2675               ; all six actors, including the fruit/second parent slot.
+    CALL $2400               ; erase every middle-screen tile, including tile children.
+    LD HL,$384C              ; isolated FINAL SCORE record; don't draw following text.
+    LD B,0
+    CALL $2C62
+    CALL $B3DA               ; copy actual winning player's final six score glyphs.
+    XOR A
+    RET
+    ASSERT $ <= $38DC
+    DS $38DC-$,$00

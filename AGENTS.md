@@ -497,7 +497,8 @@ After native3497/35CB finishes the ghost/Ms.introductions, stage10 table3E88
 selects0471 instead of3EC9. Reveal one sheet, fruit values FIRST, then aligned
 images left/text right atx56. Use exact in-game score art, gameplay meter
 glyphs with empty palette19, an animated eye example, and four marked fruit
-in a spaced2x2 grid. Seven reveals45 frames apart, then hold900 frames and
+in a spaced2x2 grid. Nine reveals45 frames apart, including TIME BONUS FOR /
+COMPLETING LEVELS FAST! at y248/256, then hold900 frames and
 tail-jump unchanged3EC9. Preserve native coin/start/service and repeat cycles.
 Only retired intro RAM4F01..07 is owned; bulbs clear the marker next cycle.
 Helpers/data occupy physical6J high mirrorB400..B6A4; low enabled3400 isU7.
@@ -514,7 +515,9 @@ remain exact. Regular-playfield fruit quadrants differ from wrapped HUD order.
 Instruction-only74..76 shift the speed example3px right so both meters'
 visible edges align atx19..39. They had zero writes in the same baseline
 audit; preserve the original gameplay meter pixels. The whole sheet occupies
-y32..255, centered between scores and credits with16px outer spacing.
+y32..263, with16px above and8px below inside the playfield. The fruit
+explanation is at y208/224 and its2x2 icons at y200/224, leaving more room
+after the eye-warning lines at y160/176.
 The eight fruit/score pairs use equal24px horizontal pitch atx16,40,64,88,
 112,136,160,184. Keep each score's16px frame directly under its fruit frame.
 
@@ -559,6 +562,15 @@ archive/override hashes; no original CPU ROM inputs. See docs/FRUIT_POPUP_FIX.md
 
 ## Act6 YOU WIN and final score
 
+The post-celebration game-over screen keeps only GAME OVER, FINAL SCORE with
+its value, and credits. B418 redirects to the separately audited U7 overlay
+tail38BC-38DB: retire4FCE/4F00,2675 hide actors,2400 clear,2C62 draw384C,
+B3DA copy winner score, returnA0. Preserve ordinary game overs, opponent
+continuation and existing win music/awards. test_act6_allocation.py --gameover
+records the source-built pre-change read audit; test_act6.py checks exact
+blank tiles, hidden positions and full static game-over rasters. The readable
+overlay is now196 bytes at3818-38DB; retain generated physical-byte checks.
+
 Last clamped cutscene word0A6D enters0558, like the existing scene schedule.
 With4FCE=0, HIGHB78B checks completed overall4E13=53 and initializes Act6
 for BOTH natural completion and rack skip; other boards retain0A6F.
@@ -571,7 +583,7 @@ Use physical6J330F-33FF only through HIGHB30F. Adjacent32FF-330E direction table
 
 Initialize the native six-channel clapper at361F/offset0C, render ACT6/THE END, and run34A3 once/frame. Skip only the common F7 title erase858B.8593 clears the middle screen;8594 defers tableau setup to the next frame, keeping IRQ work under50,688 cycles. Then start normal Chase and1280-frame celebration.4FCE=80 owns intro;54..40 owns award/celebration.4F02/03 is retired as countdown after the intro;4F04 holds transient child tile height.
 
-Six sprites hold four ghosts and both parents. Both parents jump smoothly31px/64 frames; Junior/Missy use their original tile pairs in five-row columns; baby jumps/spins twice per64 frames. Only six zero-write glyphs27/3C/3D/3E/77/8F are assigned to rotations and punctuation. Native diagnostic digits30-39 and border3F remain intact. Audit evidence:36283 real board/attract/all-scene,66919 fruit and3271 service frames against source-built act6-celebration-baseline. Preserve unrelated font/HUD/fruit pixels; source-built preimage guards are mandatory. No extra sprites/PROM/I/O or hardware RAM. Copy six actual score-header glyphs to425A with stride-32 under the characters. Render all message lines within224px.
+Six sprites hold four ghosts and both parents. Both parents jump smoothly31px/64 frames; Junior/Missy use their original tile pairs in five-row columns; baby repeats a128-frame sequence:32-frame upright ascent,64-frame hold at24px with two spins,32-frame upright descent. Only six retired glyphs27/11/1F/2F/77/8F are assigned to rotations and punctuation. Native diagnostic digits30-39 and ALL startup-grid glyphs3C-3F remain intact. Audit evidence starts at frame1:36283 board/attract/all-scene,66919 fruit and3271 service frames against source-built act6-celebration-baseline. Exclude only native RAM-test pattern store304F/PC3050, and require positive startup-grid writes. The earlier frame800 audit MISSED native grid3C-3F and must not be used to justify their reuse. Preserve unrelated font/HUD/fruit pixels; source-built preimage guards are mandatory. No extra sprites/PROM/I/O or hardware RAM. Copy six actual score-header glyphs to425A with stride-32 under the characters. Render all message lines within224px.
 
 Enabled0A34 skips Pac-Man's song request. Act6 explicitly requests both voices
 through21FA/2FFA and selects Chase index2 through enabled2D62->1670.95B0 doubles
@@ -589,3 +601,20 @@ test_missy_intermission.py, clearing-bonus, all-board parameters, HUD, natural54
 and rack54 start/color checks, rotation and normal/inverted ghost-speed checks.
 See docs/ACT6_YOU_WIN.md. Emulator evidence does not establish physical I/O
 safety or complete interactive gameplay/audio validation.
+
+## Native startup/service alignment grid
+
+Native3253 loads stack table3AE2, then325F-327C draws the monitor grid with
+ALL FOUR glyphs3C-3F. They are live during cold boot and after leaving service.
+Never allocate them to animation or text. Normal packaging must check all64
+original grid-art bytes against startup_grid_graphics, after every graphics
+patch. Finale quarter-turns use27/11/1F/2F; the latter three are obsolete HUD
+source art already remapped into centered glyphs, with no active rendering use.
+Allocation taps must start at frame1, include the cold grid and retain a positive
+grid control. Do not infer freedom from gameplay-only or post-frame800 audits.
+Run tools/test_startup_grid.py and --installed: actual cold boot AND service
+exit, unchanged video/color RAM and exact224x288 native-grid rasters against a
+source-built pre-finale complete package. --reproduce-only retains the faulty
+source-built package and demonstrates the original34,272 wrong pixels/grid.
+MAME Service Mode is a toggle: pulse/release to enter and pulse/release again
+to exit. Merely releasing it does not exercise the service-exit grid.

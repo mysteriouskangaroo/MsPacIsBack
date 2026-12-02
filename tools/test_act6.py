@@ -27,12 +27,23 @@ def main():
     # unrelated glyph, including diagnostic digits and border tiles.
     import generate_hybrid_mazes as art
     manifest=json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+    predecessor=out/'act6-gameover-baseline'
+    for name,_,_ in project.CHIPS:
+        old=(predecessor/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
+        allowed=set(range(0x418,0x420))if name=='pacman.6j'else{project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in range(0x38bc,0x38dc)}if name=='u7'else set()
+        if name=='pacman.6j':
+            # Independently pixel-checked instruction spacing and its moved
+            # Galaxian color corner; no finale code/data occupies these bytes.
+            allowed.update((0x43a,0x50e,0x512,0x516,0x51a,0x5ca,0x5e1,0x5f6,0x609))
+        assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),('Unexpected game-over CPU change',name)
+    for name,_ in project.ASSETS:
+        assert(predecessor/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),('Game-over cleanup must preserve graphics/PROM',name)
     before=(out/'act6-celebration-baseline/assets/5e').read_bytes();after=(out/'assets/5e').read_bytes()
     changed={e['glyph'] for e in manifest['act6_graphics']['glyphs']}
     assert all(a==b or i//16 in changed for i,(a,b)in enumerate(zip(before,after)))
     baby=[row for g in (0x19,0x1a)for row in art.wall_pixels(before[g*16:g*16+16])]
     first=next(i for i,row in enumerate(baby)if any(row));pixels=tuple(baby[first:first+8])
-    for g in (0x27,0x3c,0x3d,0x3e):
+    for g in (0x27,0x11,0x1f,0x2f):
         assert art.wall_pixels(after[g*16:g*16+16])==pixels
         pixels=tuple(tuple(pixels[7-x][y]for x in range(8))for y in range(8))
     runtime=out/('act6-installed' if args.installed else 'act6')
@@ -52,6 +63,34 @@ def main():
         assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
         r=json.loads(evidence.read_text());assert r['passed'],r['failures']
         assert r['awards']==20*len(r['scenes'])
+        for scene in r['scenes']:
+            animation=scene['animation'];assert len(animation)==128
+            assert {f['baby_phase']for f in animation}==set(range(128))
+            # Every full cycle has distinct ascent, fixed-height spinning, descent.
+            for stage,count in (('up',32),('spin',64),('down',32)):
+                frames=[f for f in animation if f['baby_stage']==stage];assert len(frames)==count
+                if stage=='spin':
+                    assert {f['baby_row']for f in frames}=={0}
+                    ordered=sorted(frames,key=lambda f:-f['baby_phase'])
+                    assert [f['baby']for f in ordered[::8]]==[0x2f,0x1f,0x11,0x27]*2
+                else:
+                    assert {f['baby']for f in frames}=={0x27}
+                    assert {f['baby_row']for f in frames}=={0,1,2,3}
+
+        if case in ('one','rack','both'):
+            from test_hud_border import png
+            winner=r['scenes'][-1];assert winner['gameover_frames']>=30
+            samples=[]
+            for sample in (4,30):
+                rows=png(where/f"snap/gameover-player-{winner['player']+1}-{sample}.png")[2]
+                for y in range(288):
+                    for x in range(224):
+                        allowed=(72<=x<152 and 160<=y<168)or(64<=x<160 and 208<=y<216)or(88<=x<136 and 224<=y<232)or(0<=x<112 and 280<=y<288)
+                        if not allowed:assert rows[y][x]==(0,0,0),('Leftover game-over pixel',case,sample,x,y)
+                # Stable snapshots prove no cast/frame remains animated behind the text.
+                samples.append(rows)
+            assert samples[0]==samples[1],'Game-over screen must remain static'
+
         # Source-built canonical Chase note/pitch stream is also exercised by
         # test_missy_intermission.py. Finale must restore its exact 1280 ticks.
         for scene in range(1,len(r['scenes'])+1):
