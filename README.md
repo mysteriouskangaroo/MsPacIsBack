@@ -151,6 +151,20 @@ package, deploy, run MAME or download game ROMs. `-SkipPackaging` removes an
 old generated package so it cannot be mistaken for the current build; build
 normally again before launching. Failed builds also remove stale packages.
 
+GitHub runs this workflow on pushes, pull requests and manual dispatches;
+a local build does not itself start GitHub Actions. A failing test therefore
+produces another failed workflow on each subsequent push until fixed.
+The deployment-rollback test compares resolved destination paths and forces
+an equivalent `path-alias/..` spelling to cover the Windows runner mismatch
+that previously prevented its simulated failure from firing.
+
+CI validates source builds and build/deployment safeguards. Gameplay tests
+under `tools/test_*.py` run locally in MAME against the exact built or installed
+package; they are not discovered by the CI `tests/test_*.py` command. Normal
+local builds automatically run the startup/attract/coin/start smoke test,
+not the full gameplay suite. See [testing coverage and commands](docs/TESTING.md)
+for what is covered, what must be run locally and remaining limitations.
+
 Local normal builds assemble all seven CPU chips and validate their sizes,
 layout, entry and startup integrity. Reference ZIPs contain those chips plus
 the supplied graphics/PROMs. The variation additionally rebuilds the merged

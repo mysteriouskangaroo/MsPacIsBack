@@ -480,7 +480,11 @@ class SourceValidationTests(unittest.TestCase):
 
     def test_failed_archive_deploy_restores_prior_clone_override(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
+            # Equivalent path spellings reproduce the Windows-runner failure
+            # without requiring an NTFS short-name alias or symlink privilege.
+            anchor=Path(directory)/'path-alias'
+            anchor.mkdir()
+            root=anchor/'..'
             target=root/'installed'
             (target/'mspacmnf').mkdir(parents=True)
             (target/'mspacman.7z').write_bytes(b'old archive')
@@ -497,13 +501,21 @@ class SourceValidationTests(unittest.TestCase):
             override5=override.with_name('u5')
             override5.write_bytes(bytes([0x5a])*2048)
             replace=project.os.replace
+            failures_injected=[]
+            expected_destination=(target/'mspacman.7z').resolve()
             def fail_archive(source,destination):
-                if Path(destination)==target/'mspacman.7z':
+                if Path(destination).resolve()==expected_destination:
+                    # Fail after both companion chips really changed, so the
+                    # subsequent assertions exercise rollback, not just setup.
+                    self.assertEqual(installed_u6.read_bytes(),override.read_bytes())
+                    self.assertEqual(installed_u5.read_bytes(),override5.read_bytes())
+                    failures_injected.append(destination)
                     raise OSError('simulated archive-replacement failure')
                 return replace(source,destination)
             with patch.object(project,'ROOT',root), patch.object(project.os,'replace',side_effect=fail_archive):
                 with self.assertRaisesRegex(OSError,'simulated'):
                     project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override,[override5])
+            self.assertEqual(len(failures_injected),1)
             self.assertEqual(installed_u6.read_bytes(),b'old U6')
             self.assertEqual(installed_u5.read_bytes(),b'old U5')
             self.assertFalse(list(target.rglob('*.deploying')))
