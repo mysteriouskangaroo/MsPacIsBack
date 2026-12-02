@@ -1,0 +1,47 @@
+; Act6 decoded U7 overlay. Replaces only unused legacy Pac-Man text3818-38BB.
+; Source-built before-change audits: no reads through real attract,54 boards,
+; all six scenes,fruit lifecycle and service. Native Ms.Pac-Man text is3Dxx.
+; tools/generate_act6_overlay.py emits equivalent physical-byte declarations.
+    ORG $3818
+ACT6_TEXT:
+    DW $0342
+    DB $43,$4F,$4E,$47,$52,$41,$54,$53,$40,$4D,$53,$25,$40,$50,$41,$43,$40,$4D,$41,$53,$54,$45,$52,$5B,$2F,$8F ; CONGRATS MS. PAC MASTER!
+    DW $0305
+    DB $01,$00,$00,$77,$00,$00,$00,$40,$50,$4F,$49,$4E,$54,$40,$42,$4F,$4E,$55,$53,$5B,$2F,$8F ; 100,000 POINT BONUS!
+    DW $02B8
+    DB $46,$49,$4E,$41,$4C,$40,$53,$43,$4F,$52,$45,$8F,$2F,$8F ; FINAL SCORE:
+    DW $033D
+    DB $54,$52,$59,$40,$46,$4F,$52,$40,$48,$49,$47,$48,$45,$52,$40,$53,$43,$4F,$52,$45,$5B,$2F,$8F ; TRY FOR HIGHER SCORE!
+    DW $035F
+    DB $54,$48,$41,$4E,$4B,$40,$59,$4F,$55,$40,$46,$4F,$52,$40,$50,$4C,$41,$59,$49,$4E,$47,$5B,$2F,$8F ; THANK YOU FOR PLAYING!
+    DB 0
+ACT6_INTRO_TEXT:
+    DW $026B
+    DB $54,$48,$45,$40,$45,$4E,$44,$2F,$8F ; THE END
+    DB 0
+; A=jump rows0..3, HL=top of five-row column, DE=upper/lower glyphs,
+; C=palette. Clear only this owned column; draw at baseline minus jump rows.
+ACT6_TILE:
+    PUSH AF
+    LD B,5
+ACT6_TILE_CLEAR:
+    LD (HL),$40
+    SET 2,H
+    LD (HL),C
+    RES 2,H
+    INC L
+    DJNZ ACT6_TILE_CLEAR
+    POP AF
+    ADD A,2
+    LD B,A
+ACT6_TILE_UP:
+    DEC L
+    DJNZ ACT6_TILE_UP
+    LD (HL),E
+    INC L
+    LD (HL),D
+    RET
+ACT6_SPIN:
+    DB $27,$3C,$3D,$3E
+    ASSERT $ <= $38BC
+    DS $38BC-$,$00

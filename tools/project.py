@@ -180,6 +180,15 @@ def apply_clearing_bonus_graphics(original,data,specification):
     return bytes(result)
 
 
+def apply_attract_challenge_graphics(original,data):
+    """Only the retired opening-quote glyph26; every other font pixel stays exact."""
+    if len(original)!=4096 or len(data)!=16:
+        raise ValueError('Attract question mark requires one16-byte glyph in a4096-byte5E')
+    if original[0x260:0x270]!=bytes.fromhex('000000000000000000ddee00ddee0000'):
+        raise ValueError('Attract question mark would overwrite an unreviewed glyph26')
+    return original[:0x260]+data+original[0x270:]
+
+
 def apply_centered_hud_graphics(original,data,specification):
     """Four-pixel translation, using fourteen audited legacy Pac-Man tiles."""
     if len(original)!=4096 or len(data)!=224 or tuple(specification['glyphs'])!=HUD_CENTER_GLYPHS or len(specification['original_glyphs'])!=14:
@@ -366,7 +375,7 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics','centered_hud_graphics','clearing_bonus_graphics'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics','centered_hud_graphics','clearing_bonus_graphics','attract_challenge_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.anchor or '..' in path.parts or path.suffix.lower()!='.asm':
@@ -693,6 +702,17 @@ def deploy_merged_archive(archive, settings, output, clone_override=None, extra_
 
 
 
+def assemble_act6_overlay(asm,output,assembler):
+    """Compile readable decoded source; caller verifies physical U7 agreement."""
+    target=output/'act6-overlay.bin';target.unlink(missing_ok=True)
+    run=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"act6-overlay.lst"}',f'--sym={output/"act6-overlay.sym"}',str(asm/'act6-overlay.asm')],capture_output=True,text=True)
+    write(output/'act6-overlay.log',run.stdout+run.stderr)
+    if run.returncode:raise ValueError('Act6 overlay assembly failed: '+run.stdout+run.stderr)
+    data=target.read_bytes()
+    if len(data)!=164:raise ValueError('Act6 overlay must occupy exactly3818-38BB')
+    return data
+
+
 def build(args):
     tree=ROOT/'src'/args.tree
     asm=tree/'asm'
@@ -869,6 +889,18 @@ def build(args):
             if assembled.returncode:raise ValueError('Help score assembly failed: '+assembled.stdout+assembled.stderr)
             help_scores=target.read_bytes()
             if len(help_scores)!=336 or settings['size']!=336:raise ValueError('Help artwork must emit21 exact character tiles')
+        challenge_graphics=None
+        if manifest.get('attract_challenge_graphics'):
+            settings=manifest['attract_challenge_graphics']
+            if (settings['offset'],settings['size'])!=(0x260,16):
+                raise ValueError('Attract question mark must use only reviewed glyph26')
+            source=asm/settings['source'];check_source_layout(source,0x260)
+            target=output/'assets/attract-question.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            assembled=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"attract-question.lst"}',str(source)],cwd=asm,text=True,capture_output=True)
+            write(output/'attract-question.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Attract question mark assembly failed: '+assembled.stdout+assembled.stderr)
+            challenge_graphics=target.read_bytes()
+            if len(challenge_graphics)!=16:raise ValueError('Attract question mark must emit16 source-built bytes')
         hybrid_graphics=[]
         for settings in manifest.get('hybrid_wall_graphics',[]):
             if (settings['offset'],settings['size'])not in ((0xc80,96),(0xf60,64)):
@@ -893,8 +925,71 @@ def build(args):
             data=target.read_bytes()
             if len(data)!=settings['size']:raise ValueError('Bonus source capacity mismatch: '+name)
             bonus_patches.append((settings,data))
+        act6_overlay=None
+        act6_graphics=None
+        if manifest.get('act6'):
+            check_source_layout(asm/'act6-overlay.asm',0x3818)
+            act6_overlay=assemble_act6_overlay(asm,output,assembler)
+            settings=manifest['act6_graphics']
+            if [g['glyph'] for g in settings['glyphs']]!=[0x27,0x3c,0x3d,0x3e,0x77,0x8f] or settings['size']!=96:
+                raise ValueError('Act6 art must occupy only six audited zero-write glyphs')
+            source=asm/settings['source'];check_source_layout(source,0)
+            target=output/'assets/act6-glyphs.bin';target.unlink(missing_ok=True)
+            run=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"act6-glyphs.lst"}',str(source)],capture_output=True,text=True)
+            write(output/'act6-glyphs.log',run.stdout+run.stderr)
+            if run.returncode:raise ValueError('Act6 art assembly failed: '+run.stdout+run.stderr)
+            act6_graphics=target.read_bytes()
+            if len(act6_graphics)!=96:raise ValueError('Act6 art must emit six exact16-byte glyphs')
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if manifest.get('attract_challenge'):
+            if enabled[0x3e86:0x3e88]!=bytes.fromhex('1a3b') or enabled[0x3497:0x349c]!=bytes.fromhex('0e54c39c34'):
+                raise ValueError('Attract challenge must hook only stage0F and preserve native Ms.Pac-Man animation')
+            if enabled[0x3b1a:0x3b2a]!=bytes.fromhex('3a094dfe71c29734cd9734c3f43c0000') or enabled[0x3cf4:0x3d00]!=bytes.fromhex('21083bcd622c21e03cc3622c'):
+                raise ValueError('Attract challenge must draw once on the native X113->114 stop')
+            if enabled[0x3cde:0x3ce0]!=bytes(2):raise ValueError('Retain live empty sound stream terminators3CDE/3CDF')
+            for line in manifest['attract_challenge']['lines']:
+                x,y=line['x'],line['y'];header=((29-x//8)*32+y//8-2).to_bytes(2,'little')
+                text=bytes(0x40 if c==' ' else 0x26 if c=='?' else ord(c) for c in line['text'])
+                expected=header+text+bytes.fromhex('2f8f2f80');start=line['record']
+                if enabled[start:start+len(expected)]!=expected:raise ValueError('Attract challenge text/position metadata mismatch')
+            checks.append('Attract challenge: stage0F only; native3497 unchanged; draw once at X113->114; two native white lines centered at x128,y184/200; no new RAM/I/O; retired U7 history3B08-29 and empty padding3CE0-FF; live3CDE/DF terminators retained; source-built guarded glyph26 question mark')
+        if manifest.get('act6'):
+            finale=manifest['act6']
+            if (finale['completed_board'],finale['bonus_points'],finale['native_award_points'],finale['award_frames'],finale['music_ticks'])!=(54,100000,5000,20,1280):
+                raise ValueError('Act6 must finish board54 with twenty native5000 awards and normal1280-tick Chase')
+            for address,expected in ((0x0706,'f204'),(0x0a6d,'5805'),(0x0558,'3ace4fb7ca8bb7fa2ab3'),(0xb789,'180c3a134efe35c26f0ac30fb300'),
+                                     (0x04f2,'3ace4fe640ca7c0acd18b4c31ebe'),(0x0456,'3e0632044ec34009'),
+                                     (0xb30f,'3e8032ce4f0e0ccd1f36219038cdde943e0632ac423e1632ac46c9'),
+                                     (0xb418,'af32ce4f32004fc9'),(0xbe1e,'32144ec349be'),(0xbe49,'32154ec35604'),
+                                     (0xbcf9,'110050c3652a'),(0x21fa,'32cc4ec3fa2f'),(0x2ffa,'32dc4ec9'),
+                                     (0x2d62,'c37016'),(0x1670,'3ace4fb7ca4e3605c50602dfc1c3722d'),
+                                     (0x2dc6,'cdb095'),(0x95b0,'c54f3ace4fb779280187dd770cc1c9'),
+                                     (0x97e3,'20012203240526072d091909'),(0xb374,'3a024fe63ffe203802ee3f'),
+                                     (0xb3c5,'3a094eb711fc4328021ee9215a4206061acdbdb71b10f9c9')):
+                expected=bytes.fromhex(expected)
+                if enabled[address:address+len(expected)]!=expected:raise ValueError(f'Act6 hook/allocation mismatch at{address:04X}')
+            # The adjacent direction tables are LIVE in service/attract. Only
+            # the independently audited physical6J330F-33FF copy is reclaimed.
+            if chips['pacman.6j'][0x2ff:0x30f]!=bytes.fromhex('00ff01000001ff0000ff01000001ff00'):
+                raise ValueError('Retain live physical6J32FF-330E direction tables')
+            if enabled[0x3818:0x38bc]!=act6_overlay:
+                raise ValueError('Act6 physical U7 differs from readable decoded overlay; regenerate source')
+            if enabled[0xb32a:0xb343]!=bytes.fromhex('2a0c4f7dfe8b200423220c4ffe94ca43b3fe93caddb3c3a334'):
+                raise ValueError('Act6 must run native six-channel clapper and skip only F7 title erase')
+            cursor=0x3818
+            for line in finale['lines']:
+                x,y,text=line['x'],line['y'],line['text']
+                if x<0 or x+len(text)*8>224 or y%8 or not 32<=y<=264:raise ValueError('Act6 text exceeds visible playfield')
+                header=(((232-x)//8)*32+(y-16)//8).to_bytes(2,'little')
+                data=bytes(0x40 if c==' ' else int(c) if c.isdigit() else {'.':0x25,'!':0x5b,',':0x77,':':0x8f}.get(c,ord(c)) for c in text)
+                record=header+data+bytes.fromhex('2f8f')
+                if enabled[cursor:cursor+len(record)]!=record:raise ValueError('Act6 text metadata differs from native-font source')
+                cursor+=len(record)
+            if cursor!=0x388f or enabled[cursor]!=0:raise ValueError('Act6 text overlaps intro/animation helper')
+            for address,expected in ((0xbde0,'fe12d8110d00fe24'),(0xbe2f,'fe12'),(0xbe35,'fe24')):
+                if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):raise ValueError('Speed/HUD tiers must change at boards19 and37')
+            checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby jumps/spins twice per64 frames; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six zero-write5E glyphs27/3C/3D/3E/77/8F; live32FF tables/decoder traps retained')
         if args.tree=='mspac-is-back':
             if enabled[0x0837:0x083a]!=bytes.fromhex('edb0c9') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2133]!=bytes.fromhex('f5c5d5'):
                 raise ValueError('Recurring reversal must retain native difficulty load and hook only timed matches')
@@ -911,7 +1006,7 @@ def build(args):
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
-            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060bcfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
+            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060ccfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
             if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e05') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or not screen_clear:
                 raise ValueError('HUD meters must keep five lives at left and five fruit icons at right')
             if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210f40'):
@@ -922,13 +1017,13 @@ def build(args):
         if manifest.get('clearing_bonus'):
             if manifest['clearing_bonus']!={'maximum_points':5000,'deadline_frames':5400,'round_to_points':10,'ram':'4FC3-4FCD','flash_half_period_frames':30}:
                 raise ValueError('Clearing bonus metadata must match the reviewed assembly/timer allocation')
-            for address,expected in ((0x06be,'cd13b7'),(0x08e5,'cd19b7'),(0x09e8,'0e020601cd16b7'),(0x09d9,'42'),(0x09f0,'45'),(0x24f3,'cd2004'),(0x0a90,'cdb0be'),(0x2d2e,'cde9b8'),(0xb8ff,'3a9c4ee6013dc83acd4fc9'),(0xbcf9,'0e12130c0d'),(0xbb88,'4204030600030c00'),(0xbba0,'4120ff86fe1c0fff'),(0xb8bb,'211815'),(0xb8cc,'111b00190e36')):
+            for address,expected in ((0x06be,'cd13b7'),(0x08e5,'cd19b7'),(0x09e8,'0e020601cd16b7'),(0x09d9,'42'),(0x09f0,'45'),(0x24f3,'cd2004'),(0x0a90,'cdb0be'),(0x2d2e,'cde9b8'),(0xb8ff,'3a9c4ee6013dc83acd4fc9'),(0xbcf9,'110050c3652a'),(0xbb88,'4204030600030c00'),(0xbba0,'4120ff86fe1c0fff'),(0xb8bb,'211815'),(0xb8cc,'111b00190e36')):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):
                     raise ValueError(f'Clearing bonus hook/data mismatch at {address:04X}')
-            if enabled[0xbe9b:0xbebc]!=bytes.fromhex('af21c34f060bcfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
+            if enabled[0xbe9b:0xbebc]!=bytes.fromhex('af21c34f060ccfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
                 raise ValueError('Clearing bonus must reset both players at a new game and only the clearing player on the next board')
             checks.append('Clearing bonus: 60Hz once/frame hook06BE, excluding4DA4 ghost-eaten pause/4DA5 death and non-active states; P1/P2 saturated16-bit clocks4FC3-6; natural-clear latch4FC7; scratch4FC8-CC/sound owner4FCD above downward4FC0 stack; nearest10 from5000 to0 at5400 ticks; native BCD/high-score/extra-life path; two upright rows with lowercase sec/pts!,240-tick flash hold; positive=three complete ORIGINAL Pac-Man dot sweeps via high BB8D repeat count3, zero=ORIGINAL Pac-Man death via preserved HIGH6J BB80; clear-only B8FF selector gives the original extra-life jingle priority over the clearing cue; ordinary Ms. Pac-Man sounds retained')
-            checks.append('Clearing bonus allocations: high physical6J B713-B7CA audited duplicated text, B54E-B57F/B8BB-B909/BE9B-BEBD prior padding; BCF9-BCFD compact maximum text in audited post-fruit padding; low6E051F-057B retired Pac-Man attract code; generated maze engine ends38BB; native U7 text, raw36A5 pointer table, diagnostics, sound streams and decoder traps retained')
+            checks.append('Clearing bonus allocations: high physical6J B713-B7CA audited duplicated text, B54E-B57F/B8BB-B909/BE9B-BEBD prior padding; BCF9-BCFF Act6 native5000 award in audited post-fruit padding; low6E051F-057B retired Pac-Man attract code; generated maze engine ends38BB; native U7 text, raw36A5 pointer table, diagnostics, sound streams and decoder traps retained')
         if centered_hud is not None:
             if enabled[0x21f7:0x21fa]!=bytes.fromhex('c350b6') or enabled[0x211a:0x211d]!=bytes.fromhex('c341b6'):
                 raise ValueError('Centered HUD requires the reviewed two-row cell and speed-cap helpers')
@@ -1046,6 +1141,15 @@ def build(args):
                 assets['5e']=apply_centered_hud_graphics(assets['5e'],centered_hud,json.loads((asm/'graphics/hud-centered.json').read_text()))
             if clearing_graphics is not None:
                 assets['5e']=apply_clearing_bonus_graphics(assets['5e'],clearing_graphics,json.loads((asm/'graphics/clearing-bonus.json').read_text()))
+            if challenge_graphics is not None:
+                assets['5e']=apply_attract_challenge_graphics(assets['5e'],challenge_graphics)
+            if act6_graphics is not None:
+                patched=bytearray(assets['5e'])
+                for i,entry in enumerate(manifest['act6_graphics']['glyphs']):
+                    start=entry['glyph']*16
+                    if patched[start:start+16]!=bytes.fromhex(entry['before']):raise ValueError('Act6 legacy glyph guard failed')
+                    patched[start:start+16]=act6_graphics[16*i:16*i+16]
+                assets['5e']=bytes(patched)
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)

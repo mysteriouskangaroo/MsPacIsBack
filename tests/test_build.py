@@ -15,6 +15,18 @@ spec.loader.exec_module(project)
 
 
 class SourceValidationTests(unittest.TestCase):
+    def test_attract_question_guards_retired_quote(self):
+        original=bytearray(4096)
+        original[0x260:0x270]=bytes.fromhex('000000000000000000ddee00ddee0000')
+        changed=project.apply_attract_challenge_graphics(bytes(original),bytes([1])*16)
+        self.assertEqual(changed[:0x260],original[:0x260])
+        self.assertEqual(changed[0x260:0x270],bytes([1])*16)
+        self.assertEqual(changed[0x270:],original[0x270:])
+        for source,data in ((bytes(4096),bytes(16)),(bytes(original),bytes(15)),(bytes(4095),bytes(16))):
+            with self.assertRaises(ValueError):project.apply_attract_challenge_graphics(source,data)
+        manifest=self.manifest();manifest['attract_challenge_graphics']={'source':'../roms/5e','size':16}
+        with self.assertRaises(ValueError):project.check_layout(manifest)
+
     def test_clearing_readout_guards_art_and_slots(self):
         slots=list(project.CLEAR_BONUS_GLYPHS)
         specification={'glyphs':slots,'original_glyphs':['00'*16]*7}

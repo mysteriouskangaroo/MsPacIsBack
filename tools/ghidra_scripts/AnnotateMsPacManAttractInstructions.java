@@ -17,6 +17,12 @@ public class AnnotateMsPacManAttractInstructions extends GhidraScript {
             setPlateComment(toAddr(0x3ed0), "Marquee bulb refresh increments4F01, masks to0F and stores it. It runs for stages00..0F, NEVER stage10. Stage02 also writes604F01. Therefore stage10 can temporarily own4F01 and retired animation pointer4F02/03; a new introduction naturally clears high marker bits before any next stage10.");
         }
         if (tree.equals("mspac-is-back")) {
+            if (enabled) {
+                createLabel(toAddr(0x3b1a), "ATTRACT_CHALLENGE_GATE", true);
+                createLabel(toAddr(0x3cf4), "ATTRACT_CHALLENGE_DRAW", true);
+                setPlateComment(toAddr(0x3b1a), "Stage0F table3E86 selects this wrapper. Only previous logical X113 calls native3497 then draws CAN YOU BEAT / ALL 54 STAGES? at x80/y184 and x72/y200, centered x128 beneath her final stop. Other frames tail-jump3497; animation ticks once per frame, no new persistent RAM. Retired low U7 fruit-history3B08-29 is bypassed by2BF4->8793. HIGH physical6J remains independent. Native help/start screen clearing owns cleanup.");
+                setPlateComment(toAddr(0x3cf4), "Two native2C62 records at3B08/3CE0, white0F, draw/clear terminators. This32-byte low U7 allocation starts AFTER preserved live empty sound streams3CDE/DF; physical6J fruit helper at HIGH BCE0 is separate. Audited baseline read controls cover attract/service, gameplay and fruit. Guarded font26 question mark replaces an unused opening quote only. No decode traps or hardware writes added.");
+            }
             createLabel(toAddr(0x0500), "HUD_GAME_OVER_CREDITS", true);
             setPlateComment(toAddr(0x0500), "Final-game0952 calls here once: clear6 cells in each wrapped bottom HUD row400D-4012/402D-4032 plus matching colors, exactly24 stores, then tail-JP native2BA1. Credit/life/fruit cells and original credit/free-play writer remain untouched.22FD's mode0/1 return timing stays exact; next READY restores meters.");
             createLabel(toAddr(0xb650), "HUD_CENTERED_CELL", true);

@@ -1,5 +1,35 @@
 # Attract title
 
+The starring sequence also displays `CAN YOU BEAT` / `ALL 54 STAGES?` in two
+white native-font lines beneath Ms. Pac-Man when she reaches her center stop.
+Both lines center at x128, matching her position and the marquee. They start
+at x80/y184 and x72/y200. Native uppercase keeps the existing visual style.
+
+Stage0F dispatch pointer3E86 selects U7 wrapper3B1A. On the last incoming
+step (logical X113), it calls unchanged3497 once, then draws records3B08 and
+3CE0 through native2C62. Other frames jump directly to3497. There is no new
+persistent RAM, extra animation tick, timer or hardware I/O. The normal
+instruction/start screen clear removes the prompt. Low U7 history3B08-29 was
+already bypassed by2BF4->8793; sound padding3CE0-FF follows preserved live
+empty streams3CDE/DF. Physical6J high-mirror code remains independent.
+
+Only physical U7 and graphics5E change for this addition. Guarded glyph26
+replaces the retired opening quote with a question mark. Allocation audits in
+`build/attract-challenge-baseline/` retain source-built predecessors and live
+read controls across attract/service, gameplay and fruit scenarios. They
+found no reads of the reclaimed low U7 bytes and no writes of glyph26.
+The board audit covers70000 frames, rather than claiming completion of the
+older93-board test after the new board54 finale.
+
+Run `python tools/test_attract_challenge.py` and `--installed`. These check
+three natural attract appearances, the exact text pixels, centering, unchanged
+first-animation state/timing and surrounding rasters, page cleanup, coin/start
+and service interruption. Comparison holds other workspace rule edits fixed
+and restores only the saved source-built U7/5E pair. The normal intro measured
+18112 T-states maximum IRQ work, below50688 T-states/frame; this bounded
+emulator observation does not establish physical hardware timing or readiness.
+Reports and snapshots are saved under the variation's build directory.
+
 The requested name, “Ms. Pac Is Back!!!”, appears as **MS. PAC IS BACK!!!**
 using the original uppercase font, orange palette and attract-screen title
 row. The original quotes and hyphen are removed; the period and three

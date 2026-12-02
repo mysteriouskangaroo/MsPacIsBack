@@ -34,7 +34,7 @@ end
 local table_levels=os.getenv("MSPAC_TABLE_LEVELS") or "0,1,3,4,12,13,29,45,61,255"
 for value in table_levels:gmatch("%d+") do
     local level=tonumber(value)
-    local denominator=level==0 and 100 or level<4 and 340 or level<5 and 380 or level<56 and 38 or 19
+    local denominator=level==0 and 100 or level<4 and 340 or level<5 and 380 or level<36 and 38 or 19
     for _,mode in ipairs({"normal","elroy1","elroy2","frightened","tunnel"}) do
         modes[#modes+1]={mode=mode,pattern=0,frames=16*denominator,level=level,stock_patterns=true}
     end
@@ -94,7 +94,9 @@ local function seed(test,first)
         mem:write_u8(0x4d2c+ghost,3)
     end
     -- The effective Ms. Pac-Man slowdown patch tests color bit 6.
-    for address=0x4400,0x47ff do mem:write_u8(address,(test.mode=="tunnel" or test.mode=="frightened_tunnel") and 0x40 or 0) end
+    -- Four identical bytes per write preserve the same complete color-RAM seed,
+    -- reducing Lua/C boundary overhead during full scheduler periods.
+    for address=0x4400,0x47fc,4 do mem:write_u32(address,(test.mode=="tunnel" or test.mode=="frightened_tunnel") and 0x40404040 or 0) end
     write16(0x4d39,0x2020) -- collision tile safely away from the seeded ghosts.
     write16(0x4d08,0x2020) -- pixel collision safely away as well.
     if first then

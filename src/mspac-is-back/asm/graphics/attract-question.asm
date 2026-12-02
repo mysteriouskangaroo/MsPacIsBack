@@ -1,0 +1,13 @@
+; Native-font-sized question mark in retired opening-quote glyph26.
+; Current title has no quotation marks. Guard original quote bytes at packaging.
+    ORG $0260
+; ..####..
+; .##..##.
+; .....##.
+; ....##..
+; ...##...
+; ........
+; ...##...
+; ........
+    DB $00,$00,$00,$AA,$AA,$00,$00,$00,$00,$66,$FF,$99,$88,$CC,$44,$00
+    ASSERT $ == $0270

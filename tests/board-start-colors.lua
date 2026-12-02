@@ -23,9 +23,9 @@ local function colors(base)
     return table.concat(result,",")
 end
 local function finish()
-    if table.concat(cutscene_boards,",")~="2,5,9,14,18" then failures[#failures+1]="cutscene schedule: "..table.concat(cutscene_boards,",") end
-    if #records~=93 then failures[#failures+1]="expected 93 active board starts; observed "..#records end
-    if early_handoffs~=92 then failures[#failures+1]="expected 92 next-board handoffs; observed "..early_handoffs end
+    if table.concat(cutscene_boards,",")~="2,5,9,14,18,54" then failures[#failures+1]="cutscene schedule: "..table.concat(cutscene_boards,",") end
+    if #records~=54 then failures[#failures+1]="unexpected active board starts: "..#records end
+    if early_handoffs~=53 then failures[#failures+1]="unexpected next-board handoffs: "..early_handoffs end
     -- Native animation state ends at4F5B; leave a four-byte guard below stack.
     if min_sp<0x4f60 then failures[#failures+1]="stack exceeded reviewed scratch range: "..min_sp end
     if irq_samples==0 or max_irq_cycles>=50688 then failures[#failures+1]="interrupt exceeded one frame or no samples: "..max_irq_cycles end
@@ -72,6 +72,7 @@ emu.register_frame_done(function()
         end
     end
     if frame<1000 or mem:read_u8(0x4e00)~=3 then return end
+    if #records==54 and mem:read_u8(0x4e04)==7 and mem:read_u8(0x4fce)==0 then finish();return end
     local n=mem:read_u8(0x4e13)
     if n~=lastlevel then lastlevel=n;active=0 end
     if n>=93 then finish();return end

@@ -1,10 +1,26 @@
 # Canonical rule analysis status
 
+## Centered attract challenge
+
+Mode1/stage0F table3E86 enters U7 wrapper3B1A. Native3497 still advances
+the six-channel Ms.Pac-Man script once per frame. When previous logical X
+at4D09 is113, call3497 (reaching114), then native2C62 draws CAN YOU BEAT
+and ALL 54 STAGES? from3B08/3CE0. Lines center at x128,y184/200 beneath
+her stop. All other frames tail-jump3497. The native next-page/start screen
+clear removes the text, with no added persistent RAM or timer.
+
+The allocation reuses bypassed low-U7 history3B08-29 and post-sound
+padding3CE0-FF; preserve live empty streams3CDE/DF and independent physical
+6J code at HIGH BCE0. Only physicalU7 and5E change. Glyph26 was a retired
+opening quote; source assembly and packaging guard its original16 bytes.
+Source-built baseline read audits and exact-package natural attract/input,
+pixel and animation checks are described in docs/ATTRACT_TITLE.md.
+
 ## Current variation board configuration
 
 The board table in `gamerules.md` supersedes the earlier progression recorded
 below. Canonical sources remain unchanged. Normal ghosts target stock-board1
-speed times1.33 on boards1-5,1.50 on6-37,1.70 on38-56 and1.80 on57+.
+speed times1.33 on boards1-5,1.50 on6-18,1.70 on19-36 and1.80 on37-54.
 1017 runs the1F9A wrapper twice per frame; native97C4 always runs first,
 retaining individual blue, tunnel, house and living-state gates.97D0 resets
 the16-bit phase4FC0/1 when overall4E13 differs from remembered4FC2, then calls
@@ -724,3 +740,52 @@ text remains in audited BCF9-BCFD padding.
 These effects are synthesized,
 not sampled recordings. `AnnotateMsPacManClearingBonus.java` reproduces the
 native/variation instruction comments. See `../../docs/CLEARING_BONUS.md`.
+
+
+## Act6 YOU WIN after board54
+
+The natural-clear path08E5->B719 still owns4FC7 only for the timed clearing
+award. Act6 instead uses the same shared completed-board scene dispatch as
+all earlier acts, so both a natural clear and rack skip of54 play YOU WIN.
+Ordinary natural clearing points/sounds remain first; the requested100000 is
+an additional win award. Rack skip receives the win award without a timed
+clearing award.
+
+Native scene dispatch0A2C clamps to21 entries. Only its final table word0A6D
+changes, to0558. With4FCE=0, B78B reloads the completed overall board:53 enters
+B30F; every other later board retains0A6F. This replaces the former natural-
+only trigger, so rack skips reach the sixth act like the first five. The new
+scene first owns4FCE=80 for the native clapper. B30F calls361F with C0C, initializing the six original Chase scripts without requesting music. B32A runs34A3 once/frame; the common lower-right script at4F0C skips only858B/F7 (title erase). ACT6 is drawn at the native42AC numeral and THE END at the native title position. Common8593 clears the middle playfield; private8594 marker defers the tableau to the following frame to avoid combining the clear/text costs in one IRQ.
+
+Tableau B343 requests Chase, publishes six frame/color pairs, and draws compact text from U7 decoded3818. Four ghosts and both parents use hardware sprites; Junior/Missy retain tile pairs1B/1C and1D/1E. AtB374, countdown modulo64 creates a symmetric0..31..0 arc. Both parents use Y176-height; children quantize height/8 into five-row private columns y160..199. Baby uses four rotated8x8 glyphs27/3C/3D/3E, changing orientation every8 ticks: two complete turns per64-frame jump. Comma77 and colon8F complete the requested native-font message. Six replaced glyphs had zero writes in all three source-built baseline audits. Diagnostic digits and live border glyphs stay intact; earlier scenes keep baby19/1A and their original positions/palettes.
+
+4FCE=54..41 decrements before twenty BCF9->2A65 packed-BCD5000 awards, preserving
+native extra-life/high-score/carry/rollover behavior. At40, B3C5 selects the
+winning player's native score-header glyphs43FC(P1) or43E9(P2) using4E09, copies
+six digits/spaces toward decreasing32-byte playfield columns at425A, and uses
+B7BD for white colors. FINAL SCORE therefore includes the actual clearing and
+final awards, rather than an independently computed total. Native scores retain
+six-digit rollover. Every message line fits the224-pixel visible playfield.
+
+The enabled Ms.Pac-Man overlay0A34 jumps over the Pac-Man music stores. Unlike
+a stock script scene, this intro enters361F after the native song stores; tableau21FA/2FFA explicitly request
+music2 on4ECC/4EDC. Music pointer selection2D62->1670 chooses Chase index2 on
+both caller-provided voice tables.95B0, hooked at2DC6, restores the original
+note/rest lengths only while4FCE owns the finale. Source-built canonical notes,
+control values, frequency shadows and relative onset times match at1280 ticks
+per voice. ActII remains640 ticks. There is no change to the sound clock/PROM.
+
+Countdown zero invokes2195 once and waits in original closing state33. New
+state34 gate04F2 retires4FCE and4F00, clears current logical/displayed lives
+through BE1E/BE49, setsstate06 and reuses0940. The winner cannot gain a resumed
+run from an extra life. If the opponent has lives,0961/0AA6 swaps its saved
+board/lives/state and toggles4E09; otherwise native game over follows. Scores
+remain in their original per-player slots. A new game clears4FC3-4FCE. Rack skips also stop after54.
+
+Physical allocation is241 bytes of the audited duplicated6J330F-33FF table,
+accessed through B30F, plus recorded prior padding/obsolete10000 readout
+space and audited unused U7 text3818-38BB. Readable act6-overlay.asm must
+assemble identically to the scrambled physical U7 declarations. New graphics
+are bounded to the six zero-write glyphs27/3C/3D/3E/77/8F. Native active low330F is a separate U7 table. The extended audit found
+adjacent32FF-330E direction-table reads during service/attract; those bytes are
+preserved. See docs/ACT6_YOU_WIN.md for runtime reports and hardware limits.

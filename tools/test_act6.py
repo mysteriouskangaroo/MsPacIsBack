@@ -1,0 +1,87 @@
+"""Act6: exact-package natural completion, final scores, music and player endings."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import project
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--installed',action='store_true')
+    args=p.parse_args()
+    out=project.ROOT/'src/mspac-is-back/build'
+    v=json.loads((out/'verification.json').read_text())
+    info=v['deployment'] if args.installed else v
+    archive=Path(info['archive']);overrides=project.runtime_overrides(info)
+    def verify():
+        assert v['status']=='passed' and v['packaged']
+        assert project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
+    verify();results={}
+    # All art comes from the pre-change source-built package. Preserve every
+    # unrelated glyph, including diagnostic digits and border tiles.
+    import generate_hybrid_mazes as art
+    manifest=json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
+    before=(out/'act6-celebration-baseline/assets/5e').read_bytes();after=(out/'assets/5e').read_bytes()
+    changed={e['glyph'] for e in manifest['act6_graphics']['glyphs']}
+    assert all(a==b or i//16 in changed for i,(a,b)in enumerate(zip(before,after)))
+    baby=[row for g in (0x19,0x1a)for row in art.wall_pixels(before[g*16:g*16+16])]
+    first=next(i for i,row in enumerate(baby)if any(row));pixels=tuple(baby[first:first+8])
+    for g in (0x27,0x3c,0x3d,0x3e):
+        assert art.wall_pixels(after[g*16:g*16+16])==pixels
+        pixels=tuple(tuple(pixels[7-x][y]for x in range(8))for y in range(8))
+    runtime=out/('act6-installed' if args.installed else 'act6')
+    for case in ('one','rack','p1','p2','both'):
+        where=runtime/case;where.mkdir(parents=True,exist_ok=True)
+        evidence=where/'act6-gameplay-result.json';evidence.unlink(missing_ok=True)
+        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig',
+                 '-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle',
+                 '-skip_gameinfo','-seconds_to_run','3000','-autoboot_delay','0',
+                 '-autoboot_script',str(project.ROOT/'tests/act6-gameplay.lua'),
+                 '-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+        with tempfile.TemporaryDirectory(prefix='inputs-',dir=where) as settings:
+            command[command.index('-cfg_directory')+1]=str(Path(settings)/'cfg')
+            run=subprocess.run(command,cwd=where,capture_output=True,text=True,timeout=90,
+                               env=dict(os.environ,MSPAC_ACT6_CASE=case))
+        (where/'mame.log').write_text(run.stdout+run.stderr)
+        assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
+        r=json.loads(evidence.read_text());assert r['passed'],r['failures']
+        assert r['awards']==20*len(r['scenes'])
+        # Source-built canonical Chase note/pitch stream is also exercised by
+        # test_missy_intermission.py. Finale must restore its exact 1280 ticks.
+        for scene in range(1,len(r['scenes'])+1):
+            for voice in (1,2):
+                notes=[n for n in r['notes'] if n['scene']==scene and n['voice']==voice]
+                ends=[n for n in r['ends'] if n['scene']==scene and n['voice']==voice]
+                assert len(notes)==(89 if voice==1 else 118),(case,scene,voice,len(notes))
+                assert sum(n['duration'] for n in notes)==1280
+                assert len(ends)==1 and ends[0]['frame']-notes[0]['frame']==1280
+                reference=project.ROOT/'src/speedup-originals/build/missy/music-result.json'
+                if reference.exists():
+                    old=[n for n in json.loads(reference.read_text())['notes'] if n['case']==2 and n['voice']==voice]
+                    assert len(old)==len(notes)
+                    for a,b in zip(old,notes):
+                        for key in ('note','duration','pointer','wave','octave','volume','kind','frequency'):
+                            assert a[key]==b[key],(case,scene,voice,key,a,b)
+                        assert a['frame']-old[0]['frame']==b['frame']-notes[0]['frame']
+        if case=='one':
+            from test_hud_border import png
+            old=png(out/'missy/snap/case-1-frame-40.png')[2]
+            new=png(where/'snap/act6-clapper-40.png')[2]
+            for y in range(88,128):
+                for x in range(40,80):
+                    if not(64<=x<72 and 112<=y<120):assert old[y][x]==new[y][x],('native clapper pixels',x,y)
+        results[case]=r;verify()
+        print('PASS Act6',case,':',len(r['scenes']),'wins;',r['awards'],'native awards;',r['max_scene_irq_cycles'],'max Act6 IRQ cycles',flush=True)
+    project.write(out/('act6-installed-report.json' if args.installed else 'act6-report.json'),dict(
+        passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],
+        archive=str(archive),clone_overrides=overrides,installed=args.installed,results=results,
+        limits='RAM-seeded completion/scores/deaths after real coin/start. Actual native IRQ/scoring/music/closing/handoffs/new games. Not interactive gameplay, listening or physical hardware timing validation.'))
+
+
+if __name__=='__main__':main()

@@ -42,8 +42,8 @@ def assert_title_change(before_u7, after_u7):
     assert all(a == b for i, (a, b) in enumerate(zip(old, new)) if i not in allowed)
 
 
-def assert_attract_raster(before, after, graphics):
-    """Allow only exact title, manufacturer W and yellow starring-name pixels."""
+def assert_attract_raster(before, after, graphics, historical_quotes=False):
+    """Allow only exact title/name/manufacturer and the centered challenge pixels."""
     assert before[:2] == after[:2] == (224, 288)
     if before == after:
         return False
@@ -52,13 +52,20 @@ def assert_attract_raster(before, after, graphics):
         for x in range(224):
             if not ((16 <= x < 200 and 56 <= y < 64) or
                     (208 <= x < 216 and 232 <= y < 240) or
-                    (80 <= x < 168 and 128 <= y < 136)):
+                    (80 <= x < 168 and 128 <= y < 136) or
+                    (80 <= x < 176 and 184 <= y < 192) or
+                    (72 <= x < 184 and 200 <= y < 208)):
                 assert a[y][x] == b[y][x], ('Unexpected attract pixel', x, y)
     xoffset = (64, 65, 66, 67, 0, 1, 2, 3)
 
-    def glyph_pixel(glyph, x, y, color):
+    def glyph_pixel(glyph, x, y, color, historical=False):
         n = glyph * 128 + (7-x)*8 + xoffset[y]
-        lit = any((graphics[(n+p)//8] >> (7-(n+p)%8)) & 1 for p in (0, 4))
+        data=graphics
+        if historical and historical_quotes and glyph==0x26:
+            data=graphics[:0x260]+bytes.fromhex('000000000000000000ddee00ddee0000')+graphics[0x270:]
+        if historical and glyph==0x27:
+            data=graphics[:0x270]+bytes.fromhex('000000000000000000eedd00eedd0000')+graphics[0x280:]
+        lit = any((data[(n+p)//8] >> (7-(n+p)%8)) & 1 for p in (0, 4))
         return color if lit else (0, 0, 0)
 
     if any(a[y][16:200] != b[y][16:200] for y in range(56, 64)):
@@ -67,7 +74,7 @@ def assert_attract_raster(before, after, graphics):
                 for x in range(16, 200):
                     cell, dx = divmod(x-origin, 8)
                     glyph = title[cell] if 0 <= cell < len(title) else 0x40
-                    expected = glyph_pixel(glyph, dx, y, (255, 184, 81))
+                    expected = glyph_pixel(glyph, dx, y, (255, 184, 81), rows is a)
                     assert rows[56+y][x] == expected, ('Title glyph', cell, dx, y)
     if any(a[y][208:216] != b[y][208:216] for y in range(232, 240)):
         for rows, glyph in ((a, 0x40), (b, 0x57)):
@@ -81,6 +88,13 @@ def assert_attract_raster(before, after, graphics):
                     cell,dx=divmod(x,8)
                     glyph=text[cell] if cell<len(text) else 0x40
                     assert rows[128+y][80+x]==glyph_pixel(glyph,dx,y,(255,255,0)),('Starring glyph',cell,dx,y)
+    for origin,yorigin,text in ((80,184,b'CAN@YOU@BEAT'),(72,200,b'ALL@54@STAGES&')):
+        if any(a[y][origin:origin+len(text)*8]!=b[y][origin:origin+len(text)*8] for y in range(yorigin,yorigin+8)):
+            for y in range(8):
+                for x in range(len(text)*8):
+                    assert a[yorigin+y][origin+x]==(0,0,0),('Previous challenge area',x,y)
+                    cell,dx=divmod(x,8)
+                    assert b[yorigin+y][origin+x]==glyph_pixel(text[cell],dx,y,(222,222,255)),('Challenge glyph',cell,dx,y)
     return True
 
 
@@ -120,7 +134,13 @@ def main():
             z.writestr('pacfast.6f' if name=='pacman.6f' else name,
                        original_title_u7 if name=='u7' else (out/'chips'/name).read_bytes())
         for name, _ in project.ASSETS:
-            z.writestr(name, (out/'assets'/name).read_bytes())
+            data=(out/'assets'/name).read_bytes()
+            if name=='5e':
+                # Historical title alone uses both retired quote glyphs. Restore
+                # their actual source-built pixels for the reference package.
+                historical=(baseline/'assets/5e').read_bytes()
+                data=data[:0x270]+historical[0x270:0x280]+data[0x280:]
+            z.writestr(name,data)
     for name, rompath in (('baseline', baseline_rompath), ('modified', archive.parent)):
         where = runtime/name
         where.mkdir(parents=True, exist_ok=True)

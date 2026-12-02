@@ -40,8 +40,8 @@ emu.register_frame_done(function()
  local c=cases[index]
  if stage=="load" then
   check(rw(0x4dbd)==expected_duration,"loaded duration")
-  local denominator=c.n==0 and 100 or c.n<4 and 340 or c.n<5 and 380 or c.n<56 and 38 or 19
-  local numerator=c.n==0 and 33 or c.n<4 and 59 or c.n<5 and 19 or c.n<37 and 7 or c.n<56 and 13 or 8
+  local denominator=c.n==0 and 100 or c.n<4 and 340 or c.n<5 and 380 or c.n<36 and 38 or 19
+  local numerator=c.n==0 and 33 or c.n<4 and 59 or c.n<5 and 19 or c.n<18 and 7 or c.n<36 and 13 or 8
   check(cpu.state.BC.value==denominator and cpu.state.DE.value==numerator,"speed fraction")
   check(rw(0x4fc0)==0 and mem:read_u8(0x4fc2)==c.n,"both cadence bytes reset on board change")
   local difficulty=mem:read_u8(rw(0x4e0a));local group=mem:read_u8(0x796+6*difficulty);local base=0x330f+42*group

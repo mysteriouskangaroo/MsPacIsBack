@@ -9,7 +9,7 @@ for p=0,1 do for _,t in ipairs({0,255,256,5399,65534,65535})do
  for _,s in ipairs({0,2,3,4,12,14,24,32,36})do for _,pause in ipairs({0,1,2})do add({kind="tick",p=p,ticks=t,state=s,pause=pause,mode=3})end end
  for _,mode in ipairs({0,1,2})do add({kind="tick",p=p,ticks=t,state=3,pause=0,mode=mode})end
 end end
-for p=0,1 do for _,level in ipairs({0,9,17,255})do for _,t in ipairs({0,1,3,1800,2700,3600,5373,5394,5395,5400,65535})do
+for p=0,1 do for _,level in ipairs({0,9,17,52,53,54,255})do for _,t in ipairs({0,1,3,1800,2700,3600,5373,5394,5395,5400,65535})do
  for _,initial in ipairs({0,9950,999990})do add({kind="award",p=p,level=level,ticks=t,initial=initial})end
 end end end
 for p=0,1 do add({kind="reset",p=p})end
@@ -50,7 +50,7 @@ local function begin()
   for a=0x4e80,0x4e8b do mem:write_u8(a,0)end
   score(0x4e80+4*c.p,c.initial);mem:write_u8(0x4e14,3);mem:write_u8(0x4e15,3);mem:write_u8(0x4e71,0x10)
   mem:write_u8(0x4e00,3);mem:write_u8(0x4e04,14);mem:write_u8(0x4e13,c.level)
-  mem:write_u8(0x4f00,0);mem:write_u8(0x4fc7,1);mem:write_u8(0x4ebc,0);word(0x4fc3+2*c.p,c.ticks)
+  mem:write_u8(0x4fce,0);mem:write_u8(0x4f00,0);mem:write_u8(0x4fc7,1);mem:write_u8(0x4ebc,0);word(0x4fc3+2*c.p,c.ticks)
   word(0x4c80,0x4cc0)
   mem:write_u8(0x4e9c,0x80) -- unrelated channel1 requests must remain intact.
   run(0xb716,true);cpu.state.BC.value=0x0102 -- both calls queue native white flash.
@@ -82,6 +82,7 @@ emu.register_frame_done(function()
   check(rw(0x4fc3+2*(1-c.p))==(c.p==0 and 4321 or 1234),'inactive timer')
   check(cpu.state.HL.value==0xabcd and cpu.state.BC.value==0x1234 and cpu.state.DE.value==0x5678 and (cpu.state.AF.value&255)==0xd7,'timer register/flag contract')
  elseif c.kind=='award' then
+  check(mem:read_u8(0x4fce)==0,'clearing award leaves shared cutscene ownership untouched')
   local points=bonus(c.ticks);local expected=(c.initial+points)%1000000
   check(bcd(0x4e80+4*c.p,3)==expected,'award/carry/rollover/duplicate')
   check(bcd(0x4e80+4*(1-c.p),3)==0,'inactive score')

@@ -79,12 +79,14 @@ def main():
     snapshots=0
     for frame in (1000,1500):
         name='attract-'+str(frame)+'.png'
-        assert_attract_raster(png(runtime/'attract-baseline/snap'/name),png(runtime/'attract-modified/snap'/name),(out/'assets/5e').read_bytes())
+        assert_attract_raster(png(runtime/'attract-baseline/snap'/name),png(runtime/'attract-modified/snap'/name),(out/'assets/5e').read_bytes(),historical_quotes=True)
         snapshots+=1
     for name in ('baseline','modified'):
         audit=json.loads((runtime/('attract-'+name)/'attract-glyph-audit.json').read_text())
         assert audit['frames']==10000 and audit['unsafe_writes']==0
-    before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,*score_slots,*range(0xc8,0xce),*range(0xf6,0xfa)) for p in range(g*16,(g+1)*16)}
+    before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,0x26,*score_slots,*range(0xc8,0xce),*range(0xf6,0xfa)) for p in range(g*16,(g+1)*16)}
+    for e in json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text())['act6_graphics']['glyphs']:allowed.update(range(e['glyph']*16,(e['glyph']+1)*16))
+    allowed.update(range(0x260,0x270)) # Guarded retired quote -> challenge question mark.
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
         initial_ready=startup,game_over=endings,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board/final-life/remaining-credit seeds; real opening/restart READY and native game-over cleanup. Exact displayed HUD pixels and previous source-built introduction comparison. Not complete gameplay or physical timing.')

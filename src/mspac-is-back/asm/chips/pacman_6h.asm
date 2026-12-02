@@ -281,7 +281,11 @@ MISSY_TITLE:
     DS $21F7-$,0
 HUD_DRAW_CELL:
     JP $B650 ; split the original8px artwork across both HUD rows, centered4px down.
-    DS $2200-$,0
+    ASSERT $ == $21FA
+ACT6_START_MUSIC:
+    LD ($4ECC),A
+    JP $2FFA
+    ASSERT $ == $2200
 MISSY_DECORATIONS:
     PUSH BC
     PUSH DE
@@ -1671,7 +1675,9 @@ CUTSCENE_HUD_GATE:
     DB $AD ; $2DA3 | reference: 2f                     ; #2FAD ; byte is FF
     DB $2F,$47,$E6,$1F,$28,$03,$DD,$70,$0D,$DD,$4E,$09,$DD,$7E,$0B,$E6 ; $2DA4
     DB $08,$28,$02,$0E,$00,$DD,$71,$0F,$78,$07,$07,$07,$E6,$07,$21,$B0 ; $2DB4
-    DB $3B,$D7,$DD,$77,$0C,$78,$E6,$1F,$28,$09,$E6,$0F,$21,$B8,$3B,$D7 ; $2DC4
+    DB $3B,$D7                 ; original duration-table lookup through2DC5.
+    CALL $95B0                 ; restore normal Chase tempo ONLY while Act6 owns4FCE.
+    DB $78,$E6,$1F,$28,$09,$E6,$0F,$21,$B8,$3B,$D7
     DB $DD,$77,$0E,$DD,$6E,$0E,$26,$00,$DD,$7E,$0D,$E6,$10,$28,$02,$3E ; $2DD4
     DB $01,$DD,$86,$04,$CA,$E8,$2E,$C3,$E4,$2E,$DD,$7E,$00,$A7,$20,$27 ; $2DE4
     DB $DD,$7E,$02,$A7,$C8,$DD,$36,$02,$00,$DD,$36,$0D,$00,$DD,$36,$0E ; $2DF4
@@ -1752,7 +1758,10 @@ CUTSCENE_HUD_GATE:
     DB $C4,$C5,$F5,$F4,$F3,$F2,$CD,$CC,$F9,$F8,$C6,$C7,$FC,$FD,$FE,$FF
 ; END GENERATED HYBRID 2FBA
     ASSERT $ == $2FFA
-    DS $2FFE-$,$00
+ACT6_START_SECOND_VOICE:
+    LD ($4EDC),A
+    RET
+    ASSERT $ == $2FFE
     DB CHECKSUM_EVEN,CHECKSUM_ODD
     ASSERT $ == $3000
     ASSERT $ == $3000

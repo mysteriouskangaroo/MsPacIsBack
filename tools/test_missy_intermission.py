@@ -87,7 +87,9 @@ def main():
     assert native[0x70b:0x70d]==bytes.fromhex('953d')
     assert modified[0x70b:0x70d]==bytes.fromhex('30b6')
     expected[0x70b:0x70d]=bytes.fromhex('30b6')
-    assert modified==expected, 'U7 changed outside Chase durations, title data and exact instruction handoff'
+    for lo,hi in ((0x3b08,0x3b2a),(0x3ce0,0x3d00),(0x3e86,0x3e88),(0x3818,0x38bc)):
+        expected[lo-0x3000:hi-0x3000]=modified[lo-0x3000:hi-0x3000] # U7 view starts at3000.
+    assert modified==expected, 'U7 changed outside reviewed music/title/attract allocations'
     music_checks=check_music(reports['speedup-originals']['music'],reports['mspac-is-back']['music'])
     assert len(before['scenes'])==len(after['scenes'])==5
     for a,b in zip(before['scenes'],after['scenes']):

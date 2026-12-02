@@ -497,6 +497,11 @@ CLEAR_BONUS_RECOLOR_DONE:
     CP 1                       ; original24F3/24F4 A and flag contract.
     RET
     ASSERT $ <= $045F
+    ASSERT $ == $0456
+ACT6_HANDOFF:
+    LD A,6
+    LD ($4E04),A
+    JP $0940                   ; native one/two-player handoff; finished player has zero lives.
     DS $045F-$,$00
     DB $EF ; $045F | reference: rst     #28		; insert task #00 - clears the maze
     DB $00 ; $0460 | reference: 01
@@ -587,6 +592,14 @@ HELP_FINISHED:
     CALL $2675                 ; retire illustrated ghost before native demo setup.
     JP $3EC9                   ; unchanged demo entry clears lives and runs057C.
     ASSERT $ <= $0500
+    ASSERT $ == $04F2
+ACT6_END_GATE:
+    LD A,($4FCE)
+    AND $40                    ; only an initialized Act6 owns the final handoff.
+    JP Z,$0A7C                 ; original next-board path for every other scene/board.
+    CALL $B418                 ; retire finale and cutscene publication; A=0.
+    JP $BE1E                   ; clear lives, then native0940; no board55 initialization.
+    ASSERT $ == $0500
     DS $0500-$,$00
 ; Native0940 confirmed that BOTH players are out before0952 calls this.
 ; Clear only the two meter rows, then draw CREDIT/FREE PLAY through2BA1.
@@ -627,14 +640,6 @@ CLEAR_BONUS_ANCHOR:
     PUSH AF
     LD DE,$4FC9                 ; four decimal digits: time<=1092, normal award<=9990.
     LD BC,$0440
-    LD A,($4FC8)
-    OR A
-    JR Z,CLEAR_BONUS_DIGIT
-    LD DE,$BCF9                 ; exceptional10000 uses five compact native-white tiles.
-    LD BC,$0500
-    POP AF
-    XOR A                      ; static endpoint row already includes pts!.
-    PUSH AF
 CLEAR_BONUS_DIGIT:
     LD A,B
     CP 1
@@ -653,14 +658,33 @@ CLEAR_BONUS_CELL:
     INC DE
     DJNZ CLEAR_BONUS_DIGIT
     POP AF
-    OR A
-    RET Z
     LD B,2
 CLEAR_BONUS_UNITS:
     CALL $B7BD
     INC A
     DJNZ CLEAR_BONUS_UNITS
     RET
+    ASSERT $ <= $057C
+    ASSERT $ == $0558
+; Act6 dispatch, entered only by the original clamped cutscene table at0A6D.
+;4FCE=0 enters the shared completed-board gate;54..40 owns20 native awards/hold.
+ACT6_FRAME:
+    LD A,($4FCE)
+    OR A
+    JP Z,$B78B                 ; completed board54 initializes once, including rack skip.
+    JP M,$B32A                 ; intro phase uses the native clapper scripts.
+    LD HL,($4F02)              ; retired scene script RAM:1280 native music ticks.
+    DEC HL
+    LD ($4F02),HL
+    LD A,H
+    OR L
+    JP Z,$2195                 ; one original closing timer; native state20->21.
+    LD HL,$4FCE
+    LD A,(HL)
+    CP $40
+    JP Z,$B374                 ; celebration and current player final score after all awards.
+    DEC (HL)
+    JP $BCF9                   ; one native award/frame,20 times=100000 total.
     ASSERT $ <= $057C
     DS $057C-$,$00
     DB $CD,$BE,$06 ; $057C | reference: call    #06be		; jump to new subroutine based on game state
@@ -826,7 +850,9 @@ CLEAR_BONUS_UNITS:
     DB $40,$09,$0C,$00,$72,$09,$88,$09,$0C,$00,$D2,$09,$D8,$09,$0C,$00 ; $06CE
     DB $E8,$09,$0C,$00,$FE,$09,$0C,$00,$02,$0A,$0C,$00,$04,$0A,$0C,$00 ; $06DE
     DB $06,$0A,$0C,$00,$08,$0A,$0C,$00,$0A,$0A,$0C,$00,$0C,$0A,$0C,$00 ; $06EE
-    DB $0E,$0A,$0C,$00,$2C,$0A,$0C,$00,$7C,$0A,$A0,$0A,$0C,$00,$A3,$0A ; $06FE
+    DB $0E,$0A,$0C,$00,$2C,$0A,$0C,$00 ; $06FE: original states30..33.
+    DW ACT6_END_GATE            ; state34: retire only a completed winner, otherwise native0A7C.
+    DB $A0,$0A,$0C,$00,$A3,$0A
     DB $78 ; $070E | reference: ld      a,b		; load A with parameter from task
     DB $A7 ; $070F | reference: and     a		; == #00 ?
     DB $20,$04 ; $0710 | reference: jr      nz,#0716        ; no, skip ahead
@@ -1279,7 +1305,7 @@ CLEAR_BONUS_UNITS:
     DW $2297                 ; after stage18: ActV Surprise
     DW $0A6F                 ; after stage19: continue without a cutscene
     DW $0A6F                 ; after stage20: continue without a cutscene
-    DW $0A6F                 ; after stage21: continue without a cutscene
+    DW ACT6_FRAME            ; native clamp21+: only armed board54 becomes ACT6 YOU WIN
     ASSERT $ == $0A6F
     DB $21,$04,$4E ; $0A6F | reference: ld      hl,#4e04	; load HL with level state subroutine #
     DB $34 ; $0A72 | reference: inc     (hl)
@@ -1933,6 +1959,13 @@ RISK_HISTORY_COLOR_CORNER:
     RET NZ
     JP $817A
     ASSERT $ <= $0FFE
+    ASSERT $ == $0FF8
+ACT6_GALAGA_TILES:
+    DW $4257                   ; x88,y200, avoiding ActV sentinel4238.
+    DB $19
+    DW $4258
+    DB $1A
+    ASSERT $ == $0FFE
     DS $0FFE-$,$00
     DB CHECKSUM_EVEN,CHECKSUM_ODD
     ASSERT $ == $1000

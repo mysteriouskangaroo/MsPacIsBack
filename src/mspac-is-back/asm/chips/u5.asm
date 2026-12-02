@@ -118,7 +118,9 @@ RISK_ICON_NATIVE:
     INC L                      ; bounded HUD low byte02..0C -> top-left.
     JP RISK_ICON_CORNER
     DS $8160-$,$FF
-    DB $73,$02,$C3,$4E,$36,$0C,$DD,$35,$A7,$ED,$52,$C0,$AF,$00,$3C,$32 ; $8160
+    DB $73,$02                 ; original2D60 store finishes here.
+    JP $1670                   ; overlay2D62: Act6 selects Chase; ordinary364E unchanged.
+    DB $0C,$DD,$35,$A7,$ED,$52,$C0,$AF,$00,$3C,$32
     ASSERT $ == $8170
 BONUS_POINTS_FRAME_BODY:
     LD C,A

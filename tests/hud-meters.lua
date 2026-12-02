@@ -62,7 +62,7 @@ emu.register_frame_done(function()
  if phase=="load" then
   duration=rw(0x4dbd)
   if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then
-   expect_meter(0x4012,0x1f,c.n<5 and 5 or c.n<37 and 8 or c.n<56 and 11 or 13,1)
+   expect_meter(0x4012,0x1f,c.n<5 and 5 or c.n<18 and 8 or c.n<36 and 11 or 13,1)
    local seconds=c.n==0 and 6 or c.n<3 and 5 or c.n<5 and 4 or c.n<9 and 3 or c.n<18 and 2 or 0
    check(duration==(seconds==0 and 1 or seconds*120),"board-table energizer duration")
    expect_meter(0x400f,0x24,(c.mode==2 and 16 or math.min(16,math.floor(duration/45))),5)
@@ -76,7 +76,7 @@ emu.register_frame_done(function()
  end
  check(hex(0x4d00,0x200)==before,"HUD modified gameplay RAM")
  check(cpu.state.IX.value==ix and cpu.state.IY.value==iy,"HUD modified index registers")
- local speed=c.n<5 and 5 or c.n<37 and 8 or c.n<56 and 11 or 13;local energy=math.min(16,math.floor(duration/45))
+ local speed=c.n<5 and 5 or c.n<18 and 8 or c.n<36 and 11 or 13;local energy=math.min(16,math.floor(duration/45))
  if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then expect_meter(0x4012,0x1f,speed,1);expect_meter(0x400f,0x24,(c.mode==2 and 16 or energy),5)
  else check(mem:read_u8(0x4012)==0x40 and mem:read_u8(0x400f)==0x40,"meters leaked outside gameplay") end
  local after=hex(0x4000,0x800)

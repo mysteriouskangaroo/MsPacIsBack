@@ -55,7 +55,7 @@ def main():
     (output/('board-rack-skip'+('-installed'if args.installed else'')+'-report.json' if args.rack_skip else 'board-start-colors-installed-report.json' if args.installed else 'board-start-colors-report.json')).write_text(json.dumps(result,indent=2)+'\n')
     if not result['passed']:
         raise ValueError('Board-start color checks failed: '+str(result['failures'][:8])+f' ({len(result["failures"])} failures total)')
-    print('PASS board-start colors: 93 real transitions, post-intermission handoffs hardware sprite attributes and HUD glyph confinement')
+    print('PASS board-start colors:',result['boards'],'real starts, post-intermission handoffs, hardware sprite attributes and HUD glyph confinement')
     return 0
 
 

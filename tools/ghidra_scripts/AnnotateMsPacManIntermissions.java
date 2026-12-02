@@ -41,7 +41,7 @@ public class AnnotateMsPacManIntermissions extends GhidraScript {
             setPlateComment(toAddr(0x35cb),"Mark per-channel completion4F1F+B; when all six complete and4E02=0, JP2195 schedules ordinary end wait. Preserve scoring, sound shutdown and next-board handoff.");
         }
         if(tree.equals("mspac-is-back")) {
-            setPlateComment(toAddr(0x0a45),"Variation: run ActsI/II/III Junior/IV Missy/V Surprise after completed stages2/5/9/14/18. Keep21 table words and the native clamp; all other entries continue0A6F. Stage19 starts the next maze loop. Custom gates use4E13=0D/11; numeral CP03 gives carry0, then RRA/RRCA/INC maps these odd values to04/05 without growing the bounded helper.");
+            setPlateComment(toAddr(0x0a45),"Variation: run ActsI/II/III Junior/IV Missy/V Surprise after completed stages2/5/9/14/18. Keep21 table words and the native clamp; final clamped word0A6D now enters Act6 gate0558. Both natural and rack-test completion of board54 initialize the native ACT6/THE END clapper and finale; all other later boards retain0A6F. Stage19 starts the next maze loop. Custom gates use4E13=0D/11; numeral CP03 gives carry0, then RRA/RRCA/INC maps these odd values to04/05 without growing the bounded helper.");
             long[] helpers={0x21a8,0x21d0,0x2200,0x22c9};
             String[] helperNames={"MISSY_TEXT_GATE","MISSY_ACT_ENTRY","MISSY_DECORATIONS","MISSY_ACTIVE"};
             for(int i=0;i<helpers.length;i++) {createLabel(toAddr(helpers[i]),helperNames[i],true);disassemble(toAddr(helpers[i]));}

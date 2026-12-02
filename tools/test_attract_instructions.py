@@ -56,11 +56,24 @@ def main():
         for a in range(start,end):mask[a-0x8800]=255
     physical=project.encode_u6(bytes(mask))
     allowed['u6']={i for i,v in enumerate(physical)if v}
+    # Independently guarded Act6 additions; the instruction scene stays exact.
+    allowed['pacman.6e']|={0x706,0x707}
+    allowed['pacman.6h']|=set(range(0xdc6,0xdc9))
+    allowed['pacman.6j']|=set(range(0x30f,0x400))|{0xcfe}
+    allowed['u5']|={project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(0x8162,0x8165)}
+    # Source-built attract challenge has its own structural/graphics guards.
+    allowed['u7']|={project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0)) for lo,hi in ((0x3b08,0x3b2a),(0x3ce0,0x3d00),(0x3e86,0x3e88),(0x3818,0x38bc)) for a in range(lo,hi)}
+    # Independent board54 finale handoff; source build pins the exact stub.
+    allowed['pacman.6h'].update(range(0xffa,0xffe))
+    # Independent centered challenge uses only these audited low-U7 allocations.
+    allowed['u7'].update(project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in (*range(0x3b08,0x3b2a),*range(0x3ce0,0x3d00),0x3e86,0x3e87))
     for name,_,_ in project.CHIPS:
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in allowed.get(name,set())),name
     art=json.loads((asm/'graphics/help-scores.json').read_text())
-    changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,*range(0xc8,0xce),*range(0xf6,0xfa)) for i in range(g*16,(g+1)*16)}
+    changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,0x26,*range(0xc8,0xce),*range(0xf6,0xfa)) for i in range(g*16,(g+1)*16)}
+    for e in json.loads((asm/'manifest.json').read_text())['act6_graphics']['glyphs']:changed.update(range(e['glyph']*16,(e['glyph']+1)*16))
+    changed.update(range(0x260,0x270)) # Guarded unused quote -> question mark.
     for name,_ in project.ASSETS:
         before=(baseline/'assets'/name).read_bytes();after=(out/'assets'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if name!='5e' or i not in changed),name
@@ -90,7 +103,7 @@ def main():
         assert [r['pointer'] for r in reveals]==[line['record'] for line in spec['lines']]+[spec['data_end']-1,0]
         assert [b['frame']-a['frame'] for a,b in zip(reveals,reveals[1:])]==[30]+[45]*len(spec['lines'])
     for frame in (500,1000,1500):
-        assert_attract_raster(png(refwhere/'snap'/f'intro-{frame}.png'),png(where/'snap'/f'intro-{frame}.png'),(out/'assets/5e').read_bytes())
+        assert_attract_raster(png(refwhere/'snap'/f'intro-{frame}.png'),png(where/'snap'/f'intro-{frame}.png'),(out/'assets/5e').read_bytes(),historical_quotes=True)
     # Decode each packaged character and its actual PROM colors independently of
     # the renderer; compare every pixel of all native icons and score sprites.
     glyphs=(out/'assets/5e').read_bytes();sprites=(out/'assets/5f').read_bytes()

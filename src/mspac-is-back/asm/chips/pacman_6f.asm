@@ -694,6 +694,20 @@ GHOST_BLINK_DONE:
 ; final history call already clobbers AF/BC/DE/HL; IX/IY stay untouched.
 HUD_SPEED_SELECT:
     JP $BE24 ; floor(boost*13/80):5/8/11/13 pixels, max80%.
+    ASSERT $ == $1670
+; Enabled U5 overlay2D62 routes music selection here. Only the final owner
+; selects Chase index2 regardless of the board; all other music stays native.
+ACT6_MUSIC_SELECT:
+    LD A,($4FCE)
+    OR A
+    JP Z,$364E
+    DEC B
+    PUSH BC
+    LD B,2
+    RST $18
+    POP BC
+    JP $2D72
+    ASSERT $ == $1680
     DS $1680-$,0
 HUD_ENERGY_DRAW:
     LD HL,$400F ; second horizontal meter, upright(112,272)
@@ -1674,7 +1688,7 @@ HUD_ENERGY_DRAW:
 ; Original normal populations are 15/32, 17/32, 19/32 (boards 1, 2-4, 5+).
 ; First five boards all retain the CURRENT board1 target, exactly +33%.
 ; Bonus fractions33/100,59/340,19/380 cancel native populations15/17/19.
-; Boards6-37 use7/38;38-56 use13/38;57+ use8/19 extra passes.
+; Boards6-18 use7/38;19-36 use13/38;37-54 use8/19 extra passes.
 ; Blinky still selects his original Elroy masks: preserve each board's
 ; proportional low-dot boost. Blue/tunnel mask selection stays in stock code.
 ;

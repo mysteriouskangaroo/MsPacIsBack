@@ -302,6 +302,15 @@ MAZE_TABLE_FOUND:
     POP DE
     RET
     ASSERT $ <= $94EC
+    ASSERT $ == $94DE
+ACT6_DRAW_TEXT:
+    LD B,0
+    CALL $2C62                 ; native font and constant white palette; draw-only records.
+    INC HL
+    LD A,(HL)                  ; compact draw-only records omit unused clear suffix.
+    OR A
+    JR NZ,ACT6_DRAW_TEXT
+    RET
     DS $94EC-$,$00
     ASSERT $ == $94EC
     DB $21,$1C,$95,$CD,$BD,$94,$11,$34,$4E,$69,$60,$4E,$23,$46,$23 ; $94EC
@@ -352,6 +361,19 @@ MAZE_PALETTE_MOD6:
     JP $24E1                   ; native fill/HUD/door/tunnel path; E retained.
 MAZE_PALETTE_TABLE:
     DB $1D,$16,$14,$07,$10,$18
+    ASSERT $ == $95B0
+ACT6_MUSIC_DURATION:
+    PUSH BC
+    LD C,A
+    LD A,($4FCE)
+    OR A
+    LD A,C
+    JR Z,ACT6_DURATION_STORE
+    ADD A,A                    ; Act6 only: restore original Chase note lengths.
+ACT6_DURATION_STORE:
+    LD (IX+$0C),A              ; original2DC6 duration store, all other notes exact.
+    POP BC
+    RET
     DS $95C2-$,$FF
     ASSERT $ == $95C2
     DB $FF
@@ -413,6 +435,9 @@ GHOST_SPEED_TIER:
     LD ($4FC0),HL              ; reset BOTH phase bytes on each board change.
 SPEED_BOARD_UNCHANGED:
     JP $BDC0                   ; complete selector in reviewed HIGH6J helper space.
+    ASSERT $ == $97E3
+ACT6_ACTOR_FRAMES:
+    DB $20,1,$22,3,$24,5,$26,7,$2D,9,$19,9
     DS $97F0-$,$FF
     ASSERT $ == $97F0          ; $97F0-$97F7 are decoder-disable read traps!
     DB "Hello, Nakamura!"      ; original unused greeting; never execute/read as code.

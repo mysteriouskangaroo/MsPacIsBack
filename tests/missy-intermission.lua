@@ -52,7 +52,7 @@ end
 -- handling. Read-only taps do not drive the music or patch the loaded ROM set.
 for voice,base in ipairs({0x4ecc,0x4edc}) do
  taps[#taps+1]=mem:install_write_tap(base+12,base+12,"music_duration_"..voice,function(offset,data)
-  if in_music_scene() and cpu.state.PC.value==0x2dc9 and mem:read_u8(base)~=0 then
+  if in_music_scene() and cpu.state.PC.value==(variant and 0x95bd or 0x2dc9) and mem:read_u8(base)~=0 then
    local pointer=mem:read_u8(base+6)+256*mem:read_u8(base+7)
    pending_music[base]={frame=frame,case=index,voice=voice,note=mem:read_u8(pointer-1)&0x1f,duration=data,pointer=pointer,
     wave=mem:read_u8(base+3),octave=mem:read_u8(base+4),volume=mem:read_u8(base+9),kind=mem:read_u8(base+11)}

@@ -3,8 +3,8 @@
 Based on the original `mspacmnf` speedup-chip version.
 
 - Ms. Pac-Man retains the original fast-chip movement behavior.
-- Normal roaming ghosts move +33% on boards 1-5, +50% on boards 6-37,
-  +70% on boards 38-56, and +80% from board 57, relative to unmodified
+- Normal roaming ghosts move +33% on boards 1-5, +50% on boards 6-18,
+  +70% on boards 19-36, and +80% on boards 37-54, relative to unmodified
   board-1 normal ghosts. The table's 33.33% preserves the existing exact +33%.
   These targets
   cancel the stock board-2/5 speed increases instead of compounding them.
@@ -63,7 +63,9 @@ Based on the original `mspacmnf` speedup-chip version.
   Pac-Man dot-eating sounds; zero plays the ORIGINAL Pac-Man death sound.
   When the bonus earns an extra life, its original jingle takes priority over
   the clearing cue.
-  Ordinary Ms. Pac-Man sounds remain. Rack-test skips earn no award or cue.
+  Ordinary Ms. Pac-Man sounds remain. Rack-test skips earn no timed clearing award or cue. Skipping board54
+  still plays Act6 and awards the100,000-point win bonus, like the earlier
+  acts in the rack-skip sequence.
 - Existing scoring and collision handlers remain in use. Extra ghost movement
   checks contact before and after its additional step.
 - Energizer blue time follows the table - native difficulty is obsolete.
@@ -76,7 +78,17 @@ Based on the original `mspacmnf` speedup-chip version.
   board1 remains visibly filled. Blinky's extra low-dot boost is not the meter input.
   Energizer fill is floor(duration*16/6) pixels, with6 seconds equal100%;
   it reads the full board duration, not its remaining countdown.
-- The game ends after stage 54 is completed and awards a 100,000 point bonus. 
+- Completing board54 awards100,000 extra points and plays ACT6 YOU WIN.
+  A native clapperboard introduces ACT6 / THE END.
+  The congratulations screen shows the winning player's final score including
+  both the clearing bonus and the win award. Pac-Man, Ms. Pac-Man, Junior,
+  Missy, baby Galaga and all four ghosts celebrate together while the original
+  Chase music plays at its normal pace. Pac-Man, Ms.Pac-Man, Junior and Missy
+  repeatedly jump; baby Galaga jumps and spins twice each time. The bonus is
+  shown above the cast; FINAL SCORE, TRY FOR HIGHER SCORE! and THANK YOU FOR
+  PLAYING! appear below. Act2 keeps its existing faster pace.
+  The winner's run ends; in a two-player game the other player continues with
+  their own board, lives and score. No winning player advances to board55.
 
 ## Board Parameter Configuration
 

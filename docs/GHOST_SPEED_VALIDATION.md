@@ -13,9 +13,9 @@ The fast-chip variation uses normal roaming ghost speeds relative to
 | 1 | 33% | 1995 / 1600 | 1.246875 |
 | 2-4 | 33% | 6783 / 5440 | 1.246875 |
 | 5 | 33% | 7581 / 6080 | 1.246875 |
-| 6-37 | 50% | 855 / 608 | 1.40625 |
-| 38-56 | 70% | 969 / 608 | 1.59375 |
-| 57 onward | 80% | 513 / 304 | 1.6875 |
+| 6-18 | 50% | 855 / 608 | 1.40625 |
+| 19-36 | 70% | 969 / 608 | 1.59375 |
+| 37-54 | 80% | 513 / 304 | 1.6875 |
 
 The different sampling windows cover complete fractional-scheduler and
 movement-mask periods. Board 5's original speed increase is cancelled,
@@ -38,13 +38,13 @@ exception. Eyes and house movement remain unchanged.
   original player speedup, startup entry points and bank mappings.
 - Two-pass checksum compensation: original startup failure branch retained,
   even/odd byte-lane sums zero in all three checked base ROMs.
-- 39 ROM-free source/deployment regression tests.
+- 41 ROM-free source/deployment regression tests.
 - Exact complete merged archive and all nine matching clone overrides pass
   MAME startup/attract/coin/start/RAM/video checks and are deployed normally.
 - 434 RAM-seeded movement/collision scenarios across boards1,2,4,5,6,9,10,
-  18,19,37,38,56,57,256, including actual stock movement masks and both Elroy stages.
+  18,19,36,37,54,55,256, including actual stock movement masks and both Elroy stages.
 - 41 additional scenarios exercising movement exceptions and collisions
-  on inverted board 30, with actual masks also checked on boards 46 and 62.
+  on inverted board36, with actual masks also checked on boards30,46 and62.
 - Normal/frightened/tunnel/Elroy mask-selection write taps, mixed blue flags,
   blue transitions, unchanged eyes/house and lethal/edible contact handoffs.
 - Read taps confirm no accesses to decoder-disable traps `97F0-97F7` during
@@ -53,7 +53,8 @@ exception. Eyes and house movement remain unchanged.
   Exact fractions33/100,59/340,19/380 cancel native board1/2/5 acceleration;
   later tiers use7/38,13/38,8/19. One extra unused work-RAM byte is allocated.
 - Installed-ROM rotation checks and maze progression across all 256 board
-  values, plus 93 real board starts and their sprite color attributes.
+  values, plus54 natural board starts through Act6 and54 rack-skip starts
+  with their sprite color attributes.
 - 1024 all-board native difficulty/energizer activation/expiry cases, covering
   both players and normal/hard difficulty; both native Elroy masks and low-dot
   thresholds are preserved. Movement ratios above use standard difficulty.
@@ -71,8 +72,8 @@ read or compared by these tests.
 Rerun `python tools/test_ghost_speed.py` and `--inverted`. Reports are
 `src/mspac-is-back/build/ghost-speed[-inverted]-report.json`. These controlled
 RAM-seeded scenarios do not establish full gameplay, audio or physical-board
-timing. The 93-start test advances using the dots counter; it does not play
-complete mazes.
+timing. The natural54-start test advances using the dots counter;54 rack-test
+starts use the real rack-test DIP. Neither plays complete mazes.
 
 ## Artifacts and physical installation
 

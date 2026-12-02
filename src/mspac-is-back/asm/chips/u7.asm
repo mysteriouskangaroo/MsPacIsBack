@@ -20,6 +20,20 @@
 ; copy lengths, animation timing and graphics stay exact. Glyph25='.',5B='!'.
 ; U7 address/data pins are scrambled. Emit each annotated title glyph through
 ; the inverse of the canonical data permutation (0,4,5,7,6,3,2,1).
+; Attract challenge (mode1 stage0F only): table3E86 now selects3B1A.
+; Native Ms.Pac-Man script3497 still runs exactly once/frame. Before her final
+; step from logical X113 to114, CALL3497 then draw two centered white records.
+; 3B08..3B19: DW0275 / CAN YOU BEAT / native draw-clear terminators.
+; 3B1A: LD A,(4D09) / CP113 / JP NZ,3497 / CALL3497 / JP3CF4 / NOP,NOP.
+; 3CE0..3CF3: DW0297 / ALL 54 STAGES? / native terminators (glyph26='?').
+; 3CF4: LD HL,3B08 / CALL2C62 / LD HL,3CE0 / JP2C62.
+; Lines occupy x80..175,y184..191 and x72..183,y200..207, centered under
+; her x128 stop. No new persistent RAM or recurring redraw, and no sprite,
+; animation, music, palette, timer or hardware-I/O change. Native help/start
+; screen clears own cleanup. The replaced LOW U7 history3B08..29 is bypassed
+; by variation2BF4->8793; physical HIGH6J remains unchanged. Sound-padding
+; 3CE0..3CFF is beyond the preserved live empty terminators3CDE/3CDF. Bounded
+; predecessor allocation audits and live controls are stored under build/.
     MACRO U7_DECODED_BYTE tile
     DB ((tile & $18) << 3) | (tile & $20) | ((tile & $40) >> 2) | ((tile & $07) << 1) | ((tile & $80) >> 7)
     ENDM
@@ -184,9 +198,54 @@ CHIP_U7_START:
     U7_DECODED_BYTE $5B ; physical $B80A: CPU $3812, title cell 19
     U7_DECODED_BYTE $5B ; physical $B80B: CPU $3813, title cell 20
     DB $6E,$0F,$6E,$01 ; $B80C
-    DB $2C,$6E,$03,$6E,$01,$1A,$02,$2C,$6E,$01,$50,$02,$2C,$90,$52,$5C ; $B810
-    DB $02,$2C,$5A,$52,$16,$56,$D2,$2C,$A2,$A0,$10,$DA,$DC,$DE,$6E,$CF ; $B820
-    DB $10,$DA,$DC,$DE,$6E,$CF,$6E,$01,$6C,$6E,$07,$6E,$01,$1B,$04,$10 ; $B830
+    U7_DECODED_BYTE $54 ; Act6 CPU 3820; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $53 ; Act6 CPU 3821; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3822; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4D ; Act6 CPU 3823; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $53 ; Act6 CPU 3824; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $25 ; Act6 CPU 3825; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3826; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $50 ; Act6 CPU 3827; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 3830; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $5B ; Act6 CPU 3831; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 3832; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 3833; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $05 ; Act6 CPU 3834; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $03 ; Act6 CPU 3835; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $01 ; Act6 CPU 3836; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 3837; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $49 ; Act6 CPU 3840; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 3841; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $54 ; Act6 CPU 3842; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3843; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $42 ; Act6 CPU 3844; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 3845; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 3846; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $55 ; Act6 CPU 3847; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 3850; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $41 ; Act6 CPU 3851; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4C ; Act6 CPU 3852; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3853; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $53 ; Act6 CPU 3854; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $43 ; Act6 CPU 3855; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 3856; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 3857; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $59 ; Act6 CPU 3860; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3861; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $46 ; Act6 CPU 3862; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 3863; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 3864; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3865; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $48 ; Act6 CPU 3866; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $49 ; Act6 CPU 3867; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 3870; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $45 ; Act6 CPU 3871; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $5B ; Act6 CPU 3872; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 3873; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 3874; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $5F ; Act6 CPU 3875; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $03 ; Act6 CPU 3876; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $54 ; Act6 CPU 3877; decoded source act6-overlay.asm.
     DB $A8,$01,$43,$45,$4B,$4D,$6E,$43,$94,$D2,$10,$10,$5E,$56,$6E,$4F ; $B840
     DB $10,$10,$10,$94,$10,$5A,$6E,$4F,$52,$5C,$10,$10,$A2,$10,$16,$94 ; $B850
     DB $01,$40,$06,$A4,$10,$16,$5E,$52,$18,$52,$98,$10,$6E,$4F,$6E,$01 ; $B860
@@ -246,8 +305,38 @@ CHIP_U7_START:
     DB $58,$52,$96,$98,$E6,$E6,$E6,$E6,$98,$5E,$14,$5E,$56,$1A,$E6,$E6 ; $B910
     DB $16,$94,$D2,$14,$12,$14,$D2,$E6,$02,$06,$02,$02,$02,$06,$04,$04 ; $B920
     DB $08,$0C,$04,$04,$04,$04,$08,$04,$02,$02,$02,$02,$04,$08,$08,$08 ; $B930
-    DB $0B,$7E,$95,$F5,$E4,$28,$C0,$B5,$21,$88,$29,$8E,$61,$8C,$69,$8C ; $B940
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$B6,$20,$00,$48,$00,$44,$CE,$00 ; $B950
+    DB $0B ; physicalB940, retained.
+    DB $7E ; physicalB941, retained.
+    DB $95 ; physicalB942, retained.
+    DB $F5 ; physicalB943, retained.
+    DB $E4 ; physicalB944, retained.
+    DB $28 ; physicalB945, retained.
+    DB $C0 ; physicalB946, retained.
+    DB $B5 ; physicalB947, retained.
+    U7_DECODED_BYTE $55 ; physicalB948: challenge CPU3B10.
+    U7_DECODED_BYTE $40 ; physicalB949: challenge CPU3B11.
+    U7_DECODED_BYTE $42 ; physicalB94A: challenge CPU3B12.
+    U7_DECODED_BYTE $45 ; physicalB94B: challenge CPU3B13.
+    U7_DECODED_BYTE $41 ; physicalB94C: challenge CPU3B14.
+    U7_DECODED_BYTE $54 ; physicalB94D: challenge CPU3B15.
+    U7_DECODED_BYTE $2F ; physicalB94E: challenge CPU3B16.
+    U7_DECODED_BYTE $8F ; physicalB94F: challenge CPU3B17.
+    U7_DECODED_BYTE $97 ; physicalB950: challenge CPU3B20.
+    U7_DECODED_BYTE $34 ; physicalB951: challenge CPU3B21.
+    U7_DECODED_BYTE $CD ; physicalB952: challenge CPU3B22.
+    U7_DECODED_BYTE $97 ; physicalB953: challenge CPU3B23.
+    U7_DECODED_BYTE $34 ; physicalB954: challenge CPU3B24.
+    U7_DECODED_BYTE $C3 ; physicalB955: challenge CPU3B25.
+    U7_DECODED_BYTE $F4 ; physicalB956: challenge CPU3B26.
+    U7_DECODED_BYTE $3C ; physicalB957: challenge CPU3B27.
+    DB $B6 ; physicalB958, retained.
+    DB $20 ; physicalB959, retained.
+    DB $00 ; physicalB95A, retained.
+    DB $48 ; physicalB95B, retained.
+    DB $00 ; physicalB95C, retained.
+    DB $44 ; physicalB95D, retained.
+    DB $CE ; physicalB95E, retained.
+    DB $00 ; physicalB95F, retained.
     DB $D2,$02,$0C,$40,$00,$00,$04,$00,$D2,$04,$0C,$44,$00,$00,$04,$00 ; $B960
     DB $D2,$08,$0C,$48,$00,$0C,$04,$00,$AC,$0E,$0F,$7E,$00,$00,$08,$00 ; $B970
     DB $6E,$01,$76,$04,$96,$98,$12,$94,$01,$48,$06,$5A,$96,$10,$90,$12 ; $B980
@@ -258,8 +347,38 @@ CHIP_U7_START:
     DB $FF,$4A,$DB,$42,$DB,$7C,$00,$DB,$06,$AC,$41,$DB,$7C,$80,$DB,$3C ; $B9D0
     DB $AC,$41,$DB,$7C,$20,$DB,$3C,$22,$47,$DB,$7C,$A0,$DB,$3C,$A2,$AA ; $B9E0
     DB $DB,$7C,$10,$DB,$3C,$12,$AA,$DB,$7C,$90,$DB,$3C,$92,$AA,$DB,$7C ; $B9F0
-    DB $E6,$E6,$6E,$03,$6E,$01,$1B,$04,$E6,$E6,$E6,$E6,$6E,$03,$6E,$01 ; $BA00
-    DB $14,$9A,$96,$1A,$E6,$E6,$6E,$07,$90,$E6,$E6,$E6,$E6,$E6,$E6,$E6 ; $BA10
+    U7_DECODED_BYTE $40 ; Act6 CPU 3880; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $46 ; Act6 CPU 3881; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 3882; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 3883; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3884; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $50 ; Act6 CPU 3885; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4C ; Act6 CPU 3886; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $41 ; Act6 CPU 3887; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $6B ; Act6 CPU 3890; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $02 ; Act6 CPU 3891; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $54 ; Act6 CPU 3892; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $48 ; Act6 CPU 3893; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $45 ; Act6 CPU 3894; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 3895; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $45 ; Act6 CPU 3896; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 3897; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 38A0; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CB ; Act6 CPU 38A1; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $D4 ; Act6 CPU 38A2; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $71 ; Act6 CPU 38A3; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $CB ; Act6 CPU 38A4; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $94 ; Act6 CPU 38A5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2C ; Act6 CPU 38A6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $10 ; Act6 CPU 38A7; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $73 ; Act6 CPU 38B0; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2C ; Act6 CPU 38B1; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $72 ; Act6 CPU 38B2; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $C9 ; Act6 CPU 38B3; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $27 ; Act6 CPU 38B4; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3C ; Act6 CPU 38B5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3D ; Act6 CPU 38B6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3E ; Act6 CPU 38B7; decoded source act6-overlay.asm.
     DB $6E,$03,$6E,$81,$7C,$04,$96,$9A,$5A,$12,$5C,$6E,$43,$6E,$01,$5A ; $BA20
     DB $00,$00,$6C,$01,$0D,$47,$4B,$4D,$10,$10,$6E,$89,$6E,$81,$A4,$01 ; $BA30
     DB $10,$10,$6E,$4F,$6E,$01,$44,$06,$5E,$5C,$1A,$6E,$4F,$6E,$01,$44 ; $BA40
@@ -313,7 +432,22 @@ CHIP_U7_START:
     CHASE_NOTE $90 ; CPU $3CD4, physical $BAAC: 16 -> 8 ticks
     CHASE_NOTE $91 ; CPU $3CD5, physical $BAAD: 16 -> 8 ticks
     DB $FF,$10 ; $BAAE
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $BAB0
+    U7_DECODED_BYTE $97 ; physicalBAB0: challenge CPU3CE0.
+    U7_DECODED_BYTE $02 ; physicalBAB1: challenge CPU3CE1.
+    U7_DECODED_BYTE $41 ; physicalBAB2: challenge CPU3CE2.
+    U7_DECODED_BYTE $4C ; physicalBAB3: challenge CPU3CE3.
+    U7_DECODED_BYTE $4C ; physicalBAB4: challenge CPU3CE4.
+    U7_DECODED_BYTE $40 ; physicalBAB5: challenge CPU3CE5.
+    U7_DECODED_BYTE $35 ; physicalBAB6: challenge CPU3CE6.
+    U7_DECODED_BYTE $34 ; physicalBAB7: challenge CPU3CE7.
+    U7_DECODED_BYTE $2F ; physicalBAB8: challenge CPU3CF0.
+    U7_DECODED_BYTE $8F ; physicalBAB9: challenge CPU3CF1.
+    U7_DECODED_BYTE $2F ; physicalBABA: challenge CPU3CF2.
+    U7_DECODED_BYTE $80 ; physicalBABB: challenge CPU3CF3.
+    U7_DECODED_BYTE $21 ; physicalBABC: challenge CPU3CF4.
+    U7_DECODED_BYTE $08 ; physicalBABD: challenge CPU3CF5.
+    U7_DECODED_BYTE $3B ; physicalBABE: challenge CPU3CF6.
+    U7_DECODED_BYTE $CD ; physicalBABF: challenge CPU3CF7.
     DB $10,$10,$6E,$07,$6E,$01,$7C,$04,$10,$6E,$07,$6E,$01,$7C,$04,$5A ; $BAC0
     DB $5C,$6E,$43,$6E,$01,$7C,$04,$10,$6E,$0B,$6E,$01,$EA,$04,$10,$10 ; $BAD0
     DB $A2,$10,$6E,$03,$6E,$01,$7C,$04,$0F,$6E,$01,$76,$04,$54,$9A,$5C ; $BAE0
@@ -341,7 +475,22 @@ CHIP_U7_START:
     CHASE_NOTE $95 ; CPU $3BF5, physical $BB7D: 16 -> 8 ticks
     CHASE_NOTE $88 ; CPU $3BF6, physical $BB7E: 16 -> 8 ticks
     CHASE_NOTE $95 ; CPU $3BF7, physical $BB7F: 16 -> 8 ticks
-    DB $85,$A8,$17,$EC,$AF,$EC,$8F,$A8,$A4,$02,$5E,$17,$4D,$0A,$5B,$14 ; $BB80
+    DB $85 ; physicalBB80, retained.
+    DB $A8 ; physicalBB81, retained.
+    DB $17 ; physicalBB82, retained.
+    DB $EC ; physicalBB83, retained.
+    DB $AF ; physicalBB84, retained.
+    DB $EC ; physicalBB85, retained.
+    U7_DECODED_BYTE $1A ; physicalBB86: challenge CPU3E86.
+    U7_DECODED_BYTE $3B ; physicalBB87: challenge CPU3E87.
+    DB $A4 ; physicalBB88, retained.
+    DB $02 ; physicalBB89, retained.
+    DB $5E ; physicalBB8A, retained.
+    DB $17 ; physicalBB8B, retained.
+    DB $4D ; physicalBB8C, retained.
+    DB $0A ; physicalBB8D, retained.
+    DB $5B ; physicalBB8E, retained.
+    DB $14 ; physicalBB8F, retained.
     DB $4D,$0A,$7F,$C8,$A0,$7F,$C8,$4E,$0A,$7F,$C8,$A2,$17,$4D,$0A,$7F ; $BB90
     DB $17,$4D,$0A,$7F,$C8,$80,$17,$4D,$E4,$02,$5E,$E8,$3D,$4E,$A4,$02 ; $BBA0
     DB $03,$EE,$57,$1E,$60,$A6,$DB,$42,$DB,$7C,$80,$DB,$3C,$82,$AC,$0F ; $BBB0
@@ -357,10 +506,62 @@ CHIP_U7_START:
     U7_DECODED_BYTE $42 ; physical $BC05: CPU $380D, title cell 14
     U7_DECODED_BYTE $41 ; physical $BC06: CPU $380E, title cell 15
     U7_DECODED_BYTE $43 ; physical $BC07: CPU $380F, title cell 16
-    DB $02,$2C,$12,$56,$12,$14,$1A,$52 ; $BC08
-    DB $5A,$12,$16,$56,$D2,$2C,$6E,$03,$56,$D2,$2C,$6E,$07,$6E,$01,$50 ; $BC10
-    DB $6E,$07,$6E,$01,$BC,$04,$80,$10,$6E,$01,$F0,$04,$88,$10,$AA,$A0 ; $BC20
-    DB $DA,$04,$60,$62,$64,$66,$68,$6A,$5E,$52,$56,$12,$56,$1A,$E6,$E6 ; $BC30
+    U7_DECODED_BYTE $42 ; Act6 CPU 3818; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $03 ; Act6 CPU 3819; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $43 ; Act6 CPU 381A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 381B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 381C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $47 ; Act6 CPU 381D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 381E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $41 ; Act6 CPU 381F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $41 ; Act6 CPU 3828; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $43 ; Act6 CPU 3829; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 382A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4D ; Act6 CPU 382B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $41 ; Act6 CPU 382C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $53 ; Act6 CPU 382D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $54 ; Act6 CPU 382E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $45 ; Act6 CPU 382F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 3838; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $77 ; Act6 CPU 3839; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 383A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 383B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 383C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 383D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $50 ; Act6 CPU 383E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 383F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $53 ; Act6 CPU 3848; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $5B ; Act6 CPU 3849; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 384A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 384B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $B8 ; Act6 CPU 384C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $02 ; Act6 CPU 384D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $46 ; Act6 CPU 384E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $49 ; Act6 CPU 384F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $45 ; Act6 CPU 3858; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 3859; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 385A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 385B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3D ; Act6 CPU 385C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $03 ; Act6 CPU 385D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $54 ; Act6 CPU 385E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 385F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $47 ; Act6 CPU 3868; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $48 ; Act6 CPU 3869; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $45 ; Act6 CPU 386A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $52 ; Act6 CPU 386B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 386C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $53 ; Act6 CPU 386D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $43 ; Act6 CPU 386E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 386F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $48 ; Act6 CPU 3878; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $41 ; Act6 CPU 3879; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 387A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4B ; Act6 CPU 387B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 387C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $59 ; Act6 CPU 387D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4F ; Act6 CPU 387E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $55 ; Act6 CPU 387F; decoded source act6-overlay.asm.
     DB $6E,$81,$08,$06,$5A,$1A,$5A,$5E,$6E,$01,$08,$06,$14,$12,$18,$10 ; $BC40
     DB $6E,$01,$40,$06,$A2,$10,$16,$5E,$1A,$18,$52,$98,$10,$6E,$4F,$6E ; $BC50
     DB $5C,$96,$10,$A2,$10,$16,$94,$1A,$40,$06,$A2,$10,$16,$5E,$52,$5C ; $BC60
@@ -417,8 +618,38 @@ CHIP_U7_START:
     DB $6E,$0B,$6E,$01,$5D,$04,$10,$5E,$E6,$6E,$0F,$6E,$01,$5D,$04,$10 ; $BD10
     DB $E6,$E6,$E6,$6E,$0F,$6E,$01,$02,$04,$02,$02,$02,$02,$04,$08,$08 ; $BD20
     DB $08,$08,$08,$0C,$04,$04,$04,$04,$0C,$04,$04,$04,$04,$0C,$08,$0A ; $BD30
-    DB $81,$88,$89,$4E,$C1,$8A,$C9,$0E,$00,$00,$00,$00,$00,$00,$00,$00 ; $BD40
-    DB $00,$00,$C9,$8C,$C9,$8C,$C9,$8C,$B4,$20,$F7,$0F,$00,$04,$4E,$00 ; $BD50
+    U7_DECODED_BYTE $75 ; physicalBD40: challenge CPU3B08.
+    U7_DECODED_BYTE $02 ; physicalBD41: challenge CPU3B09.
+    U7_DECODED_BYTE $43 ; physicalBD42: challenge CPU3B0A.
+    U7_DECODED_BYTE $41 ; physicalBD43: challenge CPU3B0B.
+    U7_DECODED_BYTE $4E ; physicalBD44: challenge CPU3B0C.
+    U7_DECODED_BYTE $40 ; physicalBD45: challenge CPU3B0D.
+    U7_DECODED_BYTE $59 ; physicalBD46: challenge CPU3B0E.
+    U7_DECODED_BYTE $4F ; physicalBD47: challenge CPU3B0F.
+    U7_DECODED_BYTE $2F ; physicalBD48: challenge CPU3B18.
+    U7_DECODED_BYTE $80 ; physicalBD49: challenge CPU3B19.
+    U7_DECODED_BYTE $3A ; physicalBD4A: challenge CPU3B1A.
+    U7_DECODED_BYTE $09 ; physicalBD4B: challenge CPU3B1B.
+    U7_DECODED_BYTE $4D ; physicalBD4C: challenge CPU3B1C.
+    U7_DECODED_BYTE $FE ; physicalBD4D: challenge CPU3B1D.
+    U7_DECODED_BYTE $71 ; physicalBD4E: challenge CPU3B1E.
+    U7_DECODED_BYTE $C2 ; physicalBD4F: challenge CPU3B1F.
+    U7_DECODED_BYTE $00 ; physicalBD50: challenge CPU3B28.
+    U7_DECODED_BYTE $00 ; physicalBD51: challenge CPU3B29.
+    DB $C9 ; physicalBD52, retained.
+    DB $8C ; physicalBD53, retained.
+    DB $C9 ; physicalBD54, retained.
+    DB $8C ; physicalBD55, retained.
+    DB $C9 ; physicalBD56, retained.
+    DB $8C ; physicalBD57, retained.
+    DB $B4 ; physicalBD58, retained.
+    DB $20 ; physicalBD59, retained.
+    DB $F7 ; physicalBD5A, retained.
+    DB $0F ; physicalBD5B, retained.
+    DB $00 ; physicalBD5C, retained.
+    DB $04 ; physicalBD5D, retained.
+    DB $4E ; physicalBD5E, retained.
+    DB $00 ; physicalBD5F, retained.
     DB $D2,$02,$0C,$42,$00,$00,$04,$00,$D2,$06,$0C,$46,$00,$00,$04,$00 ; $BD60
     DB $28,$00,$0C,$40,$04,$00,$44,$00,$B0,$08,$00,$00,$00,$00,$40,$00 ; $BD70
     DB $94,$52,$5C,$1E,$10,$6E,$4F,$6E,$16,$E6,$5A,$1A,$5C,$6E,$4F,$6E ; $BD80
@@ -429,8 +660,38 @@ CHIP_U7_START:
     DB $3C,$02,$AA,$DB,$7C,$04,$DB,$3C,$82,$AA,$DB,$7C,$84,$DB,$3C,$86 ; $BDD0
     DB $AA,$DB,$7C,$24,$DB,$3C,$26,$AC,$DB,$7C,$A4,$DB,$3C,$A6,$AC,$05 ; $BDE0
     DB $7C,$14,$DB,$3C,$16,$AC,$05,$DB,$94,$DB,$3C,$96,$AC,$07,$53,$91 ; $BDF0
-    DB $10,$9A,$94,$16,$50,$52,$5C,$E6,$51,$04,$10,$5A,$12,$16,$50,$52 ; $BE00
-    DB $6E,$01,$51,$04,$10,$94,$5E,$5A,$6E,$07,$6E,$01,$2A,$01,$03,$0B ; $BE10
+    U7_DECODED_BYTE $59 ; Act6 CPU 3888; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $49 ; Act6 CPU 3889; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 388A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $47 ; Act6 CPU 388B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $5B ; Act6 CPU 388C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 388D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 388E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 388F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $44 ; Act6 CPU 3898; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2F ; Act6 CPU 3899; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $8F ; Act6 CPU 389A; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 389B; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $F5 ; Act6 CPU 389C; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $06 ; Act6 CPU 389D; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $05 ; Act6 CPU 389E; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $36 ; Act6 CPU 389F; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $F6 ; Act6 CPU 38A8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $F1 ; Act6 CPU 38A9; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $C6 ; Act6 CPU 38AA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $02 ; Act6 CPU 38AB; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $47 ; Act6 CPU 38AC; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $2D ; Act6 CPU 38AD; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $10 ; Act6 CPU 38AE; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $FD ; Act6 CPU 38AF; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38B8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38B9; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38BA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 38BB; decoded source act6-overlay.asm.
+    DB $2A
+    DB $01
+    DB $03
+    DB $0B
     DB $90,$1A,$94,$10,$90,$12,$16,$E6,$12,$5C,$6E,$43,$6E,$01,$6E,$81 ; $BE20
     DB $6E,$4F,$6E,$81,$A0,$01,$10,$10,$43,$45,$4B,$4D,$6E,$43,$6E,$81 ; $BE30
     DB $14,$5E,$5C,$9A,$96,$10,$10,$5C,$06,$14,$5E,$5C,$9A,$96,$10,$6E ; $BE40
@@ -478,7 +739,22 @@ CHIP_U7_START:
     CHASE_NOTE $A8 ; CPU $3CCE, physical $BEA6: 32 -> 16 ticks
     CHASE_NOTE $6C ; CPU $3CCF, physical $BEA7: 8 -> 4 ticks
     DB $2C,$0F,$B0,$B1,$CB,$E8,$00,$00 ; $BEA8
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $BEB0
+    U7_DECODED_BYTE $40 ; physicalBEB0: challenge CPU3CE8.
+    U7_DECODED_BYTE $53 ; physicalBEB1: challenge CPU3CE9.
+    U7_DECODED_BYTE $54 ; physicalBEB2: challenge CPU3CEA.
+    U7_DECODED_BYTE $41 ; physicalBEB3: challenge CPU3CEB.
+    U7_DECODED_BYTE $47 ; physicalBEB4: challenge CPU3CEC.
+    U7_DECODED_BYTE $45 ; physicalBEB5: challenge CPU3CED.
+    U7_DECODED_BYTE $53 ; physicalBEB6: challenge CPU3CEE.
+    U7_DECODED_BYTE $26 ; physicalBEB7: challenge CPU3CEF.
+    U7_DECODED_BYTE $62 ; physicalBEB8: challenge CPU3CF8.
+    U7_DECODED_BYTE $2C ; physicalBEB9: challenge CPU3CF9.
+    U7_DECODED_BYTE $21 ; physicalBEBA: challenge CPU3CFA.
+    U7_DECODED_BYTE $E0 ; physicalBEBB: challenge CPU3CFB.
+    U7_DECODED_BYTE $3C ; physicalBEBC: challenge CPU3CFC.
+    U7_DECODED_BYTE $C3 ; physicalBEBD: challenge CPU3CFD.
+    U7_DECODED_BYTE $62 ; physicalBEBE: challenge CPU3CFE.
+    U7_DECODED_BYTE $2C ; physicalBEBF: challenge CPU3CFF.
     DB $10,$10,$10,$90,$52,$5C,$56,$D2,$96,$10,$90,$12,$16,$E6,$5A,$12 ; $BEC0
     DB $10,$10,$52,$5C,$56,$D2,$10,$10,$A2,$E2,$E0,$A0,$E4,$A2,$E2,$E0 ; $BED0
     DB $10,$10,$10,$10,$96,$9A,$1A,$6E,$52,$5E,$94,$10,$10,$10,$10,$6E ; $BEE0

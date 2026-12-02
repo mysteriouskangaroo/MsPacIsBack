@@ -186,5 +186,131 @@
   "clearing_bonus_graphics": {
     "source": "graphics/clearing-bonus.asm",
     "size": 112
+  },
+  "act6": {
+    "completed_board": 54,
+    "bonus_points": 100000,
+    "native_award_points": 5000,
+    "award_frames": 20,
+    "music_ticks": 1280,
+    "owner_ram": "4FCE",
+    "scene_ram": "4F02-4F04",
+    "two_player": "finish winner only",
+    "physical_6j_block": "330F-33FF",
+    "lines": [
+      {
+        "x": 24,
+        "y": 32,
+        "text": "CONGRATS MS. PAC MASTER!"
+      },
+      {
+        "x": 40,
+        "y": 56,
+        "text": "100,000 POINT BONUS!"
+      },
+      {
+        "x": 64,
+        "y": 208,
+        "text": "FINAL SCORE:"
+      },
+      {
+        "x": 32,
+        "y": 248,
+        "text": "TRY FOR HIGHER SCORE!"
+      },
+      {
+        "x": 24,
+        "y": 264,
+        "text": "THANK YOU FOR PLAYING!"
+      }
+    ],
+    "score": {
+      "x": 88,
+      "y": 224,
+      "digits": 6,
+      "includes_win_bonus": true
+    },
+    "intro": {
+      "title": "THE END",
+      "number": 6,
+      "native_scripts": "81FC, six channels; skip only F7 text erase",
+      "owner": 128
+    },
+    "overlay": {
+      "source": "act6-overlay.asm",
+      "start": 14360,
+      "size": 164
+    },
+    "animation": {
+      "period_frames": 64,
+      "parent_jump_pixels": 31,
+      "child_jump_rows": 3,
+      "baby_rotations_per_jump": 2
+    }
+  },
+  "attract_challenge_graphics": {
+    "source": "graphics/attract-question.asm",
+    "offset": 608,
+    "size": 16
+  },
+  "attract_challenge": {
+    "text": "CAN YOU BEAT ALL 54 STAGES?",
+    "glyph": 38,
+    "trigger_previous_logical_x": 113,
+    "center_x": 128,
+    "lines": [
+      {
+        "text": "CAN YOU BEAT",
+        "x": 80,
+        "y": 184,
+        "record": 15112
+      },
+      {
+        "text": "ALL 54 STAGES?",
+        "x": 72,
+        "y": 200,
+        "record": 15584
+      }
+    ],
+    "question_pixels": [
+      "..####..",
+      ".##..##.",
+      ".....##.",
+      "....##..",
+      "...##...",
+      "........",
+      "...##...",
+      "........"
+    ]
+  },
+  "act6_graphics": {
+    "source": "graphics/act6.asm",
+    "glyphs": [
+      {
+        "glyph": 39,
+        "before": "000000000000000000eedd00eedd0000"
+      },
+      {
+        "glyph": 60,
+        "before": "ff00000000000000ff88888888888888"
+      },
+      {
+        "glyph": 61,
+        "before": "ff11111111111111ff00000000000000"
+      },
+      {
+        "glyph": 62,
+        "before": "00000000000000ff88888888888888ff"
+      },
+      {
+        "glyph": 119,
+        "before": "0202020202cecece0404040404373737"
+      },
+      {
+        "glyph": 143,
+        "before": "020202cecececece0404043737373737"
+      }
+    ],
+    "size": 96
   }
 }

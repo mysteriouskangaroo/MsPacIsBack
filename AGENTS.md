@@ -93,7 +93,7 @@ mspacmnf); mspac-is-back now derives from that verified reference. Its package
 is the merged mspacman.7z plus clone-local overrides. Keep the slow stock originals
 as a separate reference. The authoritative progression is the board table in
 src/mspac-is-back/gamerules.md. Normal roaming ghost speeds are +33% on boards1-5,
-+50% on6-37,+70% on38-56 and+80% on57+, relative to stock board-1 normal ghosts.
++50% on6-18,+70% on19-36 and+80% on37-54, relative to stock board-1 normal ghosts.
 The table's33.33% explicitly means the existing exact+33% implementation.
 Cancel the stock board-2/5 acceleration rather than compounding it. Preserve
 Blinky's original per-board Elroy/normal ratios and proportional tunnel slowdown.
@@ -124,7 +124,7 @@ BD00-BDBF. BDC0-BE4E holds board-configuration helpers; never allocate maze data
 Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
 helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
 startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
-3B30-3CDF, fruit repair3CE0-3CF8, diagnostic3E4F and all decode traps.
+3B30-3CDF, physical6J fruit repair at HIGH BCE0-BCF8, diagnostic3E4F and all decode traps.
 
 Keep scores, fruit history, lives and meters fixed/upright. Actor positions and
 moving fruit rotate, artwork stays upright and controls stay screen-relative.
@@ -152,8 +152,8 @@ actor colors during gameplay next-board state 4E04=24. Preserve intermission
 copying during actual cutscenes and attract; READY's later flag clear alone is
 not sufficient when the enlarged renderer spans vblanks. Run
 `python tools/test_board_start_colors.py` and `--installed` after rendering or
-transition changes. The test advances by seeding dots eaten and checks 93 real
-starts plus shadow/buffer/hardware colors; it does not simulate complete play.
+transition changes. The test advances by seeding dots eaten and checks54 natural
+starts or54 rack-skip starts through Act6 plus shadow/buffer/hardware colors; it does not simulate complete play.
 When reversing player-facing animation, reflect coordinate phase bits with
 XOR 06 before stock frame indexing. Preserve half/closed/wide mouth opening;
 do not change logical position RAM. Keep all 64 X/Y subpixel cases in the
@@ -163,11 +163,13 @@ focused rotation tests.
 
 Use overall completed stages2,5,9,14,18 for ActsI,II,III Junior,IV Missy,V
 Surprise, respectively. Stages13 and17 have no cutscene. Stage19 begins the
-second maze loop; retain the native no-scene tail afterward. Dispatch table
+second maze loop; retain the native no-scene tail through53, then Act6 YOU WIN
+after completion of54, including rack-test skips. Dispatch table
 0A45-0A6E retains21 words and the original clamp. IV/V custom gates use levels
 0D/11; numeral rendering must discard their low bit before rotation to04/05.
 Preserve scene scripts, Chase2x animation/music and shared completion2195.
-Real93-board transition checks must observe exactly2,5,9,14,18.
+Natural and rack-test54-board checks must observe2,5,9,14,18,54.
+Both paths play Act6 and end the completed player's run.
 
 ## Act IV Missy
 
@@ -461,6 +463,14 @@ rasters and all five next-board restores, alongside original script timing.
 
 ## Attract title
 
+Stage0F additionally draws CAN YOU BEAT / ALL 54 STAGES? below centered
+Ms.Pac-Man. U7 table3E86->3B1A runs native3497 once, drawing only on logical
+X113->114; records3B08/3CE0 and draw tail3CF4 consume bypassed low-U7 history
+and post-sound padding. Preserve live3CDE/DF and independent HIGH6J fruit
+helper. Guarded font26 replaces only the unused opening quote. Run
+test_attract_challenge.py normally/--installed; retain allocation evidence
+and native animation/pixel/input comparisons. See docs/ATTRACT_TITLE.md.
+
 The user renamed the attract title to Ms. Pac Is Back!!!, displayed with the
 native uppercase font. U7 changes the21 text cells at decoded37FF-3813 and
 header37FD=25 (offset0325) to center the title at x128 over the marquee box.
@@ -534,7 +544,9 @@ Physical6J helper3CE0..3CF8 executes ONLY through HIGH BCE0. Native silent
 streams3CDE and3CDF are live, referenced by3BD0/3BD2; preserve BOTH zero
 terminators. All32 following padding bytes had zero high-mirror reads across
 10000 source-built baseline attract frames and93 actual board starts/all
-intermissions. Enabled low3CE0 is U7 music and must stay untouched. Keep
+intermissions. Enabled low3CE0 is independent U7, outside the live music
+terminators3CDE/DF. The later attract-challenge allocation separately audited
+and reuses only low-U7 padding3CE0-FF; preserve HIGH BCE0's fruit helper. Keep
 physical U5 scrambling and full chip sizes. This repair changes only6J/U5.
 
 Run tools/test_fruit_popup.py and --installed:71 real lifecycle cases plus642
@@ -543,3 +555,37 @@ source-built canonical/before-fix bug evidence and the padding-read audit.
 Run existing bonus, HUD, maze/rotation/color/border, intermission, ghost and
 attract regressions after this lifecycle change. Record actual installed
 archive/override hashes; no original CPU ROM inputs. See docs/FRUIT_POPUP_FIX.md.
+
+
+## Act6 YOU WIN and final score
+
+Last clamped cutscene word0A6D enters0558, like the existing scene schedule.
+With4FCE=0, HIGHB78B checks completed overall4E13=53 and initializes Act6
+for BOTH natural completion and rack skip; other boards retain0A6F.
+4FCE=54..41 awards twenty native5000-point BCD adds,
+40 displays the completed total. Use native scoring/high-score/extra-life paths.
+Final score remains native six-digit BCD with native rollover. New-game BE9B
+clears twelve bytes4FC3-4FCE; retain both existing per-player clearing timers.
+
+Use physical6J330F-33FF only through HIGHB30F. Adjacent32FF-330E direction tables are LIVE and must remain. Preserve U7's independent active low330F movement tables, startup/service data and all decode traps. The source also retains its reviewed prior padding helpers. New U7 decoded3818-38BB replaces audited unused legacy Pac-Man text: readable act6-overlay.asm assembles independently and must match generated physical U7 declarations exactly. Regenerate with tools/generate_act6_overlay.py --write after editing that module. Native Ms. text/pointers remain intact.
+
+Initialize the native six-channel clapper at361F/offset0C, render ACT6/THE END, and run34A3 once/frame. Skip only the common F7 title erase858B.8593 clears the middle screen;8594 defers tableau setup to the next frame, keeping IRQ work under50,688 cycles. Then start normal Chase and1280-frame celebration.4FCE=80 owns intro;54..40 owns award/celebration.4F02/03 is retired as countdown after the intro;4F04 holds transient child tile height.
+
+Six sprites hold four ghosts and both parents. Both parents jump smoothly31px/64 frames; Junior/Missy use their original tile pairs in five-row columns; baby jumps/spins twice per64 frames. Only six zero-write glyphs27/3C/3D/3E/77/8F are assigned to rotations and punctuation. Native diagnostic digits30-39 and border3F remain intact. Audit evidence:36283 real board/attract/all-scene,66919 fruit and3271 service frames against source-built act6-celebration-baseline. Preserve unrelated font/HUD/fruit pixels; source-built preimage guards are mandatory. No extra sprites/PROM/I/O or hardware RAM. Copy six actual score-header glyphs to425A with stride-32 under the characters. Render all message lines within224px.
+
+Enabled0A34 skips Pac-Man's song request. Act6 explicitly requests both voices
+through21FA/2FFA and selects Chase index2 through enabled2D62->1670.95B0 doubles
+only finale-owned note durations, restoring the original1280 ticks per voice;
+Act2 retains640 ticks and its2x animation. Never change the shared sound clock,
+pitch, waveforms, sound PROM or original note/control streams for this finale.
+
+Use original2195 closing timer once. State34 gate04F2 retires4FCE/4F00, zeros
+winner lives4E14/15 even if the award earned a life, and invokes0940/state06.
+Native two-player swapping preserves the opponent; two winners end the game.
+Never initialize board55 for a winner. Rack skip plays Act6 and awards the
+100000-point win bonus; it still earns no ordinary timed clearing award.
+Run test_act6.py normally/--installed,
+test_missy_intermission.py, clearing-bonus, all-board parameters, HUD, natural54
+and rack54 start/color checks, rotation and normal/inverted ghost-speed checks.
+See docs/ACT6_YOU_WIN.md. Emulator evidence does not establish physical I/O
+safety or complete interactive gameplay/audio validation.

@@ -449,53 +449,115 @@ CHECKSUM_FAILURE:
     DB $01 ; $330C
     DB $FF ; $330D | reference: 00				; move up
     DB $00 ; $330E
-    DB $55,$2A,$55,$2A,$55,$55,$55,$55,$55,$2A,$55,$2A,$52,$4A,$A5,$94 ; $330F
-    DB $25,$25,$25,$25,$22,$22,$22,$22,$01,$01,$01,$01,$58,$02,$08,$07 ; $331F
-    DB $60,$09,$10,$0E,$68,$10,$70,$17,$14,$19 ; $332F
-    DB $52,$4A,$A5,$94,$AA,$2A,$55,$55,$55,$2A,$55,$2A,$52,$4A,$A5,$94 ; $3339
-    DB $92,$24,$25,$49,$48,$24,$22,$91,$01,$01,$01,$01,$00,$00,$00,$00 ; $3349
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3359
-    DB $55,$2A,$55,$2A,$55,$55,$55,$55,$AA,$2A,$55,$55,$55,$2A,$55,$2A ; $3363
-    DB $52,$4A,$A5,$94,$48,$24,$22,$91,$21,$44,$44,$08,$58,$02,$34,$08 ; $3373
-    DB $D8,$09,$B4,$0F,$58,$11,$08,$16,$34,$17 ; $3383
-    DB $55 ; $338D | reference: 55 55 55	;; #338d - 3390 = Pacman normal speed for Board 1 = this will increase exactly every other time
-    DB $55,$55,$55 ; $338E
-    DB $D5 ; $3391 | reference: 6a d5 6a	;; #3391 - 3394 = Pacman Blue speed for Board 1 = 11010101011010101101010101101010 = 18/32 =  56.25%
-    DB $6A,$D5,$6A ; $3392
-    DB $AA ; $3395 | reference: 6a 55 d5	;; #3395 - 3398 = 2nd alternate speed for red ghost = 10101010011010100101010111010101 = 17/32 = 53.125%
-    DB $6A,$55,$D5 ; $3396
-    DB $55 ; $3399 | reference: 55 55 55	;; #3399 - 339c = 1st alt. speed for red ghost = 50% speed
-    DB $55,$55,$55 ; $339A
-    DB $AA ; $339D | reference: 2a 55 55	;; #339d - 33a0 = Ghost normal speed for board 1 = 10101010001010100101010101010101 = 15/32 = 46.875%
-    DB $2A,$55,$55 ; $339E
-    DB $92 ; $33A1 | reference: 24 92 24	;; #33a1 - 33a4 = Ghost blue speed for board 1 = 10010010001001001001001000100100 = 10/32 = 31.25%
-    DB $24,$92,$24 ; $33A2
-    DB $22 ; $33A5 | reference: 22 22 22	;; #33a5 - 33a8 = Ghost tunnel speed for board 1 = 1/4 OR 25% speed
-    DB $22,$22,$22 ; $33A6
-    DB $A4 ; $33A9 | reference: 01		; timer for first reversal #01A4 (start at scatter, 7 seconds until first chase) [1 second = #3C (60 decimal) units]
-    DB $01 ; $33AA
-    DB $54 ; $33AB | reference: 06 f8 07	; 2nd & 3rd reversals at #0654 and #07F8 (20 seconds of chase, 7 seconds of scatter)
-    DB $06,$F8,$07 ; $33AC
-    DB $A8 ; $33AF | reference: 0c d4 0d	; 4th & 5th reversals at #0CA8 and #0DD4 (20 seconds of chase, 5 seconds of scatter)
-    DB $0C,$D4,$0D ; $33B0
-    DB $84 ; $33B3 | reference: 12 b0 13	; 6th & 7th reversals at #1284 and #13B0 (20 seconds of chase, 5 seconds of scatter)
-    DB $12,$B0,$13 ; $33B4
-    DB $D5 ; $33B7 | reference: 6a d5 6a	; Pacman normal speed = 56.25%
-    DB $6A,$D5,$6A ; $33B8
-    DB $D6 ; $33BB | reference: 5a ad b5	; Pacman blue speed = 11010110010110101010110110110101 = 19/32 = 59.375%
-    DB $5A,$AD,$B5 ; $33BC
-    DB $D6 ; $33BF | reference: 5a ad b5	; 2nd alt. speed for red ghost = 59.375%
-    DB $5A,$AD,$B5 ; $33C0
-    DB $D5 ; $33C3 | reference: 6a d5 6a 	; alt. speed for red ghost = 56.25%
-    DB $6A,$D5,$6A ; $33C4
-    DB $AA ; $33C7 | reference: 6a 55 d5	; Ghost reg speed = 17/32 = 53.125%
-    DB $6A,$55,$D5 ; $33C8
-    DB $92 ; $33CB | reference: 24 25 49 	; Ghost blue speed = 10010010001001000010010101001001 = 11/32 = 34.375%
-    DB $24,$25,$49 ; $33CC
-    DB $48 ; $33CF | reference: 24 22 91 	; ghost tunnel speed = 1001000001001000010001010010001 = 9/32 = 28.125%
-    DB $24,$22,$91,$A4,$01,$54,$06,$F8,$07,$A8,$0C,$D4,$0D,$FE,$FF,$FF ; $33D0
-    DB $FF,$6D,$6D,$6D,$6D,$6D,$6D,$6D,$6D,$B6,$6D,$6D,$DB,$6D,$6D,$6D ; $33E0
-    DB $6D,$D6,$5A,$AD,$B5,$25,$25,$25,$25,$92,$24,$92,$24,$2C,$01,$DC ; $33F0
+    ASSERT $ == $330F
+; Physical6J-only movement-table copy: active low330F data comes from U7.
+; Read-only baseline audit: zero reads over40418 board/all-scene frames,
+;66679 fruit frames and3271 service frames. Preserve U7, startup and vectors.
+ACT6_INIT EQU $+$8000
+    LD A,$80                  ; introduction owns retired scene RAM, no award yet.
+    LD ($4FCE),A
+    LD C,$0C
+    CALL $361F                ; initialize native six-channel Chase clapper, skip song.
+    LD HL,$3890               ; reviewed THE END text, native title position.
+    CALL $94DE
+    LD A,6
+    LD ($42AC),A              ; native clapper's ACT numeral.
+    LD A,$16
+    LD ($46AC),A
+    RET
+ACT6_INTRO EQU $+$8000
+    LD HL,($4F0C)             ; common lower-right clapper script857C.
+    LD A,L
+    CP $8B                    ; native F7 erases the title; keep THE END visible.
+    JR NZ,ACT6_INTRO_TICK-$8000
+    INC HL
+    LD ($4F0C),HL
+ACT6_INTRO_TICK EQU $+$8000
+    CP $94
+    JP Z,ACT6_TABLEAU
+    CP $93                    ; all native clapper parts have now hidden themselves.
+    JP Z,ACT6_CLEAR
+    JP $34A3                  ; run all six original channels once, no reinitialize.
+ACT6_TABLEAU EQU $+$8000
+    CALL $2675
+    LD A,$54
+    LD ($4FCE),A
+    LD HL,1280
+    LD ($4F02),HL
+    LD A,2
+    CALL $21FA                ; start normal-paced Chase with the celebration.
+    LD HL,$97E3
+    LD DE,$4F50
+    LD BC,12
+    LDIR
+    LD HL,$B626
+    LD DE,$4D00
+    LD C,10
+    LDIR
+    CALL $B69F
+    LD HL,$3818
+    JP $94DE
+ACT6_CELEBRATE EQU $+$8000
+    LD A,($4F02)
+    AND $3F
+    CP $20
+    JR C,ACT6_HEIGHT-$8000
+    XOR $3F                   ; symmetric0..31..0 repeated jump,64 native frames.
+ACT6_HEIGHT EQU $+$8000
+    LD B,A
+    LD A,176
+    SUB B
+    LD ($4D08),A
+    LD ($4DD2),A
+    LD A,B
+    RRCA
+    RRCA
+    RRCA
+    AND 3
+    LD ($4F04),A              ; tile children follow the same arc in8px steps.
+    LD HL,$42D2               ; Junior's private five-row column,y160..199.
+    LD DE,$1C1B
+    LD C,$16
+    CALL $389C
+    LD A,($4F04)
+    LD HL,$42B2
+    LD DE,$1E1D
+    LD C,9
+    CALL $389C
+    LD A,($4F02)
+    RRCA
+    RRCA
+    RRCA
+    AND 3
+    LD HL,$38B4
+    RST $10
+    LD E,A                    ; four quarter-turns per32 frames, two spins/jump.
+    LD D,$40
+    LD A,($4F04)
+    LD HL,$4252
+    LD C,2
+    CALL $389C
+ACT6_SCORE EQU $+$8000
+    LD A,($4E09)
+    OR A
+    LD DE,$43FC
+    JR Z,ACT6_SCORE_COPY-$8000
+    LD E,$E9
+ACT6_SCORE_COPY EQU $+$8000
+    LD HL,$425A               ; x88,y224, below the cast and FINAL SCORE label.
+    LD B,6
+ACT6_SCORE_DIGIT EQU $+$8000
+    LD A,(DE)
+    CALL $B7BD
+    DEC DE
+    DJNZ ACT6_SCORE_DIGIT-$8000
+    RET
+ACT6_CLEAR EQU $+$8000
+    INC HL
+    LD ($4F0C),HL              ;8594 is a private one-frame cleared-screen marker.
+    JP $2400                  ; split screen clear/setup to stay below a60Hz IRQ.
+    ASSERT $ <= $3400
+    DS $3400-$,$00
     ASSERT $ == $3400
 ; Physical6J high mirror only. Enabled low3400..36A4 stays native U7.
 ; Original diagnostic text pointers36A5 and all startup/sound data stay exact.
@@ -515,6 +577,13 @@ HELP_ANIMATE EQU $+$8000
 HELP_EYES_STORE:
     LD ($4C02),A               ; shadow only; no ghost AI/timer/direction state.
     RET
+    ASSERT $ == $3418
+ACT6_RETIRE EQU $+$8000
+    XOR A
+    LD ($4FCE),A
+    LD ($4F00),A
+    RET
+    ASSERT $ == $3420
     DS $3420-$,$00
 HELP_VISUAL EQU $+$8000
     OR A
@@ -737,6 +806,10 @@ BONUS_DIVISORS EQU $+$8000
     DB $44,$45,$43,$52,$45,$41,$53,$45,$53,$40,$42,$4F,$4E,$55,$53,$5B,$2F,$8F,$2F,$80 ; DECREASES BONUS!
     DB $FF
     ASSERT $ <= $3630
+    ASSERT $ == $3626
+ACT6_ACTOR_POSITIONS EQU $+$8000
+    DB 104,184,104,152,104,120,104,88,176,120
+    ASSERT $ == $3630
     DS $3630-$,$00
 ; Enabled text-table33 at370B selects this physical6J high-mirror record.
 ; The native ten-cell3D95 record cannot fit MS. PAC-MAN with its space.
@@ -807,6 +880,11 @@ HUD_CENTER_MAP EQU $+$8000
     DB $15,$28,$8C,$1F,$29,$8D,$24,$2A,$8E,$2F,$2B,$AC
     DB $77,$2C,$AD,$8F,$2D,$AE,$11,$2E,$AF,$FF
     ASSERT $ <= $36A5
+    ASSERT $ == $369F
+ACT6_PACMAN_POSITION EQU $+$8000
+    LD HL,$60B0                ; sixth native slot; Ms.Pac-Man uses the fifth.
+    JP $367B                   ; native LD(4DD2),HL/RET, no new I/O or sprite slot.
+    ASSERT $ == $36A5
     DS $36A5-$,$00
     ASSERT $ == $36A5
     DB $13,$37 ; $36A5 | reference: ; #3713	; 00        HIGH SCORE
@@ -935,20 +1013,20 @@ BONUS_CUE_SELECTED:
     CALL BONUS_DECIMAL
     LD E,2
     CALL $051F
-; Pack low four digits into native DE BCD. The maximum5000 uses one native
-;2A65 award. Retain the now-unreachable10000 fallback to preserve code layout.
+; The5000 maximum fits four native BCD digits. Reuse the obsolete10000
+; fallback's14 bytes for a shared final-scene gate; leave award/continuation fixed.
     LD HL,$4FC9
     CALL BONUS_PACK_PAIR+$8000
     LD D,A
     CALL BONUS_PACK_PAIR+$8000
     LD E,A
-    LD A,($4FC8)
-    OR A
-    JR Z,BONUS_AWARD
-    LD DE,$5000
-    PUSH DE
-    CALL $2A65
-    POP DE
+    JR BONUS_AWARD             ; this island is not part of the clearing award.
+ACT6_FINAL_GATE EQU $+$8000
+    LD A,($4E13)
+    CP 53
+    JP NZ,$0A6F                ; every other late board keeps the native no-scene tail.
+    JP $B30F                   ; board54: natural clear OR rack skip, like earlier acts.
+    DB 0                       ; retain BONUS_AWARD and every downstream address.
 BONUS_AWARD:
     CALL $2A65                 ; native points/life award AND its priority extra-life jingle.
     POP HL
@@ -1436,8 +1514,9 @@ FRUIT_POPUP_TIMER_NEXT:
     ASSERT $ == $3CF9
 ; Previously audited zero-read padding, adjacent to the fruit helper but
 ; beyond both live silent-stream terminators3CDE/3CDF. HIGH mirror data only.
-BONUS_MAXIMUM_TEXT EQU $+$8000
-    DB $0E,$12,$13,$0C,$0D      ; BCF9: compact10000 pts! exceptional endpoint.
+ACT6_AWARD EQU $+$8000
+    LD DE,$5000
+    JP $2A65                   ; native score, high score and extra-life processing.
     DS $3D00-$,$00
 ; BEGIN GENERATED HYBRID 3D00
     DB $3B,$BA,$0F,$00,$00,$3F,$BA,$14,$00,$00,$3F,$BA,$14,$00,$00,$3B
@@ -1475,10 +1554,10 @@ BOARD_GHOST_FRACTION EQU $+$8000
     RET C
     LD BC,38
     LD DE,7
-    CP 37
+    CP 18
     RET C
     LD DE,13
-    CP 56
+    CP 36
     RET C
     LD BC,19
     LD DE,8
@@ -1513,6 +1592,11 @@ BOARD_ENERGIZER_STORE:
     POP AF
     RET
     ASSERT $ <= $3E24
+    ASSERT $ == $3E1E
+ACT6_ZERO_LIVES EQU $+$8000
+    LD ($4E14),A
+    JP $BE49
+    ASSERT $ == $3E24
     DS $3E24-$,0
 BOARD_SPEED_HUD EQU $+$8000
 ; Direct proportion to80% max, rounded down to whole pixels on13px track.
@@ -1522,10 +1606,10 @@ BOARD_SPEED_HUD EQU $+$8000
     CP 5
     JR C,BOARD_SPEED_HUD_READY
     LD C,50*13/80
-    CP 37
+    CP 18
     JR C,BOARD_SPEED_HUD_READY
     LD C,70*13/80
-    CP 56
+    CP 36
     JR C,BOARD_SPEED_HUD_READY
     LD C,80*13/80
 BOARD_SPEED_HUD_READY:
@@ -1538,6 +1622,11 @@ BOARD_RISK_ICON_LOOKUP EQU $+$8000
     LD HL,$81EC                ; native quartet basesA0/A4/A8/78.
     JP $80BB                   ; existing RST10/pop/native-quartet continuation.
     ASSERT $ <= $3E4F
+    ASSERT $ == $3E49
+ACT6_ZERO_DISPLAY_LIVES EQU $+$8000
+    LD ($4E15),A
+    JP $0456
+    ASSERT $ == $3E4F
     DS $3E4F-$,0
     DB $0C,$03,$50,$41,$43
     DB $3B,$4D,$41,$4E,$2F,$8F,$2F,$80 ; $3E54
@@ -1576,7 +1665,7 @@ WALL_STREAM_LOOP:
 BONUS_NEW_GAME EQU $+$8000
     XOR A
     LD HL,$4FC3
-    LD B,11
+    LD B,12                    ; includes4FCE, the one-byte final-cutscene owner.
     RST $08                    ; clear timers/latch/format/sound ownership; keep cadence.
     RST $28
     DB $00,$00                 ; original0674 full-screen clear.
