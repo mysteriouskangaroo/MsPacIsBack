@@ -7,7 +7,11 @@ Treat roms/ as immutable, local user inputs. Do not download game ROMs or take
 assets from MAME's installed ZIPs. Initial analysis may import the supplied
 Ms. Pac-Man program chips; normal builds must use assembly source alone.
 CI must use -SkipPackaging and must not read ROM inputs, package, deploy, or
-run MAME. Never commit supplied ROMs, downloaded tools, or generated images.
+run MAME. Never commit supplied ROMs, downloaded tools, or intermediate images.
+The user explicitly requested committable physical release images under
+releases/YYYYMMDD/. Generate these with release.ps1: keep only the eleven
+dated chip images in each folder and the chip README at releases/README.md.
+Build logs and verification records stay under build/, not releases/.
 
 The stock canonical target in src/originals/ is mspacman: Pac-Man 6E/6F/6H/6J and the scrambled
 U5/U6/U7 daughterboard chips. The Scott Lawrence and jawaidbazyar2 sources

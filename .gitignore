@@ -1,4 +1,4 @@
-# Supplied ROMs, installed tools, and generated artifacts remain local.
+# Supplied ROMs, local tools, and intermediate build artifacts remain local.
 /roms/
 /tools/downloads/
 /tools/sjasmplus-*/

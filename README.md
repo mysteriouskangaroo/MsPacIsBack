@@ -87,6 +87,23 @@ The local output is `src/mspac-is-back/build/merged-roms/mspacman.7z`.
 directory record the member check, tested output and destination.
 See [merged build details](docs/MERGED_BUILD.md).
 
+## Create a release
+
+Run from the project root:
+
+```powershell
+.\release.ps1
+# Or choose the release date:
+.\release.ps1 -Date 20261202
+```
+
+The script builds, validates and runs the normal MAME startup checks, then
+copies the 11 complete physical chip images into `releases/YYYYMMDD/`.
+Files are named `mspac-is-back-<socket>-YYYYMMDD.bin`. Running it again for
+the same date updates those files. Commit the dated folder when ready.
+Build reports stay under `src/mspac-is-back/build/`.
+See [required chips](releases/README.md) for the socket list and hardware notes.
+
 ## Play
 
 From `C:/code/MsPacIsBack`, in Windows PowerShell 5.1 or PowerShell 7:
