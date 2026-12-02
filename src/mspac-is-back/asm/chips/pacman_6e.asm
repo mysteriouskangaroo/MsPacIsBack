@@ -568,6 +568,28 @@ HELP_FINISHED:
     LD ($4F01),A
     CALL $2675                 ; retire illustrated ghost before native demo setup.
     JP $3EC9                   ; unchanged demo entry clears lives and runs057C.
+    ASSERT $ <= $0500
+    DS $0500-$,$00
+; Native0940 confirmed that BOTH players are out before0952 calls this.
+; Clear only the two meter rows, then draw CREDIT/FREE PLAY through2BA1.
+; One-time final-game cleanup, never the per-frame attract/credit writer.
+HUD_GAME_OVER_CREDITS:
+    LD HL,$400D
+    LD B,6
+HUD_GAME_OVER_CLEAR_CELL:
+    LD (HL),$40
+    SET 2,H
+    LD (HL),0
+    RES 2,H
+    SET 5,L
+    LD (HL),$40
+    SET 2,H
+    LD (HL),0
+    RES 2,H
+    RES 5,L
+    INC L
+    DJNZ HUD_GAME_OVER_CLEAR_CELL
+    JP $2BA1                   ; original credit digits/text, including free play.
     ASSERT $ <= $057C
     DS $057C-$,$00
     DB $CD,$BE,$06 ; $057C | reference: call    #06be		; jump to new subroutine based on game state
@@ -1025,7 +1047,7 @@ HELP_FINISHED:
     DB $3A,$14,$4E ; $094C | reference: ld      a,(#4e14)	; else load A with number of lives left
     DB $A7 ; $094F | reference: and     a		; are there any lives left ?
     DB $20,$1A ; $0950 | reference: jr      nz,#096c        ; yes, jump ahead
-    DB $CD,$A1,$2B ; $0952 | reference: call    #2ba1		; else draw # credits or free play on bottom of screen
+    CALL HUD_GAME_OVER_CREDITS ; $0952: hide both meter rows before native credits.
     DB $EF ; $0955 | reference: rst     #28		; insert task #1C , parameter #05 .  Draws text on screen "GAME OVER"
     DB $1C ; $0956 | reference: 05				; task data
     DB $05 ; $0957

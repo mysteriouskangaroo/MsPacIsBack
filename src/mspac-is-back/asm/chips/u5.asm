@@ -285,8 +285,8 @@ BONUS_INDEX_READY:
     INC HL
     LD A,(HL)
     LD ($4DD4),A
-    LD HL,$87F8
-    CALL $87CD                 ; preserve original path/position selection.
+    CALL $BCE0                 ; retire old task05 before publishing a new fruit position.
+    CALL $87CD                 ; helper returns HL87F8; native route choice remains here.
     INC HL
     LD E,(HL)
     INC HL

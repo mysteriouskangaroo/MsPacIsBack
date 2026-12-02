@@ -15,6 +15,17 @@ spec.loader.exec_module(project)
 
 
 class SourceValidationTests(unittest.TestCase):
+    def test_centered_hud_guards_tiles_and_source_paths(self):
+        slots=list(project.HUD_CENTER_GLYPHS)
+        spec={'glyphs':slots,'original_glyphs':['00'*16]*14}
+        result=project.apply_centered_hud_graphics(bytes(4096),bytes([1])*224,spec)
+        self.assertTrue(all(value==(1 if i//16 in slots else 0) for i,value in enumerate(result)))
+        for altered in ({**spec,'glyphs':slots[:-1]+[0xfd]}, {**spec,'original_glyphs':[]}, {**spec,'original_glyphs':['ff'*16]*14}):
+            with self.assertRaises(ValueError):project.apply_centered_hud_graphics(bytes(4096),bytes(224),altered)
+        for source in ('../roms/5e','graphics/hud.bin'):
+            manifest=self.manifest();manifest['centered_hud_graphics']={'source':source,'size':224}
+            with self.assertRaises(ValueError):project.check_layout(manifest)
+
     def test_help_score_graphics_guards_allocations_and_source_paths(self):
         slots=list(range(0x60,0x6e))+list(range(0x70,0x77))
         specification={'glyphs':slots,'original_glyphs':['00'*16]*21}

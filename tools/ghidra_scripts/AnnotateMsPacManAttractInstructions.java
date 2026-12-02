@@ -4,6 +4,7 @@ import ghidra.app.script.GhidraScript;
 public class AnnotateMsPacManAttractInstructions extends GhidraScript {
     public void run() throws Exception {
         String tree = getScriptArgs()[0];
+        setPlateComment(toAddr(0x0940), "Native end-of-life decision from0912/0919. If a second player can continue,0961 swaps saved state; remaining lives use096C. Only final game over reaches0952 to draw CREDIT/FREE PLAY via2BA1, queues GAME OVER and end wait, then0972 resets mode1. Relevant HUD cleanup belongs at this one-time0952 handoff, not the per-frame attract credit writer.");
         boolean enabled = currentProgram.getName().contains("enabled");
         setPlateComment(toAddr(0x0471), "Legacy Pac-Man ghost-name/energizer attract bodies through057B. Ms. Pac-Man's enabled03FE overlay jumps3E5C and uses its separate dispatcher. Keep live045F setup and057C demo substate dispatcher;0585/058E remain shared text/task helpers. Startup checksum reads these bytes as data, so a variation must regenerate both 6E byte-lane compensation values.");
         setPlateComment(toAddr(0xb400), "Physical6J mirror B400-B6A4 corresponds to legacy Pac-Man maze/intermission data at raw3400-36A4. Enabled low3400-36A4 instead comes from U7. Candidate variation text storage only after reference and runtime audits; preserve raw36A5 text pointer table and all startup/service text/sound tables. Never equate zero/static-unused bytes with hardware-safe spare memory.");
@@ -16,6 +17,10 @@ public class AnnotateMsPacManAttractInstructions extends GhidraScript {
             setPlateComment(toAddr(0x3ed0), "Marquee bulb refresh increments4F01, masks to0F and stores it. It runs for stages00..0F, NEVER stage10. Stage02 also writes604F01. Therefore stage10 can temporarily own4F01 and retired animation pointer4F02/03; a new introduction naturally clears high marker bits before any next stage10.");
         }
         if (tree.equals("mspac-is-back")) {
+            createLabel(toAddr(0x0500), "HUD_GAME_OVER_CREDITS", true);
+            setPlateComment(toAddr(0x0500), "Final-game0952 calls here once: clear6 cells in each wrapped bottom HUD row400D-4012/402D-4032 plus matching colors, exactly24 stores, then tail-JP native2BA1. Credit/life/fruit cells and original credit/free-play writer remain untouched.22FD's mode0/1 return timing stays exact; next READY restores meters.");
+            createLabel(toAddr(0xb650), "HUD_CENTERED_CELL", true);
+            setPlateComment(toAddr(0xb650), "21F7 redirects here. Bounded7-entry map selects upper/lower copies of native meter glyphs with4px vertical offset, giving y276-283 inside the16px HUD. Both rows have the same palette; AF/BC/DE and horizontal advance preserved.211A->B641 rewrites both speed-cap halves.14 guarded legacy5E glyphs28-2E/8C-8E/AC-AF; original instruction glyphs unchanged. No extra RAM/per-frame/I/O work.");
             createLabel(toAddr(0xb630), "ATTRACT_STARRING_NAME", true);
             setPlateComment(toAddr(0xb630), "Yellow STARRING text33: enabled370B/C points here instead of native3D95. Native record has only10 cells; this11-cell MS. PAC-MAN record adds the period AND retains a space. Header026E=x80/y128, color89 and draw/clear terminators remain native. Reuses already audited physical6J high-mirror padding; old3D95 text stays intact. No new graphics/RAM/code hooks.");
             createLabel(toAddr(0x0471), "ATTRACT_INSTRUCTIONS_GATE", true);

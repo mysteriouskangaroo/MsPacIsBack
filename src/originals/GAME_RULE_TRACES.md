@@ -132,3 +132,34 @@ in layouts1/2/3/4. A blank bitmap is therefore not evidence of an unused slot.
 Keep wall/filler glyph identity and artwork; HUD allocations require checking
 actual maze output, including blank tiles. See canonical Ghidra2419 and6H
 comments. No stock maze or collision behavior changes are needed for the fix.
+
+
+## Native second-fruit disappearance
+
+Collection8818 enters19B2 to queue award19, then19B8 CALL1000 clears4DD4
+through the enabled U5 RET at1004. Coordinates4DD2/3 remain for the points
+sprite.19C4 RST30 queues timer54/task05/parameter00 in one of16 timer triples
+4C90..4CBF. IRQ0221 eventually dispatches05 through pointer0251->100B->3678.
+3678 unconditionally stores0000 to4DD2/3 after roughly120 video frames.
+
+If the player is close to the second thresholdB0 when collecting fruit1,
+8747 can spawn fruit2 before the old timer expires.878E overwrites the same
+position word, but the old05 remains. Its expiry zeros fruit2's position while
+leaving4DD4 nonzero;86FA stops moving it. If fruit2 was already collected,
+the old timer instead shortens its new score popup. This is reproducible in
+the unchanged SOURCE-BUILT speedup canonical package (the same stock enabled lifecycle code), with real main-loop
+spawns/collisions and IRQ timer dispatch; it is independent of later fruit art.
+Detailed labels/comments are reproduced by AnnotateMsPacManBonus.java.
+
+Canonical behavior stays unchanged. A variation should retire obsolete05
+timers at the next release, before878E publishes new coordinates. Preserve
+RST30/task19 awards, native timer54 duration, route randomness and8810 exit.
+Physical6J3CDE AND3CDF are live empty-sound stream terminators referenced
+by3BD0/3BD2; do not allocate either zero. Only trailing3CE0..3CFF is unreferenced
+padding; execute such a helper through highBCE0, since enabled low3CE0 is U7.
+
+Fruit release and collection are IRQ work:008D/0095 disable interrupts;
+018F calls timer dispatcher0221 before0192 mode/game dispatch. Active play
+reaches0909 CALL0EAD, enabled JP86EE.19B8/19C4 pickup and8784 release are
+serialized in that IRQ until native EI01D9. A repair needs no extra interrupt
+masking; its bounded once-per-release work adds to IRQ duration.

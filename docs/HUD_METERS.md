@@ -1,5 +1,49 @@
 # Board-stat meters
 
+The current gameplay meters are vertically centered in the16px bottom HUD.
+Their original8px artwork now occupiesy276–283, leaving4px above and below.
+Horizontal positions,13/16px tracks, fill values, colors, six-pixel gap,
+life icons and fruit history remain unchanged. Both tile rows400D–4012 and
+402D–4032 are used;402C/4033 remain padding during play. Older single-row
+implementation notes below describe preceding revisions.
+
+At final game over, native0940 confirms no player has remaining lives and
+0952 calls0500. The helper clears exactly12 video cells and their12 color
+cells, then tail-jumps unchanged2BA1 to draw CREDIT or FREE PLAY. It leaves
+life/fruit/credit cells alone. This happens once before credits appear;
+the ordinary per-frame attract writer and22FD's early mode return stay
+unchanged. The next game's initial history task restores both meter rows
+from its first READY frame.
+
+21F7 now jumps to high-mirrorB650. A bounded seven-entry table maps each
+original meter glyph to upper/lower halves with the same palette and native
+horizontal advance. AF/BC/DE are preserved.211A jumpsB641 to replace both
+halves of the speed end cap before continuing to energy. Helpers/map remain
+belowB6A5 in the previously audited6J allocation; the native text-pointer,
+service and sound data remain intact. No new RAM, interrupt hooks, hardware
+writes or per-frame meter updates are introduced.
+
+Fourteen instruction-independent glyphs28–2E,8C–8E,AC–AF hold the split
+halves. They were legacy Pac-Man logo/point/key art, with zero writes in the
+recorded10000 attract frames plus93 board starts/all intermissions. Their
+original bytes are guarded before merging224 source-built bytes from
+`graphics/hud-centered.asm` into full5E. Original meter glyphs15/1F/24/2F/
+77/8F/11 remain unchanged so the instruction sheet retains its approved art.
+Wall/fillerC0–FF, native life/fruit art, sprites and PROMs remain exact.
+
+Focused checks compare every translated RGB pixel, require equal4px vertical
+padding and the existing horizontal spacing, and check both halves/colors
+across540 scenarios. Real coin/start checks cover one/two-player initial
+READY. Final-life seeds then exercise native game-over/credit return and a
+real restart for one/two players, remaining0/2 credits and free play; each
+ending requires exactly24 cleanup writes and centered meters on restart
+READY.93 board starts reject split glyphs outside their two-row rectangle.
+Intermission tests require both rows hidden and restored at all five handoffs.
+
+This follow-up changes physical6E,6H,6J and5E. Capacities, startup integrity
+checks and daughterboard scrambling remain verified; board/chip configuration,
+physical timing and interactive gameplay are still outside emulator evidence.
+
 Two compact24x8 meters sit SIDE BY SIDE between the lives and five fruit
 history icons in the fixed bottom HUD. A red ghost has three-pixel white speed
 trails that curl upward at their left tips; a plain white energizer replaces the crowded clock artwork.

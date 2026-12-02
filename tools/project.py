@@ -863,7 +863,13 @@ def build(args):
                 raise ValueError('Center the48px HUD group at x88..135 with8px margins between five lives and five fruits')
             if enabled[0x2306:0x2309]!=bytes.fromhex('c32e2c') or enabled[0x2c2e:0x2c38]!=bytes.fromhex('3a044ed61ffe05d26d16') or enabled[0x2bf4:0x2bf7]!=bytes.fromhex('c39387'):
                 raise ValueError('Cutscene HUD gate must suppress1F..23 in bypassed seven-fruit tail2C2E; retain enabled8793 history redirect')
-            checks.append('HUD meters: native board-speed tier and loaded4DBD duration; side-by-side88..135x272..279; centered with8px margins between five lives and five fruits; 13px speed display3/8/13; quarter-full start;6px meter gap;70% boost full; initial READY task; HUD cleared during scene states1F..23 and restored at24; five lives/five fruit; no new RAM or per-frame code; source-built seven5E glyphs with blank/alias guards; duration helper executes BFE9 mirror, never3FF0 trap')
+            checks.append('HUD meters: native board-speed tier and loaded4DBD duration; fixed48px group with8px horizontal margins;13px speed display3/8/13;6px meter gap; initial READY; intermission1F..23 clear and24 restore; five lives/five fruit; no new RAM or per-frame code; duration helper executes BFE9 mirror, never3FF0 trap')
+        if centered_hud is not None:
+            if enabled[0x21f7:0x21fa]!=bytes.fromhex('c350b6') or enabled[0x211a:0x211d]!=bytes.fromhex('c341b6'):
+                raise ValueError('Centered HUD requires the reviewed two-row cell and speed-cap helpers')
+            if enabled[0x0952:0x0955]!=bytes.fromhex('cd0005') or enabled[0x0500:0x0505]!=bytes.fromhex('210d400606') or enabled[0x2ba1:0x2ba6]!=bytes.fromhex('3a6e4efeff'):
+                raise ValueError('Final game-over must clear only the meters before the unchanged credit/free-play writer')
+            checks.append('Centered HUD: exact8px art at y276..283 inside16px HUD;4px upper/lower padding;14 guarded legacy glyphs; bounded7-entry high-mirror mapper; original instruction art unchanged;0952 calls0500 once before native CREDIT/FREE PLAY, clearing12 video+12 color cells; READY restores both rows')
         if blink_patch is not None:
             if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
                 raise ValueError('Ghost blink publication hook missing')
@@ -881,6 +887,11 @@ def build(args):
                 raise ValueError('Risk-stage rolling history hooks missing')
             if enabled[0x2c0c:0x2c0f]!=bytes((0xcd,8,0x81)):
                 raise ValueError('Risk corner palette hook missing')
+            if enabled[0x8784:0x878a]!=bytes.fromhex('cde0bccdcd87') or enabled[0xbce0:0xbcf9]!=bytes.fromhex('f5c521bf4c06102d7e2dfe05200236002d10f4c1f121f887c9'):
+                raise ValueError('Fruit release must retire only task05 across sixteen timer triples before new coordinates878E')
+            if enabled[0x19c4:0x19c8]!=bytes.fromhex('f7540500') or enabled[0x3678:0x367f]!=bytes.fromhex('21000022d24dc9') or enabled[0x8b17]!=0 or enabled[0xbcde:0xbce0]!=bytes(2):
+                raise ValueError('Retain native popup duration/cleanup and maze1/empty-sound terminators8B17/3CDE/3CDF')
+            checks.append('Fruit-popup race: release8784 calls BCE0..BCF8 through fixed high6J mirror; cancel only task05 timer bytes before new position878E;16 bounded slots; native timer54/cleanup/awards/exit retained; no new RAM or per-frame work')
             checks.append('Galaxian: board8 then four-stage energizer-based bonuses;7650 packed-BCD award; source-built5E HUD and5F sprite/points, original scene artwork retained')
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:

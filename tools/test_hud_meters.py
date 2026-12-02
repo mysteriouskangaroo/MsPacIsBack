@@ -54,6 +54,13 @@ def main():
         assert start['players']==players and start['ready_frames']>=30 and start['meter_frames']==start['first_active']-start['first_ready']+1
         startup.append(start)
     os.environ.pop('MSPAC_HUD_PLAYERS',None)
+    endings=[]
+    for players,credits in ((1,0),(1,2),(1,255),(2,0)):
+        os.environ['MSPAC_HUD_PLAYERS']=str(players);os.environ['MSPAC_HUD_END_CREDITS']=str(credits)
+        where=runtime/f'game-over-{players}-{credits}';run('hud-meter-game-over.lua',where,archive.parent)
+        end=json.loads((where/'hud-meter-game-over-result.json').read_text());assert end['passed'],end
+        endings.append(end)
+    os.environ.pop('MSPAC_HUD_PLAYERS',None);os.environ.pop('MSPAC_HUD_END_CREDITS',None)
     # Emit only a previous SOURCE-BUILT baseline; never read original CPU inputs.
     baseline=out/'hud-meter-baseline';rompath=runtime/'baseline-roms';rompath.mkdir(exist_ok=True)
     with zipfile.ZipFile(rompath/'mspacmnf.zip','w',zipfile.ZIP_DEFLATED) as z:
@@ -71,7 +78,7 @@ def main():
     before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*project.HUD_CENTER_GLYPHS,*score_slots) for p in range(g*16,(g+1)*16)}
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
-        initial_ready=startup,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board seeds; exact displayed HUD pixels and previous source-built character-introduction comparison allowing only exact title, manufacturer and starring-name changes; later demo paths can diverge with refresh-register timing. Not complete gameplay or physical timing.')
+        initial_ready=startup,game_over=endings,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board/final-life/remaining-credit seeds; real opening/restart READY and native game-over cleanup. Exact displayed HUD pixels and previous source-built introduction comparison. Not complete gameplay or physical timing.')
     (out/('hud-meters-installed-report.json' if args.installed else 'hud-meters-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;2 introduction rasters and10000 attract frames with glyph writes limited to exact help-meter cells; no gameplay RAM writes or decoder traps')
 if __name__=='__main__':main()

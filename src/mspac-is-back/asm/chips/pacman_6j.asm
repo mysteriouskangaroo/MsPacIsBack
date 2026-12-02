@@ -987,9 +987,49 @@ HUD_CENTER_MAP EQU $+$8000
     DB $44,$42,$47,$30,$67,$2A,$8B,$70,$26,$67,$26,$67,$26,$67,$23,$44 ; $3CA4
     DB $42,$47,$30,$67,$23,$84,$70,$26,$67,$26,$67,$26,$67,$23,$44,$42 ; $3CB4
     DB $47,$30,$67,$29,$6A,$2B,$6C,$30,$2C,$6D,$40,$2B,$6C,$29,$6A,$67 ; $3CC4
-    DB $20,$29,$6A,$40,$26,$87,$70,$F0,$9D,$3C,$00,$00,$00,$00,$00,$00 ; $3CD4
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $3CE4
-    DB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$96,$03,$42,$4F ; $3CF4
+    DB $20,$29,$6A,$40,$26,$87,$70,$F0,$9D,$3C ; old Pac-Man music loops3C9D, never falls into padding.
+    ASSERT $ == $3CDE
+; Raw sound-table pointers3BD0/3BD2 target3CDE/3CDF: KEEP BOTH zero
+; terminators intact. They are live empty sound streams, not free padding.
+    DB $00,$00
+    ASSERT $ == $3CE0
+; Canonical3CE0..3CFF is32 trailing zeros after those stream terminators and
+; before text record3D00. No native pointer targets this interior padding.
+; Execute ONLY through unpatched physical6J HIGH mirror BCE0; enabled low
+; 3CE0 belongs to U7 music and remains untouched. No decoder trap here.
+; Called once at8784 before new fruit coordinates878E.19B8 clears4DD4 but
+; leaves its score sprite at4DD2;19C4 schedules timer54/task05.100B->3678
+; blindly erases4DD2 later, destroying a replacement fruit or its new popup.
+; Retire all old05 timers at the replacement's release, keeping every other
+; timer/id/parameter exact. No new RAM, queue format or per-frame work.
+; Native IRQ008D calls timers018F BEFORE mode/game update0192; the latter
+; reaches0909->0EAD->86EE->8784. Both paths are serialized under the existing
+; DI until native EI01D9, so expiry cannot interrupt this scan. No new DI/EI.
+; Add at most977 T-states to a RELEASE IRQ, with no work on other frames.
+; Native87CD still chooses the route after return with HL87F8. Preserve
+; AF/BC/DE for the replaced LD HL,87F8 instruction's original register contract.
+RETIRE_OLD_FRUIT_POPUPS EQU $+$8000
+    PUSH AF
+    PUSH BC
+    LD HL,$4CBF                ; final timer triple's parameter.
+    LD B,$10
+FRUIT_POPUP_TIMER_SLOT:
+    DEC L                      ; id at4CBE,4CBB,...,4C91.
+    LD A,(HL)
+    DEC L                      ; timer at4CBD,4CBA,...,4C90.
+    CP $05
+    JR NZ,FRUIT_POPUP_TIMER_NEXT
+    LD (HL),$00                ; retire only obsolete points-clear task05.
+FRUIT_POPUP_TIMER_NEXT:
+    DEC L                      ; previous triple's parameter; bounded to4C8F.
+    DJNZ FRUIT_POPUP_TIMER_SLOT
+    POP BC
+    POP AF
+    LD HL,$87F8                ; replaced8784 LD HL,87F8.
+    RET
+    ASSERT $ == $3CF9
+    DS $3D00-$,$00
+    DB $96,$03,$42,$4F          ; original text record; preserve its address.
     DB $4E,$55,$53,$40,$50,$41,$43,$3B,$4D,$41,$4E,$40,$46,$4F,$52,$40 ; $3D04
     DB $40,$40,$30,$30,$30,$40,$5D,$5E,$5F,$2F,$8E,$2F,$80,$3A,$03,$5C ; $3D14
     DB $40,$31,$39,$38,$30,$40,$4D,$49,$44,$57,$41,$59,$40,$4D,$46,$47 ; $3D24

@@ -346,14 +346,16 @@ approved FIVE fruit-history icons to make room. Preserve all five full-sized
 life icons/counts; shift origin401A->401C and colors4412->4414, x0..79.
 History origin4004->4002, latest5 with n-4/B5/C5, x144..223. Meters sit SIDE
 BY SIDE at4012..4010 (speed,x88..111) and400F..400D (energy,x112..135),
-y272..279. Center the48px group inside x80..143, with8px padding to both the
+y276..283. Center the48px group inside x80..143, with8px padding to both the
 fifth life slot and the leftmost of five fruit slots; keep this position fixed
-when fewer lives/fruits show. Lower cells402C..4033 stay blank. HUD stays upright when rotated.
+when fewer lives/fruits show. Both rows400D..4012/402D..4032 draw the8px art
+four pixels down, leaving4px above/below in the16px HUD. Padding402C/4033
+stays blank during play. HUD stays upright when rotated.
 User approved narrower bars for spacing. Speed now has a13px track and
 3/8/13 filled pixels for boosts33/50/70, rounding the quarter/~63%/full visual
 tiers. This is presentation only; actual movement rules stay unchanged.
-After shared drawing,211A INC L / LD(HL),11 replaces final speed cell4010
-with a five-column end cap, preserving its red/empty palette. Last three
+After shared drawing,211A JP B641 replaces final speed cell4010/4030
+with both halves of the five-column end cap, preserving its red/empty palette. Last three
 columns x109..111 plus energizer padding x112..114 form SIX black gap columns.
 Energy keeps its16px bar. Keep all five life and five fruit slots. Ghost1F
 speed trails curl upward at their left tips. Energy reads full4DBD,
@@ -386,6 +388,21 @@ writes10;10000 attract frames and93 real transitions/all intermissions wrote
 6E/6F, wall/fillerC0-FF or sprites. Extended attract+93-board audit found zero
 allocated glyph writes before this patch. Keep meter glyphs strictly inside
 stats and risk icons strictly inside five history slots on real board starts.
+Current gameplay uses14 split tiles28..2E/8C..8E/AC..AF from
+graphics/hud-centered.asm (224 source-built bytes); original7 remain intact
+for instruction art. All14 had zero writes in the recorded10000-frame
+attract+93-board baseline histogram. Guard their original legacy-logo/point/
+key-art bytes before merging.21F7 ->B650 uses a bounded7-entry glyph map,
+preserving AF/BC/DE and the horizontal advance. Both rows use identical colors.
+High-mirror helper/cap/mapB641..B6A4 remains in audited6J space, preserving
+36A5 text pointers, native sound/service data, decoder traps and startup sums.
+
+Final-player game over0952 CALL0500 clears only400D..4012/402D..4032 and
+their colors before tail-jumping native2BA1 for CREDIT/FREE PLAY. Do not hook
+the per-frame credit writer or alter22FD's mode0/1 return timing. One/two-player
+endings with0/2/FF credits must keep meters hidden through return to credit
+selection and restore both halves from the next first READY. Preserve life,
+fruit, credit digits and all other HUD cells.
 Run tools/test_hud_meters.py and --installed (540 cases, including both
 players at states1E..24) plus existing intermission,
 bonus, rotation, maze, board-start-color, border, death/eye/reversal and speed
@@ -458,3 +475,31 @@ emulated interrupt duration. Gameplay starts reject all21 instruction glyphs.
 The attract HUD audit permits meter glyphs only at six exact help cells while
 mode1/stage10 owns the page. See docs/ATTRACT_INSTRUCTIONS.md. Physical chip
 changes are6E/6J/U7/5E; physical timing/chip review remains outstanding.
+
+
+## Fruit popup ownership
+
+Retire obsolete timer05 before878E publishes a new fruit position. Native
+19B8->1000 clears4DD4 but leaves4DD2/3 for points;19C4 schedules54/05, whose
+100B->3678 callback otherwise erases a replacement fruit or its new popup.
+8784 CALL BCE0 scans16 native timer triples, cancels only id05 timer bytes
+and returns HL87F8 before unchanged87CD. Native IRQ018F dispatches timers
+before0192/0909 game update: existing DI until01D9 serializes both paths.
+Do not add DI/EI; review the extra977 T-state bound as RELEASE IRQ work.
+Preserve all other timers, ids,
+parameters, thresholds, score/sound, popup duration and native8810 exit.
+No extra RAM or per-frame work. Do not solve this by delaying the next fruit.
+
+Physical6J helper3CE0..3CF8 executes ONLY through HIGH BCE0. Native silent
+streams3CDE and3CDF are live, referenced by3BD0/3BD2; preserve BOTH zero
+terminators. All32 following padding bytes had zero high-mirror reads across
+10000 source-built baseline attract frames and93 actual board starts/all
+intermissions. Enabled low3CE0 is U7 music and must stay untouched. Keep
+physical U5 scrambling and full chip sizes. This repair changes only6J/U5.
+
+Run tools/test_fruit_popup.py and --installed:71 real lifecycle cases plus642
+all-slot/task-type/timer/register/RAM/decoder checks. --reproduce-only retains
+source-built canonical/before-fix bug evidence and the padding-read audit.
+Run existing bonus, HUD, maze/rotation/color/border, intermission, ghost and
+attract regressions after this lifecycle change. Record actual installed
+archive/override hashes; no original CPU ROM inputs. See docs/FRUIT_POPUP_FIX.md.

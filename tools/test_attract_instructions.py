@@ -31,9 +31,11 @@ def main():
     assert all(fruit['x']==score['x'] for fruit,score in zip(spec['fruit_icons'],spec['score_icons']))
     baseline=out/'attract-instructions-baseline'
     # Source-built before/after CPU comparison: no supplied original CPU inputs.
-    allowed={'pacman.6e':set(range(0x471,0x57c))|{0xffe,0xfff},
+    allowed={'pacman.6e':set(range(0x471,0x57c))|set(range(0x952,0x955))|{0xffe,0xfff},
              'pacman.6h':set(range(0x110,0x120))|set(range(0x1f7,0x1ff))|{0xffe,0xfff},
-             'pacman.6j':set(range(0x400,0x6a5)),
+             'pacman.6j':set(range(0x400,0x6a5))|set(range(0xce0,0xcf9)),
+             # Independent fruit-popup retirement: only the reviewed release CALL.
+             'u5':{project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(0x8784,0x8787)},
              'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89,0x70b,0x70c)}}
     for name,_,_ in project.CHIPS:
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()

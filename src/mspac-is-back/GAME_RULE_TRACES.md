@@ -596,3 +596,48 @@ Instruction-only5E74..76 translate the native red speed example3px right,
 retaining every RGB pixel while aligning visible bounds x19..39 with energy.
 The same baseline histogram shows zero writes for these three slots; normal
 gameplay meter art remains unchanged. The guarded instruction strip is336 bytes.
+
+## Centered gameplay meters and credit cleanup
+
+Gameplay21F7 now tail-jumps mirroredB650. Its bounded seven-entry map emits
+upper/lower halves of each existing8px glyph into400D..4012/402D..4032,
+with identical palettes and original horizontal advancement. The resulting
+art isy276..283 with4px top/bottom padding.211A->B641 draws both speed-cap
+halves, then continues228A. No stat calculations or per-frame updates change.
+Original instruction glyphs remain intact; fourteen audited legacy-logo/
+point/key slots carry the split copies. Preserve raw36A5 and decoder traps.
+
+Native main-loop death0912/0919 flows to0940. If another player can continue,
+0961 swaps player state; if lives remain,096C starts another life. Only final
+game over reaches0952. That CALL now selects0500: clear exactly both meter
+rows plus colors, then tail-jump native2BA1 for CREDIT/FREE PLAY. Original
+timed GAME OVER and0972's mode1 return stay intact; no per-frame attract hook
+is added. Real seeded final-life tests cover both player modes, remaining
+credits and free play, then real input restarts through the first READY.
+
+
+## Retire old fruit-score timers before a replacement fruit
+
+Native collection19B8->1000 clears active index4DD4 but preserves4DD2/3
+for the score sprite;19C4 schedules54/05. IRQ0221 dispatches0251->100B->3678,
+which unconditionally zeros that shared position. A replacement fruit atB0
+can appear before expiry, so old05 erases its position with4DD4 still active.
+This was reproduced in the unchanged fast canonical game and this variation.
+
+8784 now CALLs BCE0 before original87CD route selection and878E coordinate
+publication. The25-byte helper in physical6J3CE0..3CF8 cancels only id05
+timer bytes across16 triples4C90..4CBF. It preserves AF/BC/DE/IX/IY/stack,
+returns HL87F8 and leaves all ids/params/other timers exact. Both paths run in the native video IRQ:018F dispatches timers before0192
+game updates, which reach0909->0EAD->86EE->8784. Existing DI until01D9
+serializes cancellation with expiry; no DI/EI is added. New pickups keep
+one fresh native full-duration timer. No extra RAM or per-frame work.
+
+Both silent-channel terminators3CDE/3CDF stay zero; the helper runs through
+unpatched highBCE0, leaving enabled low U7 music and all traps intact. Only
+physical6J and scrambled U5 change for this repair. The helper adds at most
+977 T-states once per release IRQ;139 real releases observed IFF1=0 and
+max912 release cycles/max34786 sampled IRQ cycles (<50688), not a complete
+physical timing proof. Native popup duration,
+award paths, thresholds, route algorithm and normal exit stay unchanged.
+See ../../docs/FRUIT_POPUP_FIX.md and build/fruit-popup-final-verification.json
+for before/after, timer-slot, exact-package and hardware-review evidence.
