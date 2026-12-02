@@ -52,7 +52,7 @@ def main():
     # Encode a decoded-address allocation mask through the real U6 wiring.
     fake={name:bytes(size)for name,_,size in project.CHIPS}
     mask=bytearray(4096)
-    for start,end in ((0x88c1,0x946a),(0x94bd,0x94ec),(0x9590,0x95c3),(0x95c8,0x95c9)):
+    for start,end in ((0x88c1,0x946a),(0x94bd,0x94ec),(0x9590,0x95c3),(0x95c8,0x95c9),(0x97c4,0x9800)):
         for a in range(start,end):mask[a-0x8800]=255
     physical=project.encode_u6(bytes(mask))
     allowed['u6']={i for i,v in enumerate(physical)if v}
