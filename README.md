@@ -20,11 +20,10 @@ Returning eyes and movement inside the ghost house retain their original speed.
 
 The maze sequence repeats every **18 boards**, with one stage per presentation:
 
-1. Four original Ms. Pac-Man layouts.
-2. Those four layouts rotated180 degrees.
-3. Four hybrids:1top/3bottom,1top/4bottom,2top/3bottom,2top/4bottom.
-4. Those four hybrids rotated180 degrees.
-5. Original Pac-Man, then original Pac-Man rotated180 degrees.
+1. Boards 1-4: the four original Ms. Pac-Man layouts.
+2. Board 5: the original Pac-Man maze.
+3. Boards 6-9: mixtures 1, 2, 3 and 4.
+4. Boards 10-18: those same nine mazes in the same order, rotated 180 degrees.
 
 Board19 returns to layout1. Overall difficulty, ghost speed, fruit, palettes
 and intermissions continue advancing. Scores and bottom fruit/lives/meters

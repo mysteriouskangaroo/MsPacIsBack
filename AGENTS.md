@@ -100,8 +100,8 @@ ghosts retain original frightened speed, using per-ghost 4DA7-4DAA flags.
 Returning eyes and house movement are explicitly excluded by the user.
 
 Maze progression now repeats EIGHTEEN single-board presentations from a new game:
-1-4 native Ms. mazes1-4;5-8 their180-degree rotations;9-12 mixtures1-4;
-13-16 their rotations;17 original Pac-Man;18 original Pac-Man rotated.
+1-4 native Ms. mazes1-4;5 original Pac-Man;6-9 mixtures1-4.
+10-18 repeat those same nine mazes in the same order, rotated180 degrees.
 Mixtures are1top/3bottom(split18),1top/4bottom(split16),2top/3bottom(split16),
 2top/4bottom(split16), using exact28x31 grids in asm/hybrid-mazes.json.
 Keep overall4E13 authoritative for difficulty, bonuses, speed tiers, colors and
@@ -136,7 +136,7 @@ native curl tiles, including the non-walkable outside cells when needed.
 
 0988 CALLB7DA retires4F00 only for mode3/state23 BEFORE queuing maze drawing,
 then performs original RST28/task00,param01. Do not defer this to actor reset:
-post-intermission boards6/14/18 otherwise draw upright mazes with rotated actors.
+The pre-reorder boards6/14/18 demonstrated upright mazes with rotated actors.
 Keep the later93DC sprite-retirement guard as well. Real transition tests must
 compare rendered walls with the expected orientation, not only actor colors.
 Run test_maze_cycle.py, test_playfield_rotation.py, test_hybrid_mazes.py and

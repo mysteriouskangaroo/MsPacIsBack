@@ -1,7 +1,7 @@
 -- Generated addresses and source tile expectations; no runtime game dependency.
 local M={}
-M.order={1,2,3,4,1,2,3,4,5,6,7,8,5,6,7,8,9,9}
-M.orientation={false,false,false,false,true,true,true,true,false,false,false,false,true,true,true,true,false,true}
+M.order={1,2,3,4,9,5,6,7,8,1,2,3,4,9,5,6,7,8}
+M.orientation={false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,true,true}
 M.keys={38004,38041,38069,38172,38264,34808,34816,38367}
 M.table_addresses={48404,48422,48440,48458,48476,48494,48512,48530}
 M.totals={224,244,242,238,234,226,240,232,244}

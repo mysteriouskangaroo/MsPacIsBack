@@ -54,6 +54,6 @@ def main():
              layout_palette_orientation_combinations=len(combinations),native_light_blue_rgb_boards=rgb_cases,
              limits='RAM-seeded calls of source-built routines for256 boards and12 special-color scenarios, complete color RAM/HUD/door checks and rendered RGB sets; not full gameplay or physical hardware timing.')
     (out/('maze-palette-installed-report.json' if args.installed else 'maze-palette-report.json')).write_text(json.dumps(r,indent=2)+'\n')
-    print('PASS maze palettes:256 boards;40 layout/color/orientation combinations;12 flash/logo/demo cases; native light-blue/yellow RGBs; fixed HUD/door and unchanged player state')
+    print(f'PASS maze palettes:256 boards;{len(combinations)} layout/color/orientation combinations;12 flash/logo/demo cases; native light-blue/yellow RGBs; fixed HUD/door and unchanged player state')
 
 if __name__=='__main__':main()

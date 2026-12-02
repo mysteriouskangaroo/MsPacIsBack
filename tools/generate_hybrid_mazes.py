@@ -250,8 +250,8 @@ def generate(asm=None):
         tables[7].append(alloc('tunnel_'+str(i),bytes.fromhex(m['tunnel_mask'])))
     table_ptrs=[alloc('geometry_table_'+str(i),b''.join(struct.pack('<H',p)for p in table))for i,table in enumerate(tables)]
     directory=alloc('geometry_directory',b''.join(bytes([key])+struct.pack('<H',p)for key,p in zip(KEYS,table_ptrs)))
-    stage_layouts=[0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7,8,8]
-    rotated=[False]*4+[True]*4+[False]*4+[True]*4+[False,True]
+    stage_layouts=[0,1,2,3,8,4,5,6,7]*2
+    rotated=[False]*9+[True]*9
     result=dict(format=1,stages=stage_layouts,rotated=rotated,mazes=records,table_keys=list(KEYS),tables=tables,table_addresses=table_ptrs,
                 directory=directory,pair_table=pair_ptr,dot_values=values_ptr,mirror_table=mirror_ptr,max_dictionary_depth=maxdepth,
                 wall_bytes=sum(map(len,packed_walls))+len(pairs),dot_bytes=sum(map(len,packed_dots))+7,

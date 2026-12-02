@@ -1,12 +1,14 @@
 # Playfield rotation
 
-The [18-board cycle](HYBRID_MAZES.md) rotates native layouts on5-8,
-hybrids on13-16, and original Pac-Man on18, repeating from19. The overall
+The [18-board cycle](HYBRID_MAZES.md) presents Ms. layouts1-4, original Pac-Man,
+and mixtures1-4 on boards1-9. Boards10-18 repeat that order rotated180 degrees;
+board19 returns to the first upright layout. The overall
 level still advances normally. Scores stay upright at the top; history,
 lives and meters stay at the bottom. Actor positions rotate with the maze,
 artwork stays upright and joystick directions remain screen-relative.
 Attract and live intermissions remain unrotated. Completed intermissions
-retire their flag BEFORE queued next-board drawing, fixing boards6/14/18.
+retire their flag BEFORE queued next-board drawing, keeping maze and actor
+orientation aligned after every scene.
 
 ## Implementation
 

@@ -1763,12 +1763,9 @@ ROTATION_PHASE:
     OR A
     JR NZ,ROTATION_NORMAL
     CALL $B7CB                 ; zero-based presentation index modulo18.
-    CP 16
-    JR NC,ROTATION_CLASSIC
-    RRCA
-    RRCA                       ; stages4..7 and12..15 rotate.
-ROTATION_CLASSIC:
-    AND 1                      ; stage16 classic normal,17 classic rotated.
+    CP 9                       ; first nine upright; next nine rotated.
+    SBC A,A                    ; FF if stage<9, otherwise00.
+    INC A                      ; A=0/1 and matching Z for all phase consumers.
     RET
 ROTATION_NORMAL:
     XOR A

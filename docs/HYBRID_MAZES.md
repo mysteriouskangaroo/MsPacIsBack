@@ -6,15 +6,15 @@ Overall level still advances; only maze selection and orientation cycle.
 
 | Boards in each cycle | Maze | Orientation |
 | --- | --- | --- |
-|1-4|Native Ms. Pac-Man1,2,3,4|Normal|
-|5-8|Native Ms. Pac-Man1,2,3,4|180 degrees|
-|9|Mixture1:1top/3bottom, split row18|Normal|
-|10|Mixture2:1top/4bottom, split row16|Normal|
-|11|Mixture3:2top/3bottom, split row16|Normal|
-|12|Mixture4:2top/4bottom, split row16|Normal|
-|13-16|Mixtures1,2,3,4|180 degrees|
-|17|Original Pac-Man|Normal|
-|18|Original Pac-Man|180 degrees|
+| 1-4 | Native Ms. Pac-Man 1, 2, 3, 4 | Normal |
+| 5 | Original Pac-Man | Normal |
+| 6 | Mixture 1: 1 top / 3 bottom, split row 18 | Normal |
+| 7 | Mixture 2: 1 top / 4 bottom, split row 16 | Normal |
+| 8 | Mixture 3: 2 top / 3 bottom, split row 16 | Normal |
+| 9 | Mixture 4: 2 top / 4 bottom, split row 16 | Normal |
+| 10-13 | Native Ms. Pac-Man 1, 2, 3, 4 | 180 degrees |
+| 14 | Original Pac-Man | 180 degrees |
+| 15-18 | Mixtures 1, 2, 3, 4 | 180 degrees |
 
 Mixtures use the exact user-supplied28x31 grids in
 `src/mspac-is-back/asm/hybrid-mazes.json`. Ordinary-dot counts are230,222,236,228,
@@ -80,7 +80,8 @@ packed direction scripts for all entrances/exits.
 
 ## Post-intermission placement repair
 
-Rack-skip reproduction exposed exactly three first-cycle mismatches:6,14,18,
+Before the current reorder, rack-skip reproduction exposed three first-cycle
+mismatches on boards6,14,18,
 following Chase, Missy and Surprise. `4F00` still marked the finished cutscene
 while queued wall/dot drawing ran; actor initialization cleared it later.
 The maze drew upright, but actors/collisions then used rotated coordinates.

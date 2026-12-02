@@ -148,7 +148,8 @@ Selector94BD accepts the original table identifier inHL, matches its unique
 low byte against an eight-record directory, indexes a nine-word table with
 B7CE, returnsBC plusHL at the selected high byte, and preservesDE. B7CB
 computes4E13 modulo18 with at most four subtractions. Geometry order is
-0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7,8,8. Presentation stages4-7,12-15,17 rotate.
+0,1,2,3,8,4,5,6,7,0,1,2,3,8,4,5,6,7. Presentation stages9-17 rotate.
+The fifth stage in each half uses classic geometry8; stages5-8 use mixtures4-7.
 Overall level/difficulty/bonus/intermission/palette progression is untouched.
 
 Wall task2419->946A->BE8F expands a depth-three63-pair dictionary through

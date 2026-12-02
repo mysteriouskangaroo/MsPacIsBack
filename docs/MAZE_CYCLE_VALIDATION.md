@@ -1,8 +1,8 @@
 # Maze cycle validation
 
 The variation repeats the18-board cycle documented in [Hybrid mazes](HYBRID_MAZES.md):
-four native layouts, their rotations, four hybrids, their rotations, then
-original Pac-Man normal/rotated. Difficulty, bonuses, colors and intermissions
+four native layouts, original Pac-Man, four hybrids, then all nine in the same
+order rotated180 degrees. Difficulty, bonuses, colors and intermissions
 continue from the overall level. Fixed score/lives/fruit/meters stay upright.
 
 `python tools/test_maze_cycle.py` executes real source-built routines in the

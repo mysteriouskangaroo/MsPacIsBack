@@ -4,7 +4,7 @@ local hybrid=dofile(hybrid_root.."/tests/hybrid-maze-support.lua")
 local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local screen=manager.machine.screens[":screen"]
 local cases={};for maze=0,3 do for _,rotated in ipairs({false,true}) do for _,color in ipairs({0x1d,0x16,0x14,7,0x18}) do
- cases[#cases+1]={maze=maze+1,level=(rotated and 4 or 0)+maze,rotated=rotated,color=color}
+ cases[#cases+1]={maze=maze+1,level=(rotated and 9 or 0)+maze,rotated=rotated,color=color}
 end end end
 local frame,index,started,phase=0,0,0,"init";local results={};local before=nil
 local function call(code,a)for _,v in ipairs({0xcd,a&255,a>>8}) do code[#code+1]=v end end

@@ -879,16 +879,19 @@ HYBRID_STAGE_18:
     RET C
     SUB 18
     RET
-;0..3 originals,4..7 same rotated,8..11 mixtures,12..15 rotated,16/17 Pac.
+; Nine upright stages, then the same nine rotated: Ms1/2/3/4,Pac,mix1/2/3/4.
+; Geometry IDs retain their existing data order: Ms0..3,mix4..7,Pac8.
 ; Preserve BC/DE/HL for selector94BD and all sprite/collision callers.
 HYBRID_GEOMETRY_BODY:
     CALL HYBRID_STAGE
-    CP 16
-    JR NC,HYBRID_CLASSIC
-    AND $0B
-    CP 8
-    RET C
-    SUB 4
+    CP 9
+    JR C,HYBRID_GEOMETRY_HALF
+    SUB 9
+HYBRID_GEOMETRY_HALF:
+    CP 4
+    RET C                      ; native Ms. mazes0..3.
+    JR Z,HYBRID_CLASSIC         ; fifth presentation uses classic geometry8.
+    DEC A                      ; presentations5..8 become mixtures4..7.
     RET
 HYBRID_CLASSIC:
     LD A,8
