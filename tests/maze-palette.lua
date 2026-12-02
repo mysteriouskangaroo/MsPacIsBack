@@ -13,8 +13,7 @@ end
 local frame,index,started=0,0,0;local results,failures={},{}
 local function check(ok,s) if not ok then failures[#failures+1]=s end end
 local function palette(n)
- if n<2 then return 0x1d elseif n<5 then return 0x16 elseif n<9 then return 0x14 elseif n<13 then return 7 end
- return ({0x18,0x1d,0x16,0x14,7})[math.floor(((n-13)%20)/4)+1]
+ return ({0x1d,0x16,0x14,0x07,0x10,0x18})[n%6+1]
 end
 local function inverted(n)return hybrid.rotated(n)end
 local function mapped(a,n)
@@ -67,7 +66,7 @@ emu.register_frame_done(function()
  check(cpu.state.SP.value==0x4fc0,"unbalanced stack case"..index)
  local maze=hybrid.layout(c.level)
  local snapshot=""
- if c.kind=="board" and (c.level==2 or (c.level>=13 and c.level<=173 and (c.level-13)%4==0)) then
+ if c.kind=="board" and (c.level<18 or c.level%6==1) then
   snapshot="board-"..(c.level+1)..".png";screen:snapshot(snapshot)
  end
  results[#results+1]=string.format('{"board":%d,"kind":"%s","maze":%d,"rotated":%s,"player":%d,"palette":%d,"snapshot":"%s"}',c.level+1,c.kind,maze,tostring(inverted(c.level)),index%2,mem:read_u8(0x4441),snapshot)

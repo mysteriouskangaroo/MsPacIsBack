@@ -2,7 +2,9 @@
 
 The cycle begins with a new game and repeats after board18. This supersedes
 the older thirteen-board opening/four-of-each cycle and board30 rotation rule.
-Overall level still advances; only maze selection and orientation cycle.
+Overall level still advances. Maze selection/orientation follow the18-board
+cycle below; [colors](MAZE_PALETTES.md) change every level on a separate
+six-color cycle.
 
 | Boards in each cycle | Maze | Orientation |
 | --- | --- | --- |

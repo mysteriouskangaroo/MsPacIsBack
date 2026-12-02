@@ -427,38 +427,32 @@ physical U6 byte. Maze-cycle, rotation, board-start colors and inverted-speed
 regressions also pass; these seeded emulator checks do not prove hardware timing.
 
 
-## Five-scheme maze palette cycle
+## Six-scheme palette cycle: one color per board
 
-Canonical task01 enters24D7, saves its parameter in E, and follows the U5
-overlay to9580. Parameter2 retains the white end-board flash;4E02 selects
-original logo/attract handling before ordinary colors reach9590. The native
-9590 selector reads overall zero-based4E13;95AE stores21 palette entries.
-Boards1-2 use1D,3-5 use16 (light-blue walls/yellow dots),6-9 use14,10-13 use07,
-14-17 use18,18-21 use1D. Its later16-board loop uses14,07,18,1D and omits16;
-the signed JP P wrap also misclassifies some high byte-valued levels.
+Task01 enters24D7, saves the task parameter inE and follows the enabled U5
+overlay to9580. Parameter2 retains native white flashing;4E02 retains the
+logo/demo color gates. Ordinary maze colors then enter9590.
 
-The variation replaces only9590-95C2 with a bounded unsigned selector and an
-18-byte table. Entries0..12 preserve the first13 boards; later table entries
-18,1D,16,14,07 each last four boards, selected by((4E13-13)%20)/4.
-Consequently the first21 boards keep their existing colors,22-25 restore16,
-26-29 use14,30-33 use07,34-37 use18,38-41 use1D,42-45 restore16, and repeat.
-Five schemes across four layouts prevent a layout from being tied to one
-color. The selector never changes4E13, uses no extra RAM, preserves E, and
-returns to24E1 for original color fills, score HUD, house-door pink and tunnel
-markers. Rotation changes addresses independently; the same overall board
-keeps its palette in either orientation. All code/data remain in decoded U6,
-outside daughterboard bank-disable traps; maximum13 subtract iterations add
-less than400 Z80 T-states to board setup. No interrupt or per-frame path changes.
-Only physical U6 changes; 5E/5F and all PROMs remain identical to the prior build.
-Physical chip selection/pinout and hardware timing still require board review.
+The selector now uses overall4E13 modulo6, choosing1D,16,14,07,10,18 on
+successive boards from a new game. There is no special opening or four-board
+color band. Palette10 is the original Pac-Man initializer's color (disabled
+24DE LD A,10). Palette18 is the original second visit to maze3, on stock
+boards14-17, specifically the sixth scheme requested by the user.
 
-`tools/test_maze_palette.py` and `--installed` exercise all256 board values,
-all40 layout/palette/orientation combinations across160 later boards, both
-player selections, the complete color grid including fixed HUD and rotated
-pink door, and12 white-flash/logo/demo cases. Completed PNGs compare native
-light-blue/yellow RGB sets with board3. Board-start-color tests independently
-check palette selection over93 actual main-loop transitions; only completion
-counts are seeded. These are emulator checks, not physical timing validation.
+Modulo48 followed by modulo6 bounds setup work to13 subtract iterations over
+all256 level bytes. E is retained for24E1's original fill/HUD/door/tunnel path;
+no extra RAM, graphics or lookup PROM changes are needed. Actor attributes,
+score/lives/fruit/meters, intermissions and white flashes keep their own colors.
+Only physical U6 changes. The palette changes every level even when adjacent
+levels share a maze; the18-board maze cycle contains three full color cycles.
+
+Palette tests check all256 board values, both player selections, full color
+RAM including fixed HUD and rotated door, all18 actual maze/color/orientation
+presentations and12 flash/logo/demo cases. Exact six lookup records remain
+native, and light-blue/yellow raster RGB sets match across later uses. The
+93-start main-loop tests independently verify the per-board selection through
+normal completion and real rack skipping. These are bounded emulator checks,
+not physical-board timing or complete interactive gameplay validation.
 
 
 ## Timed reversal eye telegraph

@@ -25,6 +25,10 @@ The maze sequence repeats every **18 boards**, with one stage per presentation:
 3. Boards 6-9: mixtures 1, 2, 3 and 4.
 4. Boards 10-18: those same nine mazes in the same order, rotated 180 degrees.
 
+Maze colors change every level: orange/peach, light blue, tan with red dots,
+dark blue, original Pac-Man, then the original returning-maze3 palette.
+That six-color order repeats from board7. See [maze palettes](docs/MAZE_PALETTES.md).
+
 Board19 returns to layout1. Overall difficulty, ghost speed, fruit, palettes
 and intermissions continue advancing. Scores and bottom fruit/lives/meters
 stay upright; actors stay upright and controls remain screen-relative. READY

@@ -296,16 +296,19 @@ in empty upper-left space. Compare against the actual normal icons rendered
 from the packaged5E/4A, not only a hand-authored fixture. Never approximate the
 fruit silhouettes or force all four into a shared palette.
 
-## Later maze palettes
+## Maze palettes
 
-Keep the first21 board palettes native. The original light-blue/yellow-dot16
-returns on boards22-25,42-45,etc, after the first-board/orange1D band. Selector
-9590-95C2 uses native entries for the first13 boards, then five four-board
-bands18,1D,16,14,07 from board14. Use unsigned bounded modulo20 and overall
-4E13; never tie the palette to layout or orientation. Preserve E for the
-original24E1 color fill/HUD/tunnel/door path and retain9580 flash/logo/demo
-gates. No graphics or PROM edits are needed. Run tools/test_maze_palette.py
-and --installed, plus real board-start-color tests after palette changes.
+From board1, change the palette every board and repeat1D,16,14,07,10,18.
+These are first-board orange/peach, light blue/yellow dots, tan/red dots,
+dark blue, original Pac-Man, and the original second visit to maze3
+(boards14-17), respectively. The user's sixth/"grey" scheme means palette18,
+not end-board flashing palette1F. No graphics or PROM patch is needed.
+Selector9590-95C2 uses overall4E13 modulo6; preserve E for24E1 and the9580
+white-flash/logo/demo gates. Never tie colors to the geometry index or restart
+level/difficulty. The18-board maze cycle contains three complete color cycles,
+so each presentation repeats its palette when the maze cycle restarts.
+Run test_maze_palette.py both normally and --installed, plus real board-start
+color tests. Preserve native actor, HUD, door, flashing and tunnel behavior.
 
 ## Timed reversal eye warning
 

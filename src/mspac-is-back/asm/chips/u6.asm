@@ -329,34 +329,32 @@ MAZE_TABLE_FOUND:
     ASSERT $ == $9590
 ; Task01 reaches here from24D7 -> U5 overlay ->9580 after special-color gates.
 ; E still holds the caller's task parameter; leave it intact for24F3/95C3.
-; Native opening stays exact. From board14, five four-board color bands repeat:
-; 18,1D,16,14,07. Thus board22 follows orange/first-board1D with the original
-; light-blue/yellow16, instead of dropping16 from the later four-color loop.
-; Read overall4E13 (never the maze index/rotation), no new RAM or PROM changes.
+; One palette per overall board from a new game. Six-scheme order:
+; first-board orange/peach1D, light-blue16, tan/red-dot14, dark-blue07,
+; original Pac-Man10, then18 (native second visit to maze3, boards14..17).
+; Reduce modulo48 before modulo6 to bound setup work to13 subtractions.
+; All lookups already exist in PROM4A; no graphics/PROM or persistent RAM changes.
 MAZE_PALETTE_SELECT:
     LD A,($4E13)
-    CP $0D
-    JR C,MAZE_PALETTE_LOOKUP
-    SUB $0D
-MAZE_PALETTE_MOD20:
-    SUB $14
-    JR NC,MAZE_PALETTE_MOD20    ; unsigned, bounded for every byte-valued board.
-    ADD A,$14                  ; undo the last subtract: now0..19.
-    SRL A
-    SRL A                      ; one palette for four boards.
-    ADD A,$0D                  ; five band entries follow13 opening entries.
-MAZE_PALETTE_LOOKUP:
+MAZE_PALETTE_MOD48:
+    SUB 48
+    JR NC,MAZE_PALETTE_MOD48
+    ADD A,48
+MAZE_PALETTE_MOD6:
+    SUB 6
+    JR NC,MAZE_PALETTE_MOD6
+    ADD A,6                    ; now0..5, one scheme per board.
     LD C,A
     LD B,$00
     LD HL,MAZE_PALETTE_TABLE
     ADD HL,BC
     LD A,(HL)
-    JP $24E1                   ; existing color fill/HUD/door/tunnel handling.
+    JP $24E1                   ; native fill/HUD/door/tunnel path; E retained.
 MAZE_PALETTE_TABLE:
-    DB $1D,$1D,$16,$16,$16,$14,$14,$14,$14,$07,$07,$07,$07
-    DB $18,$1D,$16,$14,$07
+    DB $1D,$16,$14,$07,$10,$18
+    DS $95C2-$,$FF
     ASSERT $ == $95C2
-    DB $FF                     ; one unused byte, not an executable path.
+    DB $FF
     ASSERT $ == $95C3
     DB $3A,$13,$4E,$FE,$03,$D2,$34,$25,$21 ; unsigned early-board tunnel-marker gate.
     DB $DF,$95,$CD,$BD,$94,$21,$00,$44,$0A,$03,$A7,$CA,$34,$25,$D7,$CB ; $95CC

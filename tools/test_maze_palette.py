@@ -1,16 +1,14 @@
-"""MAME checks of the five-scheme palette loop and native special colors."""
+"""MAME checks of the six-scheme per-board palette loop and native special colors."""
 from pathlib import Path
 import argparse,hashlib,json,subprocess
 import project
 from test_hud_border import png
 
 
+PALETTES=(0x1d,0x16,0x14,0x07,0x10,0x18)
+
 def expected_palette(board):
-    if board<=2:return 0x1d
-    if board<=5:return 0x16
-    if board<=9:return 0x14
-    if board<=13:return 7
-    return (0x18,0x1d,0x16,0x14,7)[((board-14)//4)%5]
+    return PALETTES[(board-1)%6]
 
 
 def main():
@@ -38,12 +36,19 @@ def main():
         expected=0x1f if c['kind']=='white' else 1 if c['kind']=='logo' else expected_palette(c['board'])
         assert c['palette']==expected,c
     assert len(r['cases'])==268
-    combinations={(c['maze'],c['palette'],c['rotated']) for c in boards if c['board']>=14}
-    assert combinations=={(m,p,flip) for m in range(1,10) for p in (0x18,0x1d,0x16,0x14,7) for flip in (False,True)}
+    combinations={(c['maze'],c['palette'],c['rotated']) for c in boards}
+    order=[1,2,3,4,9,5,6,7,8]*2
+    assert combinations=={(order[n],PALETTES[n%6],n>=9)for n in range(18)}
+    assert len(combinations)==18
+    # All six lookup records are original/native colors. Palette10 comes from
+    # the reconstructed Pac-Man color initializer;18 is stock boards14..17.
+    lookup=(out/'assets/82s126.4a').read_bytes()
+    for p,hexbytes in zip(PALETTES,['000f0e01','0009060f','0001020f','000f0b07','000e000b','00050309']):
+        assert lookup[p*4:p*4+4]==bytes.fromhex(hexbytes)
     def colors(name):
         w,h,rows=png(runtime/'snap'/name);assert (w,h)==(224,288)
         return {rgb for row in rows for rgb in row if rgb!=(0,0,0)}
-    native=colors('board-3.png');rgb_cases=[]
+    native=colors('board-2.png');rgb_cases=[]
     for c in boards:
         if c['palette']==0x16 and c['snapshot']:
             assert colors(c['snapshot'])==native,c

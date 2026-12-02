@@ -104,7 +104,7 @@ emu.register_frame_done(function()
                     break
                 end
             end
-            local expected_palette=n<2 and 0x1d or n<5 and 0x16 or n<9 and 0x14 or n<13 and 7 or ({0x18,0x1d,0x16,0x14,7})[math.floor(((n-13)%20)/4)+1]
+            local expected_palette=({0x1d,0x16,0x14,0x07,0x10,0x18})[n%6+1]
             local actual_palette=mem:read_u8(0x4441)&0x3f
             if actual_palette~=expected_palette then failures[#failures+1]=string.format("board%d maze palette%02X expected%02X",n+1,actual_palette,expected_palette) end
             local shadow,buffer,hardware=colors(0x4c03),colors(0x4c23),colors(0x4ff3)
