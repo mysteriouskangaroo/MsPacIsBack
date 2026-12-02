@@ -74,7 +74,7 @@ emu.register_frame_done(function()
  local c=cases[index];local now=readword(0x4dc2);local current_slot=mem:read_u8(0x4dc1)
  if c.kind=="tick" then
   local event=((clock+1)&0xffff)==target
-  local recurring=event and c.level>=9
+  local recurring=event
   check(now==(recurring and 0 or ((clock+1)&0xffff)),"native increment or matched recurring rebase")
   check(current_slot==(event and 1 or c.slot),"enabled Ms.Pac-Man reversal index")
   for g=0,3 do check(mem:read_u8(0x4db1+g)==(event and 1 or 0),"native reversal request") end

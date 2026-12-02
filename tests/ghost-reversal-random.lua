@@ -4,10 +4,12 @@ local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local cases,results,failures,taps={},{},{},{}
 local frame,index,started,traps=0,0,0,0
 for n=0,255 do cases[#cases+1]={n=n,seed=n%128,player=n%2,mode=3} end
-for _,n in ipairs({9,29,255}) do for player=0,1 do for seed=0,127 do cases[#cases+1]={n=n,seed=seed,player=player,mode=3} end end end
+for _,n in ipairs({0,4,5,8,9,17,18,53,255}) do for player=0,1 do for seed=0,127 do cases[#cases+1]={n=n,seed=seed,player=player,mode=3} end end end
 for mode=0,2 do for _,n in ipairs({0,12,13,29,255}) do cases[#cases+1]={n=n,seed=77,player=1,mode=mode} end end
 for _,state in ipairs({2,0x20}) do for _,n in ipairs({13,29,255}) do cases[#cases+1]={n=n,seed=55,player=0,mode=3,state=state} end end
-for player=0,1 do cases[#cases+1]={n=29,seed=127,player=player,mode=3,wrap=true} end
+for _,n in ipairs({0,5,9,18}) do for player=0,1 do cases[#cases+1]={n=n,seed=127,player=player,mode=3,wrap=true} end end
+local function minimum(n)return n<5 and 1620 or n<9 and 1140 or n<18 and 720 or 300 end
+local function in_range(v,n)local low=minimum(n);return v>=low and v<=low+420 and v%60==0 end
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
 local function rw(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function bytes(a,n)local b={};for i=0,n-1 do b[#b+1]=mem:read_u8(a+i) end;return b end
@@ -76,29 +78,30 @@ emu.register_frame_done(function()
   check(cpu.state.HL.value==target and cpu.state.DE.value==0x4d94 and cpu.state.BC.value==0,"native copy register contract")
   check(cpu.state.IX.value==0x1234 and cpu.state.IY.value==0x5678,"index register changed")
   first=rw(0x4d86);schedule=rw(0x4d88)
-  local eligible=false -- loader must now preserve the ENTIRE native table
+  local eligible=c.mode==3 -- setup runs during READY, before active-state3
   for i,v in ipairs(expected) do
    local a=0x4d45+i
-   if not(eligible and (a==0x4d88 or a==0x4d89)) then check(mem:read_u8(a)==v,"native table byte changed "..a) end
+   if not(eligible and a>=0x4d86 and a<=0x4d89) then check(mem:read_u8(a)==v,"native table byte changed "..a) end
   end
-  for i,v in ipairs(before) do local a=0x4cff+i;if a<0x4d46 or a>0x4d93 then check(mem:read_u8(a)==v,"RAM outside copy changed "..a) end end
+  for i,v in ipairs(before) do local a=0x4cff+i;if (a<0x4d46 or a>0x4d93) and not(eligible and (a==0x4dc2 or a==0x4dc3)) then check(mem:read_u8(a)==v,"RAM outside copy changed "..a) end end
   table_after=bytes(0x4d86,14)
+  if eligible then check(in_range(first,c.n) and first==schedule and rw(0x4dc2)==0,"first interval uses shared picker") end
   event_number=1;delays={};event();return
  elseif stage=="event" then
-  local eligible=c.mode==3 and (c.state or 3)==3 and c.n>=9
+  local eligible=c.mode==3 and (c.state or 3)==3
   check(mem:read_u8(0x4dc1)==1,"chase phase must remain1")
   check(cpu.state.BC.value==0x1234 and cpu.state.DE.value==event_target and cpu.state.HL.value==0x0101,"native event registers")
   check((cpu.state.AF.value&255)==0,"native event flags")
   local next_deadline=rw(0x4d88)
   check(rw(0x4dc2)==(eligible and 0 or event_target),"event-only counter rebase")
   if eligible then
-   check(next_deadline>=300 and next_deadline<=720 and next_deadline%60==0,"new5..12-second interval after each event")
+   check(in_range(next_deadline,c.n),"new board-tier interval after each event")
    delays[#delays+1]=next_deadline
   end
   for g=0,3 do check(mem:read_u8(0x4db1+g)==1,"original reversal flags") end
   for i,v in ipairs(event_before) do
    local a=0x4cff+i
-   local allowed=(a>=0x4db1 and a<=0x4db4) or (a>=0x4dc1 and a<=0x4dc3) or (eligible and (a==0x4d88 or a==0x4d89))
+   local allowed=(a>=0x4db1 and a<=0x4db4) or (a>=0x4dc1 and a<=0x4dc3) or (eligible and a>=0x4d86 and a<=0x4d89)
    if not allowed then check(mem:read_u8(a)==v,"event changed unrelated RAM "..a) end
   end
   event_number=event_number+1;if event_number<=cycles then event();return end
@@ -117,8 +120,8 @@ emu.register_frame_done(function()
    check(mem:read_u8(0x4c02+2*g)==(closed and 0x39 or 0x20),"eye warning at chosen deadline")
   end
   if event then
-   local chosen=rw(0x4d88);check(chosen>=300 and chosen<=720 and chosen%60==0,"boundary event did not rearm")
-   for i,v in ipairs(table_after) do if i~=3 and i~=4 then check(mem:read_u8(0x4d85+i)==v,"event changed other threshold") end end
+   local chosen=rw(0x4d88);check(in_range(chosen,c.n),"boundary event did not rearm")
+   for i,v in ipairs(table_after) do if i>4 then check(mem:read_u8(0x4d85+i)==v,"event changed other threshold") end end
    table_after=bytes(0x4d86,14)
   else check(same(bytes(0x4d86,14),table_after),"deadline rerolled before reversal") end
   step=step+1;if step<=#ticks then tick();return end

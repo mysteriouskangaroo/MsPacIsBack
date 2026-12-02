@@ -352,32 +352,36 @@ ROM inputs; normal packaging validates duplicate guards and exact native
 body/feet/white-line pixels before emitting full4096-byte5F.
 
 Run tools/test_ghost_blink.py and --installed:2656 cases,32 exact MAME ghost
-bitmaps, real main-loop warnings and unchanged420/1620 reversal ticks, and the
+bitmaps, real main-loop warnings against the selected board-tier deadlines, and the
 entire native death sequence against source-built fast-reference code. Also
 run existing intermission, bonus-art, rotation, maze, board-start color and
 inverted-speed checks. Physical board/chip/timing review remains required.
 
 
-## Recurring randomized later-board reversals
+## Randomized reversals on every board
 
-Keep boards1-9 native. From board10 keep the initial
-300-tick/five-second reversal, then draw a fresh300..720-tick interval in
-60-tick increments (5..12 seconds) AFTER EVERY timed reversal, continuing
-until board completion. A new life/board restores the native initial table.
-Rearm only at a timed match:0E62->2130 after native phase1 store; set4D88 and
-rebase the scheduler-only4DC2 counter to zero to prevent16-bit overflow.
-Keep phase1 for native chase AI; never reset overall board or add a frame RNG.
-Preserve native energizer pause, immediate pellet reversals and180-tick eye
-warning. No new RAM.0837 remains native LDIR/RET. Save AF/BC/DE, restore original
-HL0101, and tail-jump0E65 to publish all four native reversal requests.
-Use physical Z80 R low3 directly. Legacy ActI2130-2194 is bypassed by2108->3435;
-preserve decoder2120-2127 and shared2195 finish. Only physical6H changes for
-this interval adjustment; the earlier6E event hook stays in use. Run tools/test_ghost_reversal_random.py and --installed:
-1047 loader/repeated-event cases, wrap/pause/warning checks, six real reversals
-on each of two lives on boards10/30 and actual board-completion handoffs.
-Also run existing eye/intermission/bonus/rotation/maze/color/speed regressions.
-See docs/GHOST_REVERSAL_WARNING.md for exact semantics and hardware limits.
-
+Every interval, including the first after a new life/board, is selected by
+one shared picker at physical6J HIGH BC00..BC4F. Use overall4E13: boards1-5
+27..34 seconds,6-9 19..26,10-18 12..19,19+ 5..12; whole60-tick seconds,
+inclusive endpoints. Sample physical Z80 R low3 once per selection, no frame RNG.
+0837->2140 performs the native fourteen-byte LDIR, then tail-jumps BC00.
+0E62->2130 gates active state3, calls the same picker, restores HL0101 and
+publishes native reversal flags at0E65. Picker gates gameplay mode3, preserves
+AF/BC/DE/HL/IX/IY and writes only4D86/88 deadlines and scheduler counter4DC2=0.
+Keep phase0 before the first event and native phase1 thereafter for chase AI.
+Rebasing prevents16-bit overflow. Preserve energizer pauses, immediate pellet
+reversals (which do not reroll the timed delay), and180-tick eye warnings.
+No new RAM or ordinary-frame RNG. Retain2120..27 trap and2195 shared finish.
+HIGH BC00 replaces inactive raw Pac-Man music, independent of live low U7
+music:2CC1 uses low3BC8/CC/D0 pointers, while clearing cues select HIGH BB80
+effects only. Four source-built predecessor audits observed zero reads of
+physical3C00..3C4F; retain sound terminators3CDE/DF. See
+`docs/GHOST_REVERSAL_WARNING.md` for allocation evidence and timing limits.
+Run `tools/test_ghost_reversal_random.py` and `--installed`:2589 initial/repeated
+cases across all256 board values,128 seeds/both players at tier boundaries,
+all8 initial/recurring choices, paused/wrap/warning checks, and six real events
+per life on two lives of nine boards including tier-changing completions.
+Also run eye/death/intermission/bonus/rotation/maze/color/speed regressions.
 
 ## Fixed board-stat meters
 

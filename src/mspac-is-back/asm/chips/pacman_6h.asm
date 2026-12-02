@@ -146,46 +146,21 @@ HUD_BAR_GLYPHS:
     ASSERT $ == $2130
 ; $2130-$2194 is bypassed legacy Pac-Man ActI (enabled $2108 -> $3435).
 ; Preserve decoder trap $2120-$2127 and shared intermission finish $2195.
-; Native $0E36 has matched a deadline and stored phase1 BEFORE entering here.
-; Each timed event on gameplay boards10+ gets a NEW 5..12-second interval.
-; Rebase ONLY its private counter to zero so indefinite repetition cannot
-; overflow16 bits. Never reset phase1: AI stays in its native chasing state.
+; Both entry points use the same picker. It owns only scheduler deadlines and
+; counter, preserves all caller registers/flags, and excludes attract/service.
+; The event gate retains inactive-state behavior; setup runs during READY.
 RANDOM_REVERSAL_REARM:
     PUSH AF
-    PUSH BC
-    PUSH DE
-    LD A,($4E00)
-    CP $03
-    JR NZ,RANDOM_REVERSAL_DONE
     LD A,($4E04)
     CP $03
-    JR NZ,RANDOM_REVERSAL_DONE
-    LD A,($4E13)
-    CP $09
-    JR C,RANDOM_REVERSAL_DONE ; boards1-9 keep the native schedule
-; Physical Z80 refresh register: one sample per timed reversal, no new RAM.
-; Low3 selects eight whole-second intervals directly, without modulo bias.
-    LD A,R
-    AND $07
-RANDOM_REVERSAL_SCALE:
-    LD HL,300
-    LD DE,60
-    OR A
-    JR Z,RANDOM_REVERSAL_STORE
-    LD B,A
-RANDOM_REVERSAL_ADD:
-    ADD HL,DE
-    DJNZ RANDOM_REVERSAL_ADD
-RANDOM_REVERSAL_STORE:
-    LD ($4D88),HL ; phase1's next deadline:300..720 ticks,60 ticks/game second
-    LD HL,0
-    LD ($4DC2),HL ; time since latest timed event; energizer pause stays native
-RANDOM_REVERSAL_DONE:
-    POP DE
-    POP BC
+    CALL Z,$BC00
     POP AF
     LD HL,$0101 ; displaced $0E62 contract, no flags altered
     JP $0E65 ; publish all four ORIGINAL reversal requests and return normally
+    ASSERT $ == $2140
+RANDOM_REVERSAL_LOAD:
+    LDIR ; complete the original fourteen-byte difficulty copy first
+    JP $BC00 ; same picker on every life/board; preserve native LDIR outputs
     ASSERT $ <= $216B
     DS $216B-$,0
 ; A=icon,C=filled pixels0..16,E=palette,HL=leftmost video address.

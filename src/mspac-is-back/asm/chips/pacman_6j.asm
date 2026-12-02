@@ -1482,17 +1482,60 @@ BONUS_DECIMAL_SUBTRACT:
     DB $6A ; $3BE4 | reference: 83 70 6A 82 70 69 82 70 69 89 8B 8D 8E FF
     DB $83,$70,$6A,$82,$70,$69,$82,$70,$69,$89,$8B,$8D,$8E,$FF ; $3BE5
     DB $F1 ; $3BF3 | reference: 02 F2 03 F3 0F F4 01 67 50 30 47 30 67 50 30
-    DB $02,$F2,$03,$F3,$0F,$F4,$01,$67,$50,$30,$47,$30,$67,$50,$30 ; $3BF4
-    DB $47 ; $3C03 | reference: 30 67 50 30 47 30 4B 10 4C 10 4D 10 4E 10 67
-    DB $30,$67,$50,$30,$47,$30,$4B,$10,$4C,$10,$4D,$10,$4E,$10,$67 ; $3C04
-    DB $50 ; $3C13 | reference: 30 47 30 67 50 30 47 30 67 50 30 47 30 4B 10
-    DB $30,$47,$30,$67,$50,$30,$47,$30,$67,$50,$30,$47,$30,$4B,$10 ; $3C14
-    DB $4C ; $3C23 | reference: 10 4D 10 4E 10 67 50 30 47 30 67 50 30 47 30
-    DB $10,$4D,$10,$4E,$10,$67,$50,$30,$47,$30,$67,$50,$30,$47,$30 ; $3C24
-    DB $67 ; $3C33 | reference: 50 30 47 30 4B 10 4C 10 4D 10 4E 10 77 20 4E
-    DB $50,$30,$47,$30,$4B,$10,$4C,$10,$4D,$10,$4E,$10,$77,$20,$4E ; $3C34
-    DB $10 ; $3C43 | reference: 4D 10 4C 10 4A 10 47 10 46 10 65 30 66 30 67
-    DB $4D,$10,$4C,$10,$4A,$10,$47,$10,$46,$10,$65,$30,$66,$30,$67 ; $3C44
+    DB $02,$F2,$03,$F3,$0F,$F4,$01,$67,$50,$30,$47,$30 ; $3BF4..3BFF
+    ASSERT $ == $3C00
+; HIGH BC00 only. Physical6J3C00..3C4F is legacy Pac-Man music; enabled low
+; 3C00 comes independently from U7. Native2CC1/2D44 uses LOW3BC8/CC/D0 song
+; pointers, whose streams stay low; the clearing cue selects HIGH BB80
+; effects only, never music. Four preceding read audits observed zero raw
+; physical reads here (37070/66973/3271/74359 frames). Preserve sound stream
+; terminators3CDE/DF and all active low U7 music. No decoder traps in BC00.
+; One picker for first and recurring reversals. Every call preserves native
+; AF/BC/DE/HL, uses no new RAM, and samples R once only in gameplay mode3.
+; Scheduler phase remains native (0 until first event, then1 for chase AI).
+RANDOM_REVERSAL_PICK EQU $+$8000
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD A,($4E00)
+    CP $03
+    JR NZ,RANDOM_REVERSAL_PICK_DONE
+    LD A,($4E13) ; zero-based OVERALL board, independent of maze cycle
+    LD HL,1620 ; boards1-5:27..34 seconds
+    CP 5
+    JR C,RANDOM_REVERSAL_PICK_DRAW
+    LD HL,1140 ; boards6-9:19..26 seconds
+    CP 9
+    JR C,RANDOM_REVERSAL_PICK_DRAW
+    LD HL,720 ; boards10-18:12..19 seconds
+    CP 18
+    JR C,RANDOM_REVERSAL_PICK_DRAW
+    LD HL,300 ; boards19+:5..12 seconds
+RANDOM_REVERSAL_PICK_DRAW:
+    LD A,R
+    AND 7 ; eight whole-second choices without modulo bias
+    LD DE,60
+    OR A
+    JR Z,RANDOM_REVERSAL_PICK_STORE
+    LD B,A
+RANDOM_REVERSAL_PICK_ADD:
+    ADD HL,DE
+    DJNZ RANDOM_REVERSAL_PICK_ADD
+RANDOM_REVERSAL_PICK_STORE:
+    LD ($4D86),HL ; first and subsequent events have identical selection rules
+    LD ($4D88),HL ; phase1's next deadline; no effect on phase/chase AI
+    LD HL,0
+    LD ($4DC2),HL ; private countdown rebased after each event; no wrap hazard
+RANDOM_REVERSAL_PICK_DONE:
+    POP HL
+    POP DE
+    POP BC
+    POP AF
+    RET
+    ASSERT $ <= $3C50
+    DS $3C50-$,0
+    DB $66,$30,$67 ; original legacy stream tail3C50..3C52
     DB $40 ; $3C53 | reference: 70 F0 FB 3B
     DB $70,$F0,$FB,$3B ; $3C54
     DB $F1 ; $3C58 | reference: 00 F2 02 F3 0F F4 00 42 50 4E 50 49 50 46 50

@@ -36,8 +36,10 @@ only full4DBD using overall board:720,600,600,480,480,360 on6-9,240 on10-18,
 and native no-blue sentinel1 from19. AF/IX/IY/BC/DE remain intact. Native
 energizer handling copies this duration into the active countdown, keeps its
 sound/scoring/reversal paths, and treats1 as reverse-only. No zero underflow.
-2130 changes its recurring-reversal gate from zero-based0D to09; all native
-deadlines, pause behavior, warning inputs and event-only5-12-second rearm stay.
+All reversal intervals now share the HIGH BC00 picker:27..34 seconds on1-5,
+19..26 on6-9,12..19 on10-18,5..12 on19+, including every first interval.
+0837->2140 completes native LDIR then selects;0E62->2130 selects again at
+matched events. Energizer pauses and180-tick warning inputs remain native.
 
 875F selects nine fixed bonus stages, decrementing stage7/8 to repeat banana
 then select Galaxian. From board10,8128 refreshes live4E34..37 via9504 and
@@ -552,26 +554,28 @@ Only6F/U5/5F change relative to the previous build. See
 `build/ghost-blink-final-verification.json` records current build evidence.
 
 
-## Recurring randomized reversals from board14
+## Randomized reversals on every board
 
-Native difficulty task070E/0814 now retains its entire native table, including
-initial300-tick deadline on boards14+. At a timed match,0E5F stores phase1,
-then0E62->2130 gates gameplay mode3/state3/overall4E13>=0D. Each match draws a
-new4D88=300+60*(R&7) interval (5..12 seconds), rebases private timer4DC2
-to zero, and resumes original flag publication0E65 with HL0101. This repeats
-until the board finishes; a new board/life restores the initial five-second
-schedule. Never reset phase1:2730/276C/27A9/27F1 use it for native chasing AI.
-The counter has only scheduler and eye-warning readers; rebasing it prevents
-16-bit overflow without affecting movement, score or elapsed board rules.
-Native4DA6 pauses, immediate energizer reversals and warning lead180 remain.
+Every life/board setup and timed event shares one picker at HIGH BC00.
+Overall4E13 selects bases1620/1140/720/300 ticks on boards1-5/6-9/10-18/19+;
+add60*(R&7) for27..34/19..26/12..19/5..12 whole game seconds. Both endpoints
+are included.0837->2140 completes the original fourteen-byte difficulty LDIR,
+then calls the picker, retaining native copy registers/flags.0E62->2130 gates
+active state3, calls the same picker and publishes native flags0E65 with
+HL0101. The picker gates mode3, preserves all registers and changes only
+4D86/88 deadlines and private counter4DC2=0. Phase0 before the first event and
+native phase1 afterward preserve chase AI. No new RAM, per-frame random
+sampling, movement changes or wrap risk. Energizers pause the countdown;
+their immediate reversals do not select another interval. Eye lead stays180.
 
-The helper preserves AF/BC/DE and all other table/player state, with no new
-RAM or ordinary-frame cost. Enabled2108->3435 bypasses legacy ActI2130..2194;
-decoder2120..27 and shared2195 remain intact. Below450 nominal extra T-states
-per event; hardware timing remains unverified. Only physical6H changes in
-this interval adjustment; the earlier6E event hook stays in use. See ../../docs/GHOST_REVERSAL_WARNING.md and
-build/ghost-reversal-random-final-verification.json for tests and limits.
-
+2130/2140 wrappers remain inside bypassed legacy ActI;2120 trap, HUD216B and
+shared2195 remain intact. HIGH physical6J BC00..BC4F replaces unselected raw
+Pac-Man music, independent of enabled low U7 streams.2CC1/2D44 uses LOW song
+tables3BC8/CC/D0; the clearing cue selects only HIGH BB80 effects. Four
+predecessor runtime audits observed zero raw physical reads here; native
+stream terminators3CDE/DF and all low U7 data remain exact. See
+../../docs/GHOST_REVERSAL_WARNING.md for allocation proof,2589 test cases,
+real events on nine boards/two lives, IRQ measurements and hardware limits.
 
 ## Fixed normal-speed and energizer-duration HUD meters
 

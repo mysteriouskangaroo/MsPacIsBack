@@ -985,8 +985,7 @@ ACT6_FRAME:
     DB $ED,$42 ; $0830 | reference: sbc     hl,bc		; subtract source
     DB $ED,$B0 ; $0832 | reference: ldir    		; copy
     DB $01,$0E,$00 ; $0834 | reference: ld      bc,#000e	; set counter
-    LDIR ; $0837: native difficulty table, including initial five-second deadline.
-    RET ; $0839: recurring rearm now belongs to the timed-event path, not loading.
+    JP $2140 ; $0837: native LDIR, then the shared random interval picker.
     DB $11,$B8,$4D ; $083A | reference: ld      de,#4db8	; load destination with #4DB8
     DB $01,$03,$00 ; $083D | reference: ld      bc,#0003	; set bytes to copy at 3
     DB $ED,$B0 ; $0840 | reference: ldir    		; copy

@@ -22,59 +22,74 @@ reversal and cannot receive an advance warning. Tile-center direction changes
 still consume the original reversal requests; the warning predicts the
 scheduled request rather than changing when an individual ghost turns.
 
-## Recurring later-board randomized timing
+## Randomized timing on every board
 
-Boards1-9 retain native reversal timing.
-From board10 onward, keep the first request at300 scheduler ticks (five game
-seconds). After EVERY timed request, choose a fresh5-12 whole game-second
-interval inclusive before the next request. Continue through the entire board.
-These use60-tick game seconds; energizers pause this clock. A new life/board
-restores the native initial five-second deadline. Pellet-triggered reversals
-remain immediate and do not draw a new timed interval.
+The first interval after a new board/life and every interval after a timed
+reversal use the same random selection:
 
-`0E62` jumps to `RANDOM_REVERSAL_REARM` at2130 only AFTER the native scheduler
-has matched its threshold and stored phase1. Gameplay mode3/state3/overall
-4E13>=09 gates the new behavior. Sample physical Z80 `LD A,R`, mask its low
-three bits directly; set4D88=300+60*n. Reset ONLY private scheduler
-counter4DC2 to zero. Rebasing after each event prevents16-bit overflow and
-makes every later interval relative to its predecessor. Phase4DC1 stays1,
-preserving native chasing AI. The existing renderer warns180 ticks before
-each selected deadline. No new RAM or ordinary-frame work is introduced.
-The eight choices add no modulo bias; actual randomness still depends on
-refresh-register timing and is not player-proof.
+| Overall boards | Whole game seconds, inclusive |
+| --- | --- |
+| 1-5 | 27-34 |
+| 6-9 | 19-26 |
+| 10-18 | 12-19 |
+| 19+ | 5-12 |
 
-The helper saves/restores AF/BC/DE, restores displaced HL0101, then jumps0E65
-to publish all four original reversal requests. It never resets the overall
-board or changes movement/position/collision/player state. The native difficulty
-copy at0837 is again LDIR/RET with all seven original thresholds intact.
-Only4D88/89 and4DC2/3 change at eligible timed matches. Before an event or during
-an energizer pause the selected interval cannot reroll. READY, attract,
-intermission and boards1-13 keep their native timing behavior.
+Every interval gets a fresh selection; repeated values are allowed.
+The clock uses60 ticks per game second and pauses during energizer effects.
+Energizer-triggered reversals remain immediate and do not reroll or restart
+the timed interval. Normal roaming ghosts blink for the final180 ticks of
+every chosen deadline. The shared events continue until the level ends.
 
-Code occupies only2130-2194 of legacy Pac-Man ActI, bypassed by enabled U5
-2108->3435. Preserve2120-2127 bank-disable traps, shared finish2195, and every
-overlay source window. Bounded extra event work is below450 nominal Z80
-T-states (under0.3ms at3.072MHz); no hardware I/O or interrupt code changes.
-Only physical CPU6H changes relative to the previous timing build. Full-chip
-programming images, startup checks and existing daughterboard encoding remain
-required; previous modified chips still apply.
+`0837 ->2140` completes the original fourteen-byte LDIR, preserving its return
+registers/flags, then calls the same HIGH6J `RANDOM_REVERSAL_PICK` atBC00 used
+by `0E62 ->2130`. The timed-event wrapper requires active state3; the picker
+requires gameplay mode3, so attract/service keep native tables and timing.
+Setup selects during READY; the first interval starts with active play.
+The picker samples physical Z80 `LD A,R` once and masks its low three bits.
+It adds60*n to a board-dependent base1620/1140/720/300. The eight choices add
+no modulo bias; actual randomness depends on refresh-register timing and is
+not player-proof. It stores the result in4D86 and4D88 and resets only private
+scheduler counter4DC2. Phase4DC1 stays0 before the first event and the native
+scheduler stores1 thereafter, preserving chasing AI. Rebasing prevents16-bit
+wrap; native movement, energizer and elapsed-level state are untouched.
+AF/BC/DE/HL and IX/IY are retained; the event wrapper restores HL0101 before
+native0E65 publishes all four reversal requests. No new RAM or ordinary-frame
+random sampling is introduced.
 
-`python tools/test_ghost_reversal_random.py` and `--installed` check1047 cases,
-each with four consecutive timed matches: all256 boards;128 refresh seeds on
-boards10/30/256 for both players; all8 delays; attract/READY/intermission
-gates; unchanged loader tables, movement masks and unrelated RAM; preserved
-registers/stack/flags; synthetic16-bit wrap, timer pause and eye-warning
-boundaries. Real main-loop tests complete preceding boards using seeded dot
-counts, then observe SIX reversals on EACH of two lives on boards14 and30
-(inverted). Every event must match the preceding selected interval, with a
-warning checked each active frame. Death is seeded once; the native death,
-READY, next-life and subsequent board-completion paths run normally. The next
-board must reload its five-second opening schedule.
+The two wrappers fit the existing bypassed ActI2130..216A allocation; retain
+2120..27 bank-disable traps, HUD216B and shared finish2195. The common picker
+occupies HIGH BC00..BC4F, replacing raw physical6J Pac-Man music that is not
+selected in Ms. Pac-Man. Enabled low3C00 comes independently from U7 and is
+unchanged. Native2CC1/2D44 reads LOW song-pointer tables3BC8/CC/D0 and their
+LOW streams; the clearing cue's only HIGH sound selector is BB80 for effects.
+The disabled-bank startup code enables the daughterboard before gameplay or
+music. Preserve original sound terminators3CDE/DF and all other sound data.
+Four source-built predecessor read audits found zero raw physical reads of
+3C00..3C4F in37070 board/intermission frames,66973 fruit frames,3271 service
+frames and74359 attract/control frames. These are bounded observations,
+supported by the sound-pointer trace, not proof of all hardware behavior.
+Only physical CPU6E/6H/6J change for this update; daughterboard/music/graphics
+outputs remain byte-identical to the source-built predecessor. Source-build
+size/layout/checksum/encoding checks and exact-package tests remain required.
+Extra selection work is bounded below700 nominal Z80 T-states per setup/event;
+there is no new hardware I/O. Measured IRQ limits are recorded by the tests;
+physical board timing/configuration still needs review.
 
-Tests use exact complete packaged/installed archives and all eight recorded
-clone overrides. Results live in build/ghost-reversal-random*-report.json;
-build/ghost-reversal-random-final-verification.json records current evidence.
-Interactive play and physical-board timing/configuration remain unverified.
+`python tools/test_ghost_reversal_random.py` and `--installed` check2589 cases:
+all256 board values,128 refresh seeds for both players on boards1/5/6/9/10/18/
+19/54/256, all8 first and recurring choices in every range, four consecutive
+matches, inactive gates, preserved movement tables/registers/stack/flags and
+unrelated RAM, synthetic wrap, energizer pauses and warning boundaries.
+Real main-loop tests complete earlier boards with seeded dot counts, then
+observe six events on each of two lives on boards1/5/6/9/10/18/19/30/53. Each
+event must match its preceding chosen delay; every active frame checks eye
+warnings. Native death/READY/next-life and subsequent board completion run
+normally, including tier changes at5/9/18. IRQs containing timed reversals must remain below50688 cycles; native
+foreground setup/clear work is recorded separately.
+Tests use exact complete built/installed archives and their clone overrides.
+Results live in build/ghost-reversal-random*-report.json and
+build/ghost-reversal-tiers-final-verification.json. Interactive play and
+physical-board timing/configuration remain unverified.
 
 ## Code and physical sprite ownership
 
@@ -120,9 +135,10 @@ and installed files, including all clone overrides:
   access the1600..1607 decoder trap.
 - 32 completed MAME ghost bitmaps match every expected pixel, including exactly
   six outline-white pixels and zero pupil-blue pixels while eyes are closed.
-- A real main-loop run starts blinking at counter240 and requests reversals at
-  the unchanged native420/1620 ticks. Only the player position is seeded offscreen
-  to prevent an incidental death; the scheduler and ghosts run normally.
+- Real main-loop runs begin blinking180 ticks before each selected deadline
+  and match every reversal to its preceding chosen interval, including first
+  intervals on both lives. Only the player position is seeded offscreen to
+  prevent incidental deaths; the scheduler and ghosts run normally.
 - The complete native death sequence is compared with the source-built fast
   reference, including all timer/state/position/color frames and displayed
   sprite bitmaps, proving the freed aliases cannot appear during death.
@@ -132,8 +148,8 @@ and inverted-speed checks remain required. Results and snapshots live under
 `src/mspac-is-back/build/ghost-blink*`; the build report records chip capacities,
 address layout, physical daughterboard encoding and startup checksums.
 
-This update changes physical CPU6F, daughterboard U5 and sprite5F relative to
-the previous variation. Program full chip images, never the intermediate
+The earlier eye-artwork update changed physical CPU6F, daughterboard U5 and
+sprite5F. The current interval update changes CPU6E/6H/6J only. Program full chip images, never the intermediate
 sprite strip or flat decoded CPU view. The complete variation still uses its
 other previously modified chips. Board revision, chip types/pinouts, programmer
 configuration and real interrupt/video/hardware timing remain unverified;

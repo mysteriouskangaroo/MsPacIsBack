@@ -1022,18 +1022,18 @@ def build(args):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):raise ValueError('Speed/HUD tiers must change at boards19 and37')
             checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby rises upright32 frames, holds24px high for64 frames completing two spins, then descends upright32 frames in128-frame cycles; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six retired5E glyphs27/11/1F/2F/77/8F; native startup grid3C-3F retained; live32FF tables/decoder traps retained')
         if args.tree=='mspac-is-back':
-            if enabled[0x0837:0x083a]!=bytes.fromhex('edb0c9') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2133]!=bytes.fromhex('f5c5d5'):
-                raise ValueError('Recurring reversal must retain native difficulty load and hook only timed matches')
+            if enabled[0x0837:0x083a]!=bytes.fromhex('c34021') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2145]!=bytes.fromhex('f53a044efe03cc00bcf1210101c3650eedb0c300bc'):
+                raise ValueError('Random reversals must share one picker after native difficulty load and timed matches')
             if enabled[0x2108:0x210b]!=bytes.fromhex('c33534') or enabled[0x2120:0x2128]!=bytes.fromhex('0f3c32a04d32b74d'):
                 raise ValueError('Random reversal helper must retain enabled ActI bypass and2120 decoder trap')
             if enabled[0x2195:0x219e]!=bytes.fromhex('f745000021044e34c9'):
                 raise ValueError('Random reversal helper overlaps shared intermission finish2195')
-            if enabled[0x2141:0x2146] != bytes.fromhex('3a134efe09'):
-                raise ValueError('Recurring reversal must begin at overall board10')
+            if enabled[0xbc00:0xbc50]!=bytes.fromhex('f5c5d5e53a004efe0320353a134e215406fe053811217404fe09380a21d002fe123803212c01ed5fe607113c00b72804471910fd22864d22884d21000022c24de1d1c1f1c90000000000000000000000'):
+                raise ValueError('Random reversal picker must select overall-board bases27/19/12/5 seconds')
             if enabled[0x0779:0x077c]!=bytes.fromhex('cdf0bd') or enabled[0x97e0:0x97e3]!=bytes.fromhex('c3c0bd'):
                 raise ValueError('Board duration and exact16-bit cadence must use reviewed HIGH6J helpers')
             checks.append('Board table:0779 calls BDF0 for6/5/4/3/2sec on1/2-3/4-5/6-9/10-18 and native sentinel1 from19;97D0 uses16-bit4FC0/1 phase and4FC2 board;BDC0-BE4E helpers disjoint from maze pool ending BDBF; Elroy/native movement masks retained')
-            checks.append('Recurring reversal: sample physical Z80 R after each timed event on board10+;300..720-tick interval in4D88, rebase4DC2 to prevent wrap; phase1/native flag publication retained; no new reversal RAM;2120 trap/2195 finish retained')
+            checks.append('Random reversals: shared HIGH BC00 picker after native LDIR at2140 and every timed match at2130; whole-second intervals27..34 on1..5,19..26 on6..9,12..19 on10..18,5..12 on19+;4D86/88 deadlines and private4DC2 only; phase/chase AI and native flag publication retained; no new RAM;2120 trap/2195 finish and low U7 music retained')
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')

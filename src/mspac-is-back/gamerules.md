@@ -73,9 +73,13 @@ Based on the original `mspacmnf` speedup-chip version.
   checks contact before and after its additional step.
 - Energizer blue time follows the table - native difficulty is obsolete.
   No-blue energizers retain the native reverse-only timer value1, not zero.
-- From board10, every timed reversal selects a new5-12-second interval.
-  Initial reversal deadlines and energizer pauses remain native; eye warnings
-  follow the actual paused schedule. Boards1-9 keep native reversal timing.
+- Every timed reversal uses a fresh random whole-second interval, including
+  the first after a new level or life:27-34 seconds on boards1-5,19-26 on6-9,
+  12-19 on10-18 and5-12 on19+. Both endpoints are included; repeats are possible.
+  One schedule requests reversal for all four ghosts, continuing until the
+  level ends. Energizer effects pause the countdown; their immediate reversals
+  do not restart it or draw another interval. Eye warnings follow the actual
+  paused schedule and begin three game seconds before each timed reversal.
 - HUD speed fills are5/8/11/13 of13 pixels for the33/50/70/80% tiers,
   computed as floor(boost*13/80). The80% boost is100% of this meter;
   board1 remains visibly filled. Blinky's extra low-dot boost is not the meter input.
@@ -98,29 +102,29 @@ Based on the original `mspacmnf` speedup-chip version.
 
 ## Board Parameter Configuration
 
-Board   Energizer Time  Ghost Speed                 Randomized            Fruit
-        (seconds)       (% incr of stock board 1)   Reverse direction     (score)
+Board   Energizer Time  Ghost Speed                 Randomized reversal   Fruit
+        (seconds)       (% incr of stock board 1)   interval (seconds)    (score)
 ===============================================================================================
-1	      6	              33.33%                      No                    Cherry (100)
-2	      5               33.33%                      No                    Strawberry (200)
-3	      5               33.33%                      No                    Orange (500)
-4	      4	              33.33%                      No                    Pretzel (700)
-5	      4               33.33%                      No                    Apple (1000)
-6	      3               50%                         No                    Pear (2000)
-7	      3               50%                         No                    Banana (5000)
-8	      3               50%                         No                    Banana (5000)
-9	      3               50%                         No                    Galaxian (7650)
-10	    2               50%                         Yes                   Apple-question
-11	    2               50%                         Yes                   Pear-question
-12	    2	              50%                         Yes                   Banana-question
-13	    2	              50%                         Yes                   Galaxian-question
-14	    2	              50%                         Yes                   Apple-question
-15	    2	              50%                         Yes                   Pear-question
-16	    2	              50%                         Yes                   Banana-question
-17	    2               50%                         Yes                   Galaxian-question
-18	    2               50%                         Yes                   Apple-question
-19-36   0 (none)        70%                         Yes                   Continues rotation between 4 ? awards
-37-54   0 (none)        80%                         Yes                   Continues rotation between 4 ? awards
+1	      6	              33.33%                      27-34                   Cherry (100)
+2	      5               33.33%                      27-34                   Strawberry (200)
+3	      5               33.33%                      27-34                   Orange (500)
+4	      4	              33.33%                      27-34                   Pretzel (700)
+5	      4               33.33%                      27-34                   Apple (1000)
+6	      3               50%                         19-26                   Pear (2000)
+7	      3               50%                         19-26                   Banana (5000)
+8	      3               50%                         19-26                   Banana (5000)
+9	      3               50%                         19-26                   Galaxian (7650)
+10	    2               50%                         12-19                  Apple-question
+11	    2               50%                         12-19                  Pear-question
+12	    2	              50%                         12-19                  Banana-question
+13	    2	              50%                         12-19                  Galaxian-question
+14	    2	              50%                         12-19                  Apple-question
+15	    2	              50%                         12-19                  Pear-question
+16	    2	              50%                         12-19                  Banana-question
+17	    2               50%                         12-19                  Galaxian-question
+18	    2               50%                         12-19                  Apple-question
+19-36   0 (none)        70%                         5-12                  Continues rotation between 4 ? awards
+37-54   0 (none)        80%                         5-12                  Continues rotation between 4 ? awards
 
 
 Build: `./build.ps1`. Play: `./tools/Start-Mame.ps1` (selects `mspacmnf`).

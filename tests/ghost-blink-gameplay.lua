@@ -7,15 +7,34 @@ local start=manager.machine.ioport.ports[":IN1"].fields["1 Player Start"]
 local requested=tonumber(os.getenv("MSPAC_RANDOM_BOARD") or "1")
 local frame,first_warning,traps=0,-1,0;local records,events,failures,taps={},{},{},{}
 local function word(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
-local deadline=nil;local round=1;local waiting=false;local left_active=false;local completing=false;local completed=false;local seen_events=0;local rounds,loads={},{}
+local function minimum(board)return board<=5 and 1620 or board<=9 and 1140 or board<=18 and 720 or 300 end
+local function in_range(value,board)return value>=minimum(board) and value<=minimum(board)+420 and value%60==0 end
+local initial=nil;local deadline=nil;local round=1;local waiting=false;local left_active=false;local completing=false;local completed=false;local seen_events=0;local rounds,loads={},{}
+local irq_start,max_irq,irq_samples,irq_reversal,max_any_irq=nil,0,0,false,0
 local function finish()
- if (requested==1 and #events~=2) or (requested>1 and #events<6) then failures[#failures+1]="expected native two or recurring six actual timed reversals" end
- if first_warning~=(requested==1 and 240 or 120) then failures[#failures+1]="warning did not begin180 ticks before first reversal" end
+ if #events<6 then failures[#failures+1]="expected six actual timed reversals" end
+ if first_warning~=initial-180 then failures[#failures+1]="warning did not begin180 ticks before first reversal" end
+ if irq_samples<12 or max_irq>=50688 then failures[#failures+1]="IRQ frame budget exceeded or unmeasured" end
  local escaped={};for _,s in ipairs(failures) do escaped[#escaped+1]=string.format("%q",s) end
  local f=assert(io.open("ghost-blink-gameplay-result.json","w"))
- f:write('{"passed":'..tostring(#failures==0)..',"first_warning_counter":'..first_warning..',"decoder_trap_reads":'..traps..',"completed_board":'..tostring(completed)..',"requested_board":'..requested..',"deadline":'..tostring(deadline or 0)..',"events":['..table.concat(events,",")..'],"life_rounds":['..table.concat(rounds,",")..'],"schedule_loads":['..table.concat(loads,",")..'],"frames":['..table.concat(records,",")..'],"failures":['..table.concat(escaped,",")..']}')
+ f:write('{"passed":'..tostring(#failures==0)..',"first_warning_counter":'..first_warning..',"decoder_trap_reads":'..traps..',"completed_board":'..tostring(completed)..',"requested_board":'..requested..',"initial_deadline":'..tostring(initial or 0)..',"max_irq_cycles":'..max_irq..',"irq_samples":'..irq_samples..',"max_any_irq_cycles":'..max_any_irq..',"deadline":'..tostring(deadline or 0)..',"events":['..table.concat(events,",")..'],"life_rounds":['..table.concat(rounds,",")..'],"schedule_loads":['..table.concat(loads,",")..'],"frames":['..table.concat(records,",")..'],"failures":['..table.concat(escaped,",")..']}')
  f:close();manager.machine:exit()
 end
+taps[#taps+1]=mem:install_write_tap(0x5000,0x5000,"reversal_irq",function(_,data)
+ if frame<850 or mem:read_u8(0x4e00)~=3 then irq_start=nil;return end
+ local now=emu.time()*3072000
+ if data==0 then irq_start=now;irq_reversal=false elseif data==1 and irq_start then
+  local cycles=math.floor(now-irq_start+0.5);max_any_irq=math.max(max_any_irq,cycles)
+  if irq_reversal then max_irq=math.max(max_irq,cycles);irq_samples=irq_samples+1 end
+  irq_start=nil
+ end
+end)
+-- Measure the IRQs containing this rule change separately from native
+-- foreground clear/setup work, which may intentionally span frame boundaries.
+taps[#taps+1]=mem:install_write_tap(0x4d88,0x4d88,"reversal_event_irq",function()
+ local pc=cpu.state.PC.value
+ if irq_start and mem:read_u8(0x4e04)==3 and pc>=0xbc00 and pc<0xbc50 then irq_reversal=true end
+end)
 emu.register_frame_done(function()
  frame=frame+1
  if frame==760 then coin:set_value(1) elseif frame==764 then coin:set_value(0) elseif frame==800 then start:set_value(1) elseif frame==804 then start:set_value(0) end
@@ -38,7 +57,7 @@ emu.register_frame_done(function()
  end
  if completing then
   if mem:read_u8(0x4e13)==requested and mem:read_u8(0x4e04)==3 then
-   if word(0x4d86)~=300 or word(0x4d88)~=1500 or word(0x4dc2)>=300 then failures[#failures+1]="next board did not restore initial native schedule" end
+   if not in_range(word(0x4d86),requested+1) or word(0x4d88)~=word(0x4d86) or word(0x4dc2)>=word(0x4d86) or mem:read_u8(0x4dc1)~=0 then failures[#failures+1]="next board did not draw a fresh board-tier interval" end
    completed=true;finish();return
   end
   if mem:read_u8(0x4e04)==3 then
@@ -50,18 +69,18 @@ emu.register_frame_done(function()
  if waiting then
   if mem:read_u8(0x4e04)~=3 then left_active=true end
   if not left_active or mem:read_u8(0x4e04)~=3 then return end
-  waiting=false;deadline=nil;events={};first_warning=-1;loads={};seen_events=0
+  waiting=false;initial=nil;deadline=nil;events={};first_warning=-1;loads={};seen_events=0
  end
  if mem:read_u8(0x4e04)==3 then
   -- Preserve the real timer, schedules, movement, ghost AI and reversal flags.
   -- Keep the player offscreen; this harness is never needed by the game.
   for _,a in ipairs({0x4d08,0x4d09,0x4d39,0x4d3a}) do mem:write_u8(a,0x20) end
-  if not deadline then deadline=word(0x4d88) end
+  if not deadline then initial=word(0x4d86);deadline=word(0x4d88);if not in_range(initial,requested) or initial~=deadline then failures[#failures+1]="initial interval out of range" end end
   local changed=#events~=seen_events
-  if requested>1 and changed then
+  if changed then
    if #events~=seen_events+1 or word(0x4dc2)~=0 then failures[#failures+1]="timed event did not rebase once" end
    deadline=word(0x4d88);loads[#loads+1]=tostring(deadline)
-   if deadline<300 or deadline>720 or deadline%60~=0 then failures[#failures+1]="chosen recurring interval out of range" end
+   if not in_range(deadline,requested) then failures[#failures+1]="chosen recurring interval out of range" end
   elseif word(0x4d88)~=deadline then failures[#failures+1]="deadline changed without a timed event" end
   seen_events=#events
   local clock=word(0x4dc2);local slot=mem:read_u8(0x4dc1)
@@ -78,11 +97,10 @@ emu.register_frame_done(function()
   if blink and first_warning<0 then first_warning=clock end
   if clock==239 or clock==240 or clock==248 then screen:snapshot("warning-counter-"..clock..".png") end
   records[#records+1]=string.format('{"counter":%d,"index":%d,"shapes":[%s]}',clock,slot,table.concat(shapes,","))
-  if requested==1 and clock>=1900 then finish();return end
-  if requested>1 and #events>=6 and clock>=200 then
-   if tonumber(events[1])~=300 or first_warning~=120 or #loads~=#events then failures[#failures+1]="recurring life timing mismatch" end
+  if #events>=6 and clock>=200 then
+   if tonumber(events[1])~=initial or first_warning~=initial-180 or #loads~=#events then failures[#failures+1]="recurring life timing mismatch" end
    for i=2,#events do if tonumber(events[i])~=tonumber(loads[i-1]) then failures[#failures+1]="next event missed freshly selected deadline" end end
-   rounds[#rounds+1]='{"first_warning":'..first_warning..',"events":['..table.concat(events,",")..'],"intervals":['..table.concat(loads,",")..']}'
+   rounds[#rounds+1]='{"initial_deadline":'..initial..',"first_warning":'..first_warning..',"events":['..table.concat(events,",")..'],"intervals":['..table.concat(loads,",")..']}'
    if round==1 then
     round=2;waiting=true;left_active=false;mem:write_u8(0x4da5,1);mem:write_u8(0x4dc5,0);mem:write_u8(0x4dc6,0);return
    end
