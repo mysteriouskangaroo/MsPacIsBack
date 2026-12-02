@@ -659,9 +659,9 @@ GHOST_BLINK_WINDOW:
     JR NC,GHOST_BLINK_DONE     ; only1..180 native game ticks (~3 seconds).
     LD A,$B4
     SUB L
-    AND $1F
-    CP $08
-    JR NC,GHOST_BLINK_DONE     ; eight closed ticks,24 open, repeated six times.
+    AND $3F
+    CP $10
+    JR NC,GHOST_BLINK_DONE     ; sixteen closed ticks,48 open: three deliberate blinks.
     LD A,($4DC0)
     ADD A,$39                 ; retain original two-phase foot animation.
     LD C,A

@@ -165,6 +165,19 @@ def apply_character_patch(original, data, offset):
 
 HUD_METER_GLYPHS=(0x15,0x1f,0x24,0x2f,0x77,0x8f,0x11)
 HUD_CENTER_GLYPHS=tuple(range(0x28,0x2f))+tuple(range(0x8c,0x8f))+tuple(range(0xac,0xb0))
+CLEAR_BONUS_GLYPHS=(0x0a,0x0b,0x0c,0x0d,0x0e,0x12,0x13)
+
+
+def apply_clearing_bonus_graphics(original,data,specification):
+    """Seven audited unused characters; native digits, walls and HUD stay intact."""
+    if len(original)!=4096 or len(data)!=112 or tuple(specification['glyphs'])!=CLEAR_BONUS_GLYPHS or len(specification['original_glyphs'])!=7:
+        raise ValueError('Clearing readout requires exactly seven reviewed character slots')
+    result=bytearray(original)
+    for i,(glyph,expected) in enumerate(zip(CLEAR_BONUS_GLYPHS,specification['original_glyphs'])):
+        offset=glyph*16
+        if original[offset:offset+16]!=bytes.fromhex(expected):raise ValueError(f'Clearing readout allocation guard failed at {glyph:02X}')
+        result[offset:offset+16]=data[16*i:16*(i+1)]
+    return bytes(result)
 
 
 def apply_centered_hud_graphics(original,data,specification):
@@ -353,7 +366,7 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics','centered_hud_graphics'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics','centered_hud_graphics','clearing_bonus_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.anchor or '..' in path.parts or path.suffix.lower()!='.asm':
@@ -369,6 +382,8 @@ def check_layout(manifest):
         raise ValueError('Help artwork requires exactly21 audited character tiles')
     if manifest.get('centered_hud_graphics') and manifest['centered_hud_graphics']['size']!=224:
         raise ValueError('Centered HUD requires fourteen exact character tiles')
+    if manifest.get('clearing_bonus_graphics') and manifest['clearing_bonus_graphics']['size']!=112:
+        raise ValueError('Clearing readout requires seven exact character tiles')
     bonus_settings=manifest.get('bonus_graphics',[])
     if bonus_settings:
         bonus_found={(entry['chip'],entry['offset']) for entry in bonus_settings}
@@ -835,6 +850,15 @@ def build(args):
             if assembled.returncode:raise ValueError('Centered HUD assembly failed: '+assembled.stdout+assembled.stderr)
             centered_hud=target.read_bytes()
             if len(centered_hud)!=224:raise ValueError('Centered HUD must emit fourteen exact tiles')
+        clearing_graphics=None
+        if manifest.get('clearing_bonus_graphics'):
+            settings=manifest['clearing_bonus_graphics'];source=asm/settings['source'];check_source_layout(source,0)
+            target=output/'assets/clearing-bonus.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            assembled=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"clearing-bonus.lst"}',str(source)],cwd=asm,text=True,capture_output=True)
+            write(output/'clearing-bonus.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Clearing readout assembly failed: '+assembled.stdout+assembled.stderr)
+            clearing_graphics=target.read_bytes()
+            if len(clearing_graphics)!=112:raise ValueError('Clearing readout must emit seven exact tiles')
         help_scores=None
         if manifest.get('help_score_graphics'):
             settings=manifest['help_score_graphics']
@@ -887,13 +911,24 @@ def build(args):
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
-            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e05') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or enabled[0x0676]!=0:
+            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060bcfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
+            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e05') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or not screen_clear:
                 raise ValueError('HUD meters must keep five lives at left and five fruit icons at right')
             if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210f40'):
                 raise ValueError('Center the48px HUD group at x88..135 with8px margins between five lives and five fruits')
             if enabled[0x2306:0x2309]!=bytes.fromhex('c32e2c') or enabled[0x2c2e:0x2c38]!=bytes.fromhex('3a044ed61ffe05d26d16') or enabled[0x2bf4:0x2bf7]!=bytes.fromhex('c39387'):
                 raise ValueError('Cutscene HUD gate must suppress1F..23 in bypassed seven-fruit tail2C2E; retain enabled8793 history redirect')
             checks.append('HUD meters: direct proportion to80% boost on13px speed track (5/8/11/13 filled);6sec reference on16px energy track (floor(full4DBD/45)); fixed48px group/8px outer margins/6px gap; initial READY; intermission1F..23 clear/24 restore; five lives/five fruit; no new meter RAM or per-frame code')
+        if manifest.get('clearing_bonus'):
+            if manifest['clearing_bonus']!={'maximum_points':10000,'deadline_frames':5400,'round_to_points':10,'ram':'4FC3-4FCD','flash_half_period_frames':30}:
+                raise ValueError('Clearing bonus metadata must match the reviewed assembly/timer allocation')
+            for address,expected in ((0x06be,'cd13b7'),(0x08e5,'cd19b7'),(0x09e8,'0e020601cd16b7'),(0x09d9,'42'),(0x09f0,'45'),(0x24f3,'cd2004'),(0x0a90,'cdb0be'),(0x2d2e,'cde9b8'),(0xb900,'0e12130c0d'),(0xb8bb,'211815')):
+                if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):
+                    raise ValueError(f'Clearing bonus hook/data mismatch at {address:04X}')
+            if enabled[0xbe9b:0xbebc]!=bytes.fromhex('af21c34f060bcfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
+                raise ValueError('Clearing bonus must reset both players at a new game and only the clearing player on the next board')
+            checks.append('Clearing bonus: 60Hz once/frame hook06BE, excluding4DA4 ghost-eaten pause/4DA5 death and non-active states; P1/P2 saturated16-bit clocks4FC3-6; natural-clear latch4FC7; scratch4FC8-CC/sound owner4FCD above downward4FC0 stack; nearest10 from10000 to0 at5400 ticks; native BCD/high-score/extra-life path; two upright rows with lowercase sec/pts!,240-tick flash hold; positive=two ORIGINAL Pac-Man dot effects, zero=ORIGINAL Pac-Man death via preserved HIGH6J BB80; ordinary Ms. Pac-Man sounds retained')
+            checks.append('Clearing bonus allocations: high physical6J B713-B7CA audited duplicated text, B54E-B57F/B8BB-B909/BE9B-BEBD prior padding; low6E051F-057B retired Pac-Man attract code; generated maze engine ends38BB; native U7 text, raw36A5 pointer table, diagnostics, sound streams and decoder traps retained')
         if centered_hud is not None:
             if enabled[0x21f7:0x21fa]!=bytes.fromhex('c350b6') or enabled[0x211a:0x211d]!=bytes.fromhex('c341b6'):
                 raise ValueError('Centered HUD requires the reviewed two-row cell and speed-cap helpers')
@@ -1009,6 +1044,8 @@ def build(args):
                 assets['5e']=apply_help_score_graphics(assets['5e'],help_scores,json.loads((asm/'graphics/help-scores.json').read_text()))
             if centered_hud is not None:
                 assets['5e']=apply_centered_hud_graphics(assets['5e'],centered_hud,json.loads((asm/'graphics/hud-centered.json').read_text()))
+            if clearing_graphics is not None:
+                assets['5e']=apply_clearing_bonus_graphics(assets['5e'],clearing_graphics,json.loads((asm/'graphics/clearing-bonus.json').read_text()))
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)

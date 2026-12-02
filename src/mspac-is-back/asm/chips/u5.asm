@@ -153,7 +153,8 @@ HISTORY_START_READY:
     JP HISTORY_POINTER
     DS $81C0-$,$FF
     DB $1A,$C3,$C3,$95,$06,$06,$DD,$21,$08,$4D,$C3,$D9,$86,$C9,$38,$05 ; $81C0
-    DB $3A,$13,$4E,$3C,$C3,$93,$87,$2E,$4E,$C3,$A1,$94,$00,$21,$04,$4E ; $81D0
+    DB $3A,$13,$4E,$3C,$C3,$93,$87,$2E,$4E,$C3,$A1,$94,$00 ; $81D0
+    CALL $B719                 ; enabled08E5 natural clear; latch and return HL4E04.
     DB $32,$96,$4E,$21,$8D,$96,$DD,$21 ; original81E0-81E7 overlay storage.
     ASSERT $ == $81E8
 RISK_ICON_CORNER:

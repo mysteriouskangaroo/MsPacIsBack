@@ -290,7 +290,9 @@ def generated_sections(result,bins,art,asm=None):
                f"HYBRID_DOT_VALUES EQU ${result['dot_values']:04X}\n"
                f"HYBRID_MIRROR_TABLE EQU ${result['mirror_table']:04X}\n")
     body=constants+(asm/'hybrid-engine.asm').read_text()
-    body+='    ASSERT $ <= $390A\n    DS $390A-$,$00\n'
+    # The variation reserves the former trailing padding for its clearing bonus.
+    end=0x38bb if json.loads((asm/'manifest.json').read_text()).get('clearing_bonus') else 0x390a
+    body+=f'    ASSERT $ <= ${end:04X}\n    DS ${end:04X}-$,$00\n'
     sections[0x37cb]=marked(0x37cb,body)
     sections[0x2fba]=marked(0x2fba,db(bytes(result['rotation_table'])))
     return sections

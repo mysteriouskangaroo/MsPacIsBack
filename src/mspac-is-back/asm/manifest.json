@@ -175,5 +175,16 @@
       "offset": 3936,
       "size": 64
     }
-  ]
+  ],
+  "clearing_bonus": {
+    "maximum_points": 10000,
+    "deadline_frames": 5400,
+    "round_to_points": 10,
+    "ram": "4FC3-4FCD",
+    "flash_half_period_frames": 30
+  },
+  "clearing_bonus_graphics": {
+    "source": "graphics/clearing-bonus.asm",
+    "size": 112
+  }
 }

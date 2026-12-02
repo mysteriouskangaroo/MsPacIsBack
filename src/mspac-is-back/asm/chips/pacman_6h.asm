@@ -657,8 +657,7 @@ HUD_METERS_ENTRY:
     DB $06,$40 ; $24ED | reference: ld      b,#40		; load counter with #40
     DB $21,$C0,$47 ; $24EF | reference: ld      hl,#47c0	; start address at top left of screen
     DB $CF ; $24F2 | reference: rst     #8		; color top bar white
-    DB $7B ; $24F3 | reference: ld      a,e		; load A with E, this is the task parameter saved at #24D7
-    DB $FE,$01 ; $24F4 | reference: cp      #01		; == #01 ?
+    CALL $0420                 ; restore clearing text AFTER every maze recolor; A/flags=CP1.
     DB $C0 ; $24F6 | reference: ret     nz		; no, return
     DB $3E,$1A ; $24F7 | reference: ld      a,#1a		; else A := #1A.  this is the color code to prevent ghosts from changing directions above the ghost house and next to where pacman starts
     DB $11,$20,$00 ; $24F9
@@ -1631,7 +1630,8 @@ CUTSCENE_HUD_GATE:
     DB $96,$4E,$21,$D0,$3B,$DD,$21,$EC,$4E,$FD,$21,$97,$4E,$CD,$44,$2D ; $2CF1
     DB $47,$3A,$EC,$4E,$A7,$C8,$78,$32,$9B,$4E,$C9,$21,$30,$3B,$DD,$21 ; $2D01
     DB $9C,$4E,$FD,$21,$8C,$4E,$CD,$EE,$2D,$32,$91,$4E,$21,$40,$3B,$DD ; $2D11
-    DB $21,$AC,$4E,$FD,$21,$92,$4E,$CD,$EE,$2D,$32,$96,$4E,$21,$80,$3B ; $2D21
+    DB $21,$AC,$4E,$FD,$21,$92,$4E,$CD,$EE,$2D,$32,$96,$4E ; $2D21
+    CALL $B8E9                 ; original Pac-Man channel3 effects only for clearing cues.
     DB $DD,$21,$BC,$4E,$FD,$21,$97,$4E,$CD,$EE,$2D,$32,$9B,$4E,$AF,$32 ; $2D31
     DB $90,$4E,$C9,$DD,$7E,$00,$A7,$CA,$F4,$2D,$4F,$06,$08,$1E,$80,$7B ; $2D41
     DB $A1,$20,$05,$CB,$3B,$10,$F8,$C9,$DD,$7E,$02,$A3,$20,$07,$DD,$73 ; $2D51

@@ -15,9 +15,10 @@ Based on the original `mspacmnf` speedup-chip version.
   the bonus, so non-blue ghosts can stay fast while others are blue.
 - Returning eyes and movement inside the ghost house retain their speed.
 - Roaming normal ghosts blink their eyes during the last180 game ticks
-  (about3 seconds) before a scheduled reversal. Six short blinks replace the
+  (about3 seconds) before a scheduled reversal. Three deliberate blinks replace the
   eyes with small lines in their original white outline color. Body colors and
-  foot animation stay native. The warning pauses with the energizer/reversal
+  foot animation stay native. Each blink holds closed for16 ticks (about0.27
+  seconds), then open for48 ticks. The warning pauses with the energizer/reversal
   timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
 - Repeat eighteen presentations: native Ms. mazes1-4, original Pac-Man,
   four hybrid mazes, then those same nine geometries rotated180 degrees.
@@ -48,6 +49,19 @@ Based on the original `mspacmnf` speedup-chip version.
 - Overall level, difficulty, fruit selection, palette/intermission progression
   and early-level tunnel slowdown policy are not reset by returning to layout 1.
 - Attract, intermissions, frame timers, fruit and animations retain their cadence.
+- Natural clears earn a speed bonus:10,000 points at zero elapsed time,
+  decreasing linearly to zero at90 seconds, rounded to the nearest10 points.
+  The timer uses the native60-tick game second, starts after READY and stops
+  on the final pellet. Energizer play counts; ghost-eating pauses, death
+  animations and READY delays do not. Each player's time survives deaths and
+  player changes, resetting only when that player clears a board.
+- The flashing maze's house shows two upright rows with actual values, such
+  as `45 sec` and `5000 pts!`, separated by an empty row. Eight half-flashes
+  hold the results about four game seconds from the first blink, with white
+  text visible through both flashing colors. The pre-blink pause is about0.2
+  game seconds. Positive awards play two ORIGINAL
+  Pac-Man dot-eating sounds; zero plays the ORIGINAL Pac-Man death sound.
+  Ordinary Ms. Pac-Man sounds remain. Rack-test skips earn no award or cue.
 - Existing scoring and collision handlers remain in use. Extra ghost movement
   checks contact before and after its additional step.
 - Energizer blue time follows the table independently of native difficulty:
@@ -94,6 +108,8 @@ Build: `./build.ps1`. Play: `./tools/Start-Mame.ps1` (selects `mspacmnf`).
 Local movement/collision tests: `./tools/Test-GhostSpeed.ps1`.
 See `GAME_RULE_TRACES.md` for addresses and the build directory's
 `ghost-speed-report.json` for measured results.
+Clearing-bonus checks: `python tools/test_clearing_bonus.py` and `--installed`.
+See `../../docs/CLEARING_BONUS.md` for timing, sounds and test limits.
 
 The source build, smoke test and controlled scenarios pass locally. Interactive
 gameplay, service diagnostics, audio playback and board timing remain unverified.

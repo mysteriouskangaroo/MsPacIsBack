@@ -2,9 +2,17 @@
 
 Normal roaming ghosts blink during the last180 scheduler ticks (about three
 seconds) before a timed reversal. Each blink uses two horizontal three-pixel
-lines in the exact original eye-outline white, RGB `DEDEFF`. Six blinks run
-for eight closed ticks followed by24 open ticks. Body colors and both native
+lines in the exact original eye-outline white, RGB `DEDEFF`. Three blinks run
+for sixteen closed ticks (about0.27 seconds) followed by48 open ticks. The
+180-tick warning window ends during the final open interval. Body colors and both native
 foot phases stay intact. Blinking stops when the reversal is requested.
+
+The slower-blink follow-up changes only physical6F offsets063D/063F
+(`AND3F`/`CP10`) and its generated startup compensation at0FFF. The original
+warning used8 closed ticks per32; the new16/64 cadence doubles both the hold
+and interval. Instruction locations, worst-case cost, RAM ownership and I/O
+remain unchanged. See `../src/mspac-is-back/build/ghost-blink-slower-final-verification.json`
+for current build/test evidence and recorded regression limits.
 
 The real reversal timer pauses during an energizer, so the warning stops then
 and resumes according to the remaining timer afterward. Blue ghosts, returning

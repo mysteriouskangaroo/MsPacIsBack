@@ -1141,6 +1141,7 @@ CHIP_PACMAN_6H_START:
     DB $21,$17,$2B ; $2A60 | reference: ld      hl,#2b17	; load HL with start of scoring table data
     DB $DF ; $2A63 | reference: rst     #18		; load HL with score based on item eaten stored in A
     DB $EB ; $2A64 | reference: ex      de,hl		; copy to DE
+; Direct packed-BCD DE award continuation, preserving native score carry, extra-life, display and high-score checks. DE holds four actual decimal point digits, not a binary or tens-scaled value.
     DB $CD,$0B,$2B ; $2A65 | reference: call    #2b0b		; load HL with score address for current player
     DB $7B ; $2A68 | reference: ld      a,e		; load A with low byte of score to add
     DB $86 ; $2A69 | reference: add     a,(hl)		; add player's score low byte to A
@@ -1525,6 +1526,7 @@ CHIP_PACMAN_6H_START:
     DB $96,$4E,$21,$D0,$3B,$DD,$21,$EC,$4E,$FD,$21,$97,$4E,$CD,$44,$2D ; $2CF1
     DB $47,$3A,$EC,$4E,$A7,$C8,$78,$32,$9B,$4E,$C9,$21,$30,$3B,$DD,$21 ; $2D01
     DB $9C,$4E,$FD,$21,$8C,$4E,$CD,$EE,$2D,$32,$91,$4E,$21,$40,$3B,$DD ; $2D11
+; Native channel2 tail then channel3 table3B80. Enabled U7 has Ms. Pac-Man effects; preserved physical6J HIGH BB80 retains original Pac-Man definitions. Same sound engine/waveform hardware synthesizes both; no sampled audio is stored here.
     DB $21,$AC,$4E,$FD,$21,$92,$4E,$CD,$EE,$2D,$32,$96,$4E,$21,$80,$3B ; $2D21
     DB $DD,$21,$BC,$4E,$FD,$21,$97,$4E,$CD,$EE,$2D,$32,$9B,$4E,$AF,$32 ; $2D31
     DB $90,$4E,$C9,$DD,$7E,$00,$A7,$CA,$F4,$2D,$4F,$06,$08,$1E,$80,$7B ; $2D41

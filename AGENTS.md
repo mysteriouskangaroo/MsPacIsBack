@@ -328,7 +328,7 @@ color tests. Preserve native actor, HUD, door, flashing and tunnel behavior.
 Use the real paused scheduler0E36:4DC1 indexes thresholds4D86;4DC2 is its
 absolute counter and4DA6 pauses it. Enabled Ms.Pac-Man0E5C resets the index to1,
 so never assume Pac-Man's seven-phase sequence. For remaining1..180 ticks,
-close eyes for8 of each32 ticks, six blinks beginning exactly180 ticks before
+close eyes for16 of each64 ticks, three blinks beginning exactly180 ticks before
 the scheduled reversal. Change sprite shadows only; never the timer, reversal
 flags, direction, collision or speed. Exclude inactive play, death/ghost-eaten
 pauses, global energizers, individual blue/dead ghosts and house states!=1.

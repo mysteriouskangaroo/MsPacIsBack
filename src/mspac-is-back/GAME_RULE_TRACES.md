@@ -514,7 +514,7 @@ reads4DC1/4D86/4DC2 and changes only ghost sprite shadows for the last180 ticks.
 `15B4 ->15E6` replaces three inactive Pac-Man cutscene overrides and retains
 original cabinet flipping15BD. The helper skips decoder1600-1607, preserves
 registers/stack and uses no new RAM. All per-ghost blue/dead/house flags remain
-authoritative. Eight closed ticks per32 produce six short white-line blinks;
+authoritative. Sixteen closed ticks per64 produce three deliberate white-line blinks;
 normal20/21 feet are preserved in source-built5F39/3A. Inverted maze art stays
 upright through the existing renderer.
 
@@ -675,3 +675,41 @@ physical timing proof. Native popup duration,
 award paths, thresholds, route algorithm and normal exit stay unchanged.
 See ../../docs/FRUIT_POPUP_FIX.md and build/fruit-popup-final-verification.json
 for before/after, timer-slot, exact-package and hardware-review evidence.
+
+## Timed clearing award
+
+Native IRQ018C updates the global clock;0192/03C8 dispatches06BE once/frame.
+1017 runs twice during play and is unsuitable as an elapsed-frame clock.
+06BE CALLB713 preserves the original A=4E04/flags and counts only mode3/
+state03 with4DA4=0 and4DA5=0.4DA4 covers the1235 ghost-eaten popup pause;
+4DA5 covers death.4DA6 frightened play counts. Independent16-bit player
+clocks saturate at65535.0674 clears both clocks at a new game;0A90 resets
+only the completing player. Native0961 player exchange and READY retain them.
+
+08E5 callsB719 in BOTH base6E and enabled U5 overlay81DD, latching natural
+completion before state0C. Rack-test08D5 goes directly to0E without latching.
+09EC wraps the native color-task enqueue, consuming the latch BEFORE scoring;
+later flashes cannot award again.09EA remains a direct black-flash entry and
+the wrapper preserves BC0102/BC0100, preventing unintended display tasks.
+B8BB computes `10*floor((5*max(5400-frames,0)+13)/27)` with a bounded16-step
+divide. Native2A65 preserves BCD carry, extra life and high score;10000 uses
+two5000 additions. Displayed seconds are whole seconds, but score rounding
+uses the complete frame count.
+
+051F draws elapsed `sec` and award `pts!` rows with an empty row between.
+Only anchors change on rotated stages; text stays upright. Seven5E glyphs
+0A-0E/12/13 provide compact lowercase units and10000; native digits remain.
+09F0 timer42->45 extends eight half-flashes from12 to30 frames, about four
+game seconds total.09D9 shortens the initial delay from120 to12 ticks.
+Native24D7 overwrites all playfield colors, so24F3 calls0420 after its fill
+to restore the twelve readout cells to white on both flash phases. HIGH SCORE
+and the readout characters stay intact throughout the sequence.
+
+The physical6J tableBB80 contains ORIGINAL Pac-Man effects, differing from
+Ms. Pac-Man's enabled U7 table3B80.2D2E->B8E9 selects BB80 only while4FCD
+owns a clearing cue. Positive awards request channel3 bits1+0 (two dot
+sounds); zero requests bit4 (Pac-Man death). The engine drains the request,
+then the selector retires ownership. Ordinary Ms. Pac-Man selection, both
+original tables and sound PROMs remain intact. These effects are synthesized,
+not sampled recordings. `AnnotateMsPacManClearingBonus.java` reproduces the
+native/variation instruction comments. See `../../docs/CLEARING_BONUS.md`.

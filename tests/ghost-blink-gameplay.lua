@@ -66,7 +66,7 @@ emu.register_frame_done(function()
   seen_events=#events
   local clock=word(0x4dc2);local slot=mem:read_u8(0x4dc1)
   local delta=word(0x4d86+slot*2)-clock
-  local expected=slot<7 and delta>=1 and delta<=180 and ((180-delta)%32)<8 and mem:read_u8(0x4da6)==0
+  local expected=slot<7 and delta>=1 and delta<=180 and ((180-delta)%64)<16 and mem:read_u8(0x4da6)==0
   local shapes={};local blink=false
   for g=0,3 do
    local shape=mem:read_u8(0x4c02+2*g)&0x3f;shapes[#shapes+1]=shape

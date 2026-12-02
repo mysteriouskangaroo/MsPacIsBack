@@ -180,6 +180,7 @@ RESET:
     DB $FB ; $01D9 | reference: ei      		; enable cpu interrupts
     DB $F1 ; $01DA | reference: pop     af		; restore AF [was saved at #008D]
     DB $C9 ; $01DB | reference: ret     		; return
+; Global frame clock, not board elapsed time: IRQ018C updates4C86..89 and timed-task class4C8A. Never reset it to time a level.
     DB $21,$84,$4C ; $01DC | reference: ld      hl,#4c84	; load HL with sound counter address
     DB $34 ; $01DF | reference: inc     (hl)		; increment
     DB $23 ; $01E0 | reference: inc     hl		; load HL with 2nd sound counter address
@@ -778,6 +779,7 @@ RESET:
     DB $21,$00,$4E ; $06B9 | reference: ld      hl,#4e00	; load HL with game mode address
     DB $34 ; $06BC | reference: inc     (hl)		; inc game mode.  game mode is now 3 = game is just now starting
     DB $C9 ; $06BD | reference: ret     		; return
+; State dispatcher runs once per vblank, including attract through057C. Active03 calls08CD;1017 runs twice, so movement is not a frame clock.
     DB $3A,$04,$4E,$E7,$79,$08,$99,$08,$0C,$00,$CD,$08,$0D,$09,$0C,$00 ; $06BE
     DB $40,$09,$0C,$00,$72,$09,$88,$09,$0C,$00,$D2,$09,$D8,$09,$0C,$00 ; $06CE
     DB $E8,$09,$0C,$00,$FE,$09,$0C,$00,$02,$0A,$0C,$00,$04,$0A,$0C,$00 ; $06DE
@@ -1022,6 +1024,7 @@ RESET:
     DB $3A,$0E,$4E ; $08DE | reference: ld      a,(#4e0e)	; load A with number of pellets eaten
     DB $FE,$F4,$20 ; $08E1
     DB $06 ; $08E4
+; Natural dot completion selects state0C here; rack-test08D5 selects0E directly. Enabled daughterboard overlay also supplies this instruction.
     DB $21,$04,$4E ; $08E5 | reference: ld      hl,#4e04	; load HL with game state
     DB $36,$0C ; $08E8 | reference: ld      (hl),#0c	; store value of #0C, signals end of level
     DB $C9 ; $08EA | reference: ret     		; return
@@ -1161,6 +1164,7 @@ RESET:
     DB $F7 ; $09D8 | reference: rst     #30		; set timed task to increase main subroutine number (#4E04)
     DB $54 ; $09D9 | reference: 00 00    			; timer = #54, task = #00, parameter = #00
     DB $00,$00,$21,$04,$4E,$34,$AF,$32,$AC,$4E,$32,$BC,$4E,$C9 ; $09DA
+; Shared white-flash entry, reused during completion. A one-shot clearing award needs natural-clear ownership, not just a call to this routine.
     DB $0E,$02 ; $09E8 | reference: ld      c,#02		; C := #02
     DB $06,$01 ; $09EA | reference: ld      b,#01		; B := #01
     DB $CD,$42,$00 ; $09EC | reference: call    #0042		; set task #01 with parameter #02, or task #01 with parameter #00
@@ -1271,6 +1275,7 @@ RESET:
     DB $CD,$C9,$24 ; $0A89 | reference: call    #24c9		; set addresses #4E16 through #4E39 with #FF and #14 (pill map???)
     DB $21,$04,$4E ; $0A8C | reference: ld      hl,#4e04	; load HL with subroutine #
     DB $34 ; $0A8F | reference: inc     (hl)		; increase
+; Overall board advances here after the intermission/no-scene tail. Unlike actor/difficulty setup, this is not a life/READY reset.
     DB $21,$13,$4E ; $0A90 | reference: ld      hl,#4e13	; load HL with current board level
     DB $34 ; $0A93 | reference: inc     (hl)		; increment board level
     DB $2A,$0A,$4E ; $0A94 | reference: ld      hl,(#4e0a)	; load HL with pointer to current difficulty settings (#0068 for easy, #007D for hard)

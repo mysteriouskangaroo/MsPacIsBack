@@ -680,6 +680,39 @@ HELP_SCORES EQU $+$8000
     DW $40A7
     DB $6B,$72,$73,$70
     ASSERT $ <= $3580
+    ASSERT $ <= $354E
+    DS $354E-$,$00
+; Binary HL (0..10000) -> five native digit tiles4FC8..4FCC. At most ten
+; subtracts per decimal place; no division-dependent unbounded frame work.
+BONUS_DECIMAL EQU $+$8000
+    PUSH IX
+    LD IX,$4FC8
+    LD DE,BONUS_DIVISORS
+    LD B,5
+BONUS_DECIMAL_PLACE:
+    PUSH BC
+    LD A,(DE)
+    LD C,A
+    INC DE
+    LD A,(DE)
+    LD B,A
+    INC DE
+    LD A,$FF
+BONUS_DECIMAL_SUBTRACT:
+    INC A
+    OR A
+    SBC HL,BC
+    JR NC,BONUS_DECIMAL_SUBTRACT
+    ADD HL,BC
+    LD (IX+0),A
+    INC IX
+    POP BC
+    DJNZ BONUS_DECIMAL_PLACE
+    POP IX
+    RET
+BONUS_DIVISORS EQU $+$8000
+    DW 10000,1000,100,10,1
+    ASSERT $ <= $3580
     DS $3580-$,$00
     DB $04
     DW $02A2 ; screen x64,y32
@@ -831,18 +864,127 @@ HUD_CENTER_MAP EQU $+$8000
     DB $11,$3E ; $370D | reference: ; #3E11	; 34        MS. PAC-MEN	 (service mode screen)
     DB $B4,$3D ; $370F | reference: ; #3DB4	; 35        1980,1981
     DB $30,$3E ; $3711 | reference: ; #3E30	; 36        ACT III
-    DB $D4,$83,$48,$49,$47,$48,$40,$53,$43,$4F,$52,$45,$2F,$8F,$2F,$80 ; $3713
-    DB $3B,$80,$43,$52,$45,$44,$49,$54,$40,$40,$40,$2F,$8F,$2F,$80,$3B ; $3723
-    DB $80,$46,$52,$45,$45,$40,$50,$4C,$41,$59,$2F,$8F,$2F,$80,$8C,$02 ; $3733
-    DB $50,$4C,$41,$59,$45,$52,$40,$4F,$4E,$45,$2F,$85,$2F,$10,$10,$1A ; $3743
-    DB $1A,$1A,$1A,$1A,$1A,$10,$10,$8C,$02,$50,$4C,$41,$59,$45,$52,$40 ; $3753
-    DB $54,$57,$4F,$2F,$85,$2F,$80,$92,$02,$47,$41,$4D,$45,$40,$40,$4F ; $3763
-    DB $56,$45,$52,$2F,$81,$2F,$80,$52,$02,$52,$45,$41,$44,$59,$5B,$2F ; $3773
-    DB $89,$2F,$90,$EE,$02,$50,$55,$53,$48,$40,$53,$54,$41,$52,$54,$40 ; $3783
-    DB $42,$55,$54,$54,$4F,$4E,$2F,$87,$2F,$80,$B2,$02,$31,$40,$50,$4C ; $3793
-    DB $41,$59,$45,$52,$40,$4F,$4E,$4C,$59,$40,$2F,$85,$2F,$80,$B2,$02 ; $37A3
-    DB $31,$40,$4F,$52,$40,$32,$40,$50,$4C,$41,$59,$45,$52,$53,$2F,$85 ; $37B3
-    DB $00,$2F,$00,$80,$00,$96,$03,$42
+    ASSERT $ == $3713
+; Physical6J HIGH mirror B713-B7CA only; low enabled3713 remains native U7.
+; Duplicated original text here had zero physical reads in recorded boot,
+; attract,93-board/all-cutscene,fruit and service audits. Preserve36A5-3712.
+; Native IRQ0192 calls06BE once/frame, BEFORE active updates08CD/08EB.
+; RAM4FC3/4 and4FC5/6 are independent P1/P2 frame counts;4FC7 latches a
+; natural clear;4FC8-CC formatting scratch,4FCD owns original Pac-Man effects.
+; All are above the downward-growing4FC0 stack; no extra emulated memory.
+    JP BONUS_TICK_BODY+$8000    ; B713 fixed cross-chip ABI.
+    JP BONUS_CLEAR_BODY+$8000   ; B716
+    JP BONUS_LATCH_BODY+$8000   ; B719
+BONUS_TICK_BODY:
+    PUSH AF
+    PUSH HL
+    LD A,($4E00)
+    CP 3
+    JR NZ,BONUS_TICK_DONE
+    LD A,($4E04)
+    CP 3
+    JR NZ,BONUS_TICK_DONE
+    LD HL,$4DA4
+    LD A,(HL)
+    INC HL
+    OR (HL)                    ; ghost-eating pause OR death: neither counts.
+    JR NZ,BONUS_TICK_DONE
+    CALL $BEA6
+    LD A,(HL)
+    INC HL
+    AND (HL)
+    INC A
+    JR Z,BONUS_TICK_DONE        ; saturate65535 frames; never wrap into a bonus.
+    DEC HL
+    INC (HL)
+    JR NZ,BONUS_TICK_DONE
+    INC HL
+    INC (HL)
+BONUS_TICK_DONE:
+    POP HL
+    POP AF
+    LD A,($4E04)               ; exact original06BE instruction/flag contract.
+    RET
+BONUS_LATCH_BODY:
+    LD HL,$4E04                ; original08E5 contract; next store selects0C.
+    LD A,($4E00)
+    CP 3
+    RET NZ                     ; demo completion must never enable scoring/cues.
+    LD ($4FC7),A               ; nonzero natural-clear ownership, real game only.
+    RET
+BONUS_CLEAR_BODY:
+    LD HL,$4FC7
+    LD A,(HL)
+    OR A
+    JP Z,$0042                 ; original task01/02 OR01/00, including black entry09EA.
+    PUSH BC                    ; never change the caller's flash parameter.
+    LD (HL),0                  ; retire ownership BEFORE score/sound calls.
+    CALL $BEA6
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    PUSH DE                    ; frozen frames for the elapsed-time readout.
+    CALL $B8BB                 ; rounded award points (multiples of10).
+    LD A,H
+    OR L
+    LD A,3                     ; two alternating original Pac-Man dot effects.
+    JR NZ,BONUS_CUE_SELECTED
+    LD A,$10                   ; zero points: original Pac-Man death effect.
+BONUS_CUE_SELECTED:
+    LD ($4FCD),A               ; keep selected cue until sound startup below.
+    CALL BONUS_DECIMAL
+    LD E,2
+    CALL $051F
+; Pack low four digits into native DE BCD. The10000 endpoint is two5000
+; additions through2A65, retaining native high score, rollover and extra life.
+    LD HL,$4FC9
+    CALL BONUS_PACK_PAIR+$8000
+    LD D,A
+    CALL BONUS_PACK_PAIR+$8000
+    LD E,A
+    LD A,($4FC8)
+    OR A
+    JR Z,BONUS_AWARD
+    LD DE,$5000
+    PUSH DE
+    CALL $2A65
+    POP DE
+BONUS_AWARD:
+    CALL $2A65
+    POP HL
+    LD C,60
+    CALL BONUS_DIVIDE
+    CALL BONUS_DECIMAL
+    LD E,0
+    CALL $051F
+    LD A,($4FCD)
+    LD ($4EBC),A               ; original tables selected only for this owned cue.
+    POP BC
+    JP $0042                   ; same queue path after a natural first-flash award.
+BONUS_PACK_PAIR:
+    LD A,(HL)
+    RLCA
+    RLCA
+    RLCA
+    RLCA
+    INC HL
+    OR (HL)
+    INC HL
+    RET
+    ASSERT $ <= $37BD
+    DS $37BD-$,$00
+BONUS_DRAW_CELL EQU $+$8000
+    LD (HL),A
+    SET 2,H
+    LD (HL),$0F
+    RES 2,H
+    PUSH DE
+    LD DE,-32
+    ADD HL,DE
+    POP DE
+    RET
+    ASSERT $ <= $37CB
+    DS $37CB-$,$00
 ; BEGIN GENERATED HYBRID 37CB
 HYBRID_PAIR_TABLE EQU $8CC0
 HYBRID_DOT_VALUES EQU $8D3E
@@ -1039,9 +1181,73 @@ HYBRID_BEGIN_ENQUEUE:
     RST $28
     DB $00,$01
     RET
+    ASSERT $ <= $38BB
+    DS $38BB-$,$00
+; END GENERATED HYBRID 37CB
+; DE elapsed frames. Nearest10, half upward:
+; points=10*floor((5*max(5400-DE,0)+13)/27). Uses the native60Hz tick.
+; No table interpolation, score-scale change, or floating-point arithmetic.
+BONUS_CALCULATE EQU $+$8000
+    LD HL,5400
+    OR A
+    SBC HL,DE
+    JR NC,BONUS_POSITIVE
+    LD HL,0
+    RET
+BONUS_POSITIVE:
+    LD D,H
+    LD E,L
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,DE
+    LD DE,13
+    ADD HL,DE
+    LD C,27
+    CALL BONUS_DIVIDE
+    LD D,H
+    LD E,L
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,DE
+    ADD HL,HL
+    RET
+; Unsigned16/8: HL quotient, A remainder. C<=60, so remainder doubling
+; cannot overflow A. Exactly16 iterations on every call; B/flags clobbered.
+BONUS_DIVIDE EQU $+$8000
+    LD B,16
+    XOR A
+BONUS_DIVIDE_BIT:
+    ADD HL,HL
+    RLA
+    CP C
+    JR C,BONUS_DIVIDE_NEXT
+    SUB C
+    INC L
+BONUS_DIVIDE_NEXT:
+    DJNZ BONUS_DIVIDE_BIT
+    RET
+    ASSERT $ == $38E9
+;2D2E calls here for the channel3 table only. Preserve ordinary Ms. Pac-Man
+; gameplay effects. Original Pac-Man definitions remain in physical6J BB80;
+; use those only until our one-shot cue's request mask has drained naturally.
+BONUS_SOUND_TABLE EQU $+$8000
+    LD HL,$3B80
+    LD A,($4FCD)
+    OR A
+    RET Z
+    LD A,($4EBC)
+    OR A
+    JR Z,BONUS_SOUND_FINISHED
+    LD HL,$BB80
+    RET
+BONUS_SOUND_FINISHED:
+    LD ($4FCD),A
+    RET
+    ASSERT $ <= $3900
+    DS $3900-$,$00
+    DB $0E,$12,$13,$0C,$0D      ; B900: compact10000 pts! exceptional endpoint.
     ASSERT $ <= $390A
     DS $390A-$,$00
-; END GENERATED HYBRID 37CB
     DB $04,$03,$4D,$45,$4D,$4F,$52,$59,$40
     DB $40,$4F,$4B,$2F,$8F,$2F,$80,$04,$03,$42,$41,$44,$40,$40,$40,$40 ; $3913
     DB $52,$40,$4D,$2F,$8F,$2F,$80,$08,$03,$31,$40,$43,$4F,$49,$4E,$40 ; $3923
@@ -1348,6 +1554,32 @@ WALL_STREAM_LOOP:
     CALL $B7D1                 ; bounded shared-dictionary expansion; HL advances.
     JR WALL_STREAM_LOOP
     ASSERT $ <= $3EBE
+    ASSERT $ <= $3E9B
+    DS $3E9B-$,$00
+BONUS_NEW_GAME EQU $+$8000
+    XOR A
+    LD HL,$4FC3
+    LD B,11
+    RST $08                    ; clear timers/latch/format/sound ownership; keep cadence.
+    RST $28
+    DB $00,$00                 ; original0674 full-screen clear.
+    RET
+    ASSERT $ == $3EA6
+BONUS_PLAYER_TIMER EQU $+$8000
+    LD A,($4E09)
+    ADD A,A
+    ADD A,$C3
+    LD L,A
+    LD H,$4F
+    RET
+    ASSERT $ == $3EB0
+BONUS_NEXT_BOARD EQU $+$8000
+    CALL BONUS_PLAYER_TIMER
+    LD (HL),0
+    INC HL
+    LD (HL),0
+    LD HL,$4E13                ; original0A90; caller increments overall board.
+    RET
     DS $3EBE-$,$00              ; retain the fixed downstream helper addresses.
 ROTATED_DOTS_DRAW EQU $+$8000
     LD HL,$9499

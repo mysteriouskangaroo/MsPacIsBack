@@ -453,33 +453,51 @@ RESET:
     DB $0C ; $041D | reference: 00				; #000C ;(#4e02)=#03	; returns immediately
     DB $00 ; $041E
     DB $7F ; $041F | reference: 04				; #047F ;(#4e02)=#04  	; draw "-SHADOW"
-    DB $04 ; $0420
-    DB $0C ; $0421 | reference: 00				; #000C ;(#4e02)=#05	; returns immediately
-    DB $00 ; $0422
-    DB $85 ; $0423 | reference: 04				; #0485 ;(#4e02)=#06	; draw ""BLINKY""
-    DB $04 ; $0424
-    DB $0C ; $0425 | reference: 00				; #000C ;(#4e02)=#07	; returns immediately
-    DB $00 ; $0426
-    DB $8B ; $0427 | reference: 04				; #048B ;(#4e02)=#08	; draw pink ghost
-    DB $04 ; $0428
-    DB $0C ; $0429 | reference: 00				; #000C ;(#4e02)=#09	; returns immediately
-    DB $00 ; $042A
-    DB $99 ; $042B | reference: 04				; #0499 ;(#4e02)=#0A	; draw "-SPEEDY"
-    DB $04 ; $042C
-    DB $0C ; $042D | reference: 00				; #000C ;(#4e02)=#0B	; returns immediately
-    DB $00 ; $042E
-    DB $9F ; $042F | reference: 04				; #049F ;(#4e02)=#0C	; draw ""PINKY""
-    DB $04 ; $0430
-    DB $0C ; $0431 | reference: 00				; #000C ;(#4e02)=#0D	; returns immediately
-    DB $00 ; $0432
-    DB $A5 ; $0433 | reference: 04				; #04A5 ;(#4e02)=#0E	; draw blue ghost (inky)
-    DB $04 ; $0434
-    DB $0C ; $0435 | reference: 00				; #000C ;(#4e02)=#0F	; returns immediately
-    DB $00 ; $0436
-    DB $B3 ; $0437 | reference: 04				; #04B3 ;(#4E02)=#10	; draw "-BASHFUL"
-    DB $04,$0C,$00,$B9,$04,$0C,$00,$BF,$04,$0C,$00,$CD,$04,$0C,$00,$D3 ; $0438
-    DB $04,$0C,$00,$D8,$04,$0C,$00,$E0,$04,$0C,$00,$1C,$05,$4B,$05,$56 ; $0448
-    DB $05,$61,$05,$6C,$05,$7C,$05 ; $0458
+    ASSERT $ == $0420
+; Ms. Pac-Man's enabled0414 JP3E5C bypasses this old Pac-Man dispatch table.
+; A10000-attract/93-start audit saw no dispatch use; three044F reads were
+; ONLY the native ROM-data PRNG at2A31. As with other variation code edits,
+; changing these data bytes can change a frightened/demo random choice.
+;24F3 calls after the native whole-playfield color fill: restore ONLY the
+; two result rows while clearing. All registers except original A/flags
+; are preserved, including E=task parameter and HL=4800 from the fill.
+CLEAR_BONUS_RECOLOR:
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD A,($4E00)
+    CP 3
+    JR NZ,CLEAR_BONUS_RECOLOR_DONE
+    LD A,($4E04)
+    SUB $0F
+    CP $0F
+    JR NC,CLEAR_BONUS_RECOLOR_DONE
+    CALL $B7CB
+    LD HL,$464E
+    CP 9
+    JR C,CLEAR_BONUS_COLOR_ANCHOR
+    LD L,$50
+CLEAR_BONUS_COLOR_ANCHOR:
+    LD B,6
+    LD DE,-32
+CLEAR_BONUS_COLOR_COLUMN:
+    LD (HL),$0F
+    INC L
+    INC L
+    LD (HL),$0F
+    DEC L
+    DEC L
+    ADD HL,DE
+    DJNZ CLEAR_BONUS_COLOR_COLUMN
+CLEAR_BONUS_RECOLOR_DONE:
+    POP HL
+    POP DE
+    POP BC
+    LD A,E
+    CP 1                       ; original24F3/24F4 A and flag contract.
+    RET
+    ASSERT $ <= $045F
+    DS $045F-$,$00
     DB $EF ; $045F | reference: rst     #28		; insert task #00 - clears the maze
     DB $00 ; $0460 | reference: 01
     DB $01 ; $0461
@@ -590,6 +608,59 @@ HUD_GAME_OVER_CLEAR_CELL:
     INC L
     DJNZ HUD_GAME_OVER_CLEAR_CELL
     JP $2BA1                   ; original credit digits/text, including free play.
+    ASSERT $ <= $051F
+    DS $051F-$,$00
+; Two upright result rows inside the house, with one blank row between them.
+; Native digits plus compact lowercase sec/pts! fit the six-cell interior.
+; Only the anchor moves when rotated; glyphs and reading order stay upright.
+CLEAR_BONUS_DRAW:
+    CALL $B7CB                 ; overall presentation modulo18, preserves BC/DE/HL.
+    LD HL,$424E                ; column11, inner top row14.
+    CP 9
+    JR C,CLEAR_BONUS_ANCHOR
+    LD L,$50                   ; rotated house inner top row16.
+CLEAR_BONUS_ANCHOR:
+    LD D,0
+    ADD HL,DE
+    LD A,E
+    ADD A,$0A                  ; row0 units=0A/0B sec; row2=0C/0D pts!.
+    PUSH AF
+    LD DE,$4FC9                 ; four decimal digits: time<=1092, normal award<=9990.
+    LD BC,$0440
+    LD A,($4FC8)
+    OR A
+    JR Z,CLEAR_BONUS_DIGIT
+    LD DE,$B900                 ; exceptional10000 uses five compact native-white tiles.
+    LD BC,$0500
+    POP AF
+    XOR A                      ; static endpoint row already includes pts!.
+    PUSH AF
+CLEAR_BONUS_DIGIT:
+    LD A,B
+    CP 1
+    JR NZ,CLEAR_BONUS_NOT_LAST
+    LD C,0                     ; keep the units zero for a zero award/time.
+CLEAR_BONUS_NOT_LAST:
+    LD A,(DE)
+    OR A
+    JR NZ,CLEAR_BONUS_NONZERO
+    LD A,C
+    JR CLEAR_BONUS_CELL
+CLEAR_BONUS_NONZERO:
+    LD C,0
+CLEAR_BONUS_CELL:
+    CALL $B7BD                 ; white glyph store, advance one physical column.
+    INC DE
+    DJNZ CLEAR_BONUS_DIGIT
+    POP AF
+    OR A
+    RET Z
+    LD B,2
+CLEAR_BONUS_UNITS:
+    CALL $B7BD
+    INC A
+    DJNZ CLEAR_BONUS_UNITS
+    RET
     ASSERT $ <= $057C
     DS $057C-$,$00
     DB $CD,$BE,$06 ; $057C | reference: call    #06be		; jump to new subroutine based on game state
@@ -700,9 +771,7 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $32,$CC,$4E ; $066D | reference: ld      (#4ecc),a	; store in wave to play (begins intro music tune)
     DB $32,$DC,$4E ; $0670 | reference: ld      (#4edc),a	; store in wave to play (beigns intro music tune)
     DB $C9 ; $0673 | reference: ret     		; return (to #0195)
-    DB $EF ; $0674 | reference: rst     #28		; set task #00, parameter #01 - clears the maze
-    DB $00 ; $0675 | reference: 01
-    DB $00 ; $0676: clear whole new-game screen, including old CREDIT0; scores/HUD redraw below.
+    CALL $BE9B                 ; reset both level timers, then native full-screen task00/00.
     DB $EF ; $0677 | reference: rst     #28		; set task #01, parameter #01 - colors the maze
     DB $01 ; $0678 | reference: 01
     DB $01 ; $0679
@@ -752,7 +821,8 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $21,$00,$4E ; $06B9 | reference: ld      hl,#4e00	; load HL with game mode address
     DB $34 ; $06BC | reference: inc     (hl)		; inc game mode.  game mode is now 3 = game is just now starting
     DB $C9 ; $06BD | reference: ret     		; return
-    DB $3A,$04,$4E,$E7,$79,$08,$99,$08,$0C,$00,$CD,$08,$0D,$09,$0C,$00 ; $06BE
+    CALL $B713                 ; once per video frame; return native A=4E04.
+    DB $E7,$79,$08,$99,$08,$0C,$00,$CD,$08,$0D,$09,$0C,$00 ; $06BE
     DB $40,$09,$0C,$00,$72,$09,$88,$09,$0C,$00,$D2,$09,$D8,$09,$0C,$00 ; $06CE
     DB $E8,$09,$0C,$00,$FE,$09,$0C,$00,$02,$0A,$0C,$00,$04,$0A,$0C,$00 ; $06DE
     DB $06,$0A,$0C,$00,$08,$0A,$0C,$00,$0A,$0A,$0C,$00,$0C,$0A,$0C,$00 ; $06EE
@@ -996,7 +1066,7 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $3A,$0E,$4E ; $08DE | reference: ld      a,(#4e0e)	; load A with number of pellets eaten
     DB $FE,$F4,$20 ; $08E1
     DB $06 ; $08E4
-    DB $21,$04,$4E ; $08E5 | reference: ld      hl,#4e04	; load HL with game state
+    CALL $B719                 ; latch natural completion; rack-test skips earn no bonus.
     DB $36,$0C ; $08E8 | reference: ld      (hl),#0c	; store value of #0C, signals end of level
     DB $C9 ; $08EA | reference: ret     		; return
     DB $CD,$17,$10 ; $08EB | reference: call    #1017		; another core game loop that does many things
@@ -1132,13 +1202,13 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $32,$04,$4E ; $09D4 | reference: ld      (#4e04),a	; store into main routine #.  signals the maze part of game is on
     DB $C9 ; $09D7 | reference: ret     		; return
     DB $F7 ; $09D8 | reference: rst     #30		; set timed task to increase main subroutine number (#4E04)
-    DB $54 ; $09D9 | reference: 00 00    			; timer = #54, task = #00, parameter = #00
+    DB $42 ; $09D9: brief12-tick pre-flash handoff; reading time belongs in blinking.
     DB $00,$00,$21,$04,$4E,$34,$AF,$32,$AC,$4E,$32,$BC,$4E,$C9 ; $09DA
-    DB $0E,$02 ; $09E8 | reference: ld      c,#02		; C := #02
-    DB $06,$01 ; $09EA | reference: ld      b,#01		; B := #01
-    DB $CD,$42,$00 ; $09EC | reference: call    #0042		; set task #01 with parameter #02, or task #01 with parameter #00
+    LD C,$02                   ; white-flash entry.
+    LD B,$01                   ;09EA is also the DIRECT black-flash target: keep it intact.
+    CALL $B716                 ; preserve BC, handle one-shot award, then native0042 queue.
     DB $F7 ; $09EF | reference: rst     #30		; set timed task to increase main subroutine number (#4E04)
-    DB $42 ; $09F0 | reference: 00 00				; timer = #42, task = #00, parameter = #00
+    DB $45 ; $09F0: eight30-tick half-flashes keep results visible about four game seconds.
     DB $00,$00 ; $09F1
     DB $21,$00,$00 ; $09F3 | reference: ld      hl,#0000	; clear HL
     DB $CD,$7E,$26 ; $09F6 | reference: call    #267e		; clears all ghosts from screen
@@ -1227,7 +1297,7 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $CD,$C9,$24 ; $0A89 | reference: call    #24c9		; set addresses #4E16 through #4E39 with #FF and #14 (pill map???)
     DB $21,$04,$4E ; $0A8C | reference: ld      hl,#4e04	; load HL with subroutine #
     DB $34 ; $0A8F | reference: inc     (hl)		; increase
-    DB $21,$13,$4E ; $0A90 | reference: ld      hl,#4e13	; load HL with current board level
+    CALL $BEB0                 ; reset only this player after clearing; return HL=4E13.
     DB $34 ; $0A93 | reference: inc     (hl)		; increment board level
     DB $2A,$0A,$4E ; $0A94 | reference: ld      hl,(#4e0a)	; load HL with pointer to current difficulty settings (#0068 for easy, #007D for hard)
     DB $7E ; $0A97 | reference: ld      a,(hl)		; load A with the result

@@ -39,6 +39,16 @@ def main():
              'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89,0x70b,0x70c)}}
     allowed['pacman.6e']|=set(range(0xf3c,0xffe))|set(range(0x988,0x98b))|set(range(0xa45,0xa6f))
     allowed['pacman.6h']|=set(range(0xfba,0xffa))|set(range(0x1a8,0x297))|set(range(0x2c9,0x2e3))
+    # This source-built baseline also predates the separately tested clearing
+    # bonus, centered HUD, later reversal helper and longer eye warning.
+    for start,end in ((0x420,0x45f),(0x674,0x677),(0x6be,0x6c1),(0x779,0x77c),(0x8e5,0x8e8),(0x9ec,0x9ef),(0xa90,0xa93)):
+        allowed['pacman.6e'].update(range(start,end))
+    allowed['pacman.6e'].update((0x9d9,0x9f0))
+    allowed['pacman.6f']={0x63d,0x63f,0xffe,0xfff}|set(range(0x66d,0x680))|set(range(0xf9a,0xffe))
+    allowed['pacman.6h']|=set(range(0x128,0x195))|set(range(0x4f3,0x4f6))|set(range(0xd2e,0xd31))
+    allowed['pacman.6j']|=set(range(0x713,0x7cb))
+    for start,end in ((0x81dd,0x81e0),(0x8030,0x8048),(0x8128,0x8140),(0x8150,0x8160),(0x8170,0x8180),(0x81e8,0x81f0),(0x8793,0x879d),(0x87b2,0x87b5),(0x8058,0x805b),(0x8082,0x8085)):
+        allowed['u5'].update(project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(start,end))
     # Encode a decoded-address allocation mask through the real U6 wiring.
     fake={name:bytes(size)for name,_,size in project.CHIPS}
     mask=bytearray(4096)
@@ -50,7 +60,7 @@ def main():
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in allowed.get(name,set())),name
     art=json.loads((asm/'graphics/help-scores.json').read_text())
-    changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS,*range(0xc8,0xce),*range(0xf6,0xfa)) for i in range(g*16,(g+1)*16)}
+    changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,*range(0xc8,0xce),*range(0xf6,0xfa)) for i in range(g*16,(g+1)*16)}
     for name,_ in project.ASSETS:
         before=(baseline/'assets'/name).read_bytes();after=(out/'assets'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if name!='5e' or i not in changed),name

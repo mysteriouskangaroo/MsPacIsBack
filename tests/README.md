@@ -5,6 +5,12 @@ game rules, audio playback, service diagnostics or board timing.
 
 Extend this directory with rule-specific scenarios before changing gameplay.
 
+`python tools/test_clearing_bonus.py` and `--installed` check6039 isolated
+timer/award/display/sound cases and18 real clears after native two-player
+pause/death/READY handoffs. They verify lowercase result rows, about four
+seconds of flashing, original Pac-Man dot/death parameters, single awards,
+score carries and player timers. See `docs/CLEARING_BONUS.md` for limits.
+
 `ghost-speed.lua` and `tools/Test-GhostSpeed.ps1` compare the exact built
 speedup-originals and mspac-is-back archives. Twenty-six seeded scenarios cover
 21 mask/mode combinations, a blue-state transition, unchanged returning-eye/

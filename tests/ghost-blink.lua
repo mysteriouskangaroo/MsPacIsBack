@@ -83,7 +83,7 @@ emu.register_frame_done(function()
   for g=0,3 do check(mem:read_u8(0x4db1+g)==0,"energizer pause posted reversal") end
  else check(hex(0x4d00,0x200)==before,"renderer modified gameplay RAM") end
  local next_target=current_slot<7 and readword(0x4d86+current_slot*2) or -1
- local delta=next_target-now;local closed=delta>=1 and delta<=180 and ((180-delta)%32)<8
+ local delta=next_target-now;local closed=delta>=1 and delta<=180 and ((180-delta)%64)<16
  closed=closed and c.kind~="tick-paused" and c.kind~="blue" and c.kind~="dead_player" and c.kind~="eating" and c.kind~="attract" and c.kind~="ready" and c.kind~="intermission"
  local actual={}
  for ghost=0,3 do

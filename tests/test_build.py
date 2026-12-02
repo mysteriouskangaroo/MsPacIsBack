@@ -15,6 +15,16 @@ spec.loader.exec_module(project)
 
 
 class SourceValidationTests(unittest.TestCase):
+    def test_clearing_readout_guards_art_and_slots(self):
+        slots=list(project.CLEAR_BONUS_GLYPHS)
+        specification={'glyphs':slots,'original_glyphs':['00'*16]*7}
+        changed=project.apply_clearing_bonus_graphics(bytes(4096),bytes([1])*112,specification)
+        self.assertTrue(all(v==(1 if i//16 in slots else 0)for i,v in enumerate(changed)))
+        for altered in ({**specification,'glyphs':slots[:-1]+[0xfd]}, {**specification,'original_glyphs':[]}, {**specification,'original_glyphs':['ff'*16]*7}):
+            with self.assertRaises(ValueError):project.apply_clearing_bonus_graphics(bytes(4096),bytes(112),altered)
+        manifest=self.manifest();manifest['clearing_bonus_graphics']={'source':'../roms/5e','size':112}
+        with self.assertRaises(ValueError):project.check_layout(manifest)
+
     def test_hybrid_graphics_sources_and_allocations_are_pinned(self):
         manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
         settings=manifest['hybrid_wall_graphics']

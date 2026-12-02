@@ -224,6 +224,7 @@ CHIP_PACMAN_6F_START:
     DB $32,$AF,$4D ; $122C | reference: ld      (#4daf),a	; set orange ghost state as alive
     DB $32,$AA,$4D ; $122F | reference: ld      (#4daa),a	; set orange ghost blue flag as not edible
     DB $C3,$01,$11 ; $1232 | reference: jp      #1101		; jump to check for clearing eyes sound
+; Eaten-ghost popup pauses gameplay while4DA4 is nonzero;4DD1 advances through native timer task03.1277/1287 clears the pause.4DA5 separately identifies death; global4DA6 frightened time is not an elapsed-time pause.
     DB $3A,$D1,$4D,$E7,$3F,$12,$0C,$00,$3F,$12 ; $1235
     DB $21,$00,$4C ; $123F | reference: ld      hl,#4c00	; load HL with starting address for ghost sprites and colors
     DB $3A,$A4,$4D ; $1242 | reference: ld      a,(#4da4)	; load A with # of ghost killed but no collision for yet
