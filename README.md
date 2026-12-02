@@ -34,9 +34,9 @@ and intermissions continue advancing. Scores and bottom fruit/lives/meters
 stay upright; actors stay upright and controls remain screen-relative. READY
 appears above the rotated house. See [hybrid mazes and validation](docs/HYBRID_MAZES.md).
 
-After board **13**, the second Act III becomes **ACT 4 MISSY**. Junior waits
+After board **14**, the second Act III becomes **ACT 4 MISSY**. Junior waits
 beside his parents, and the stork reveals a baby girl with a tiny red bow.
-The stork, drop/bounce animation and timing stay original. After board **17**,
+The stork, drop/bounce animation and timing stay original. After board **18**,
 the third Act III becomes **ACT 5 SURPRISE**: the stork reveals a baby-sized Galaga
 alien while both older children face outward beside Ms. Pac-Man. The alien
 is based on the supplied image. Junior after board 9 stays original.

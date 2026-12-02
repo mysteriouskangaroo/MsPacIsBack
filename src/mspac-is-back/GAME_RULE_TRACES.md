@@ -281,12 +281,14 @@ bodies21A8-2296 and22A7-230A. The variation reuses those regions, preserving
 shared completion2195, both overlays/entries, startup230B and all decode traps.
 The variation now redirects Act II alone through8796; see `docs/CHASE_SPEED.md`.
 
-The229A->21D0 wrapper first calls3469. Only custom boards0C/10 change the
+The229A->21D0 wrapper first calls3469. The variation dispatches ActsI/II/III/IV/V after2/5/9/14/18 using the native
+21-word table0A45-0A6E. The original clamp and no-scene continuation remain.
+Only custom boards0D/11 change the
 original numeral03 at42AC to04/05; an F8 clear is never redrawn. The original
-title15 queue still runs. Text hookBFB1->21A8 selects MISSY@@@@@ for board0C,
-SURPRISE@@ for10, at original026B with ten cells and the original text palette.
+title15 queue still runs. Text hookBFB1->21A8 selects MISSY@@@@@ for board0D,
+SURPRISE@@ for11, at original026B with ten cells and the original text palette.
 Other strings/READY resumeBFB4 after reproducing LD A,B / AND7F.
-Shared scene gate22C9 requires mode/state/flag plus board0C or10.
+Shared scene gate22C9 requires mode/state/flag plus board0D or11.
 
 The publisher retains original9797 LD A,(4F00), CP00 and LDIR4F50..4F5B to
 4C02..4C0D. Hook97A9->2200 runs AFTER that copy. It preserves BC/DE/HL and

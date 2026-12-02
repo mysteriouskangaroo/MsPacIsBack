@@ -235,7 +235,7 @@ HUD_BAR_REMAINDER:
 ; The canonical U5 overlay jumps from $21A1 to $344F, leaving $21A8-$2296
 ; unreachable legacy Pac-Man cutscene-II code/data. Reuse only this body;
 ; retain shared finish $2195, overlay $21A0-$21A7 and entry $2297.
-; Custom scenes are board13 Missy and board17 Surprise; board9 stays Junior.
+; Custom scenes are board14 Missy and board18 Surprise; board9 stays Junior.
 MISSY_TEXT_GATE:
     LD A,B
     AND $7F
@@ -245,7 +245,7 @@ MISSY_TEXT_GATE:
     JR NZ,MISSY_TEXT_FALLBACK
     LD HL,MISSY_TITLE
     LD A,($4E13)
-    CP $10
+    CP $11
     JR NZ,CUSTOM_TITLE_SELECTED
     LD HL,SURPRISE_TITLE
 CUSTOM_TITLE_SELECTED:
@@ -269,9 +269,9 @@ MISSY_ACT_ENTRY:
     CP $03
     RET NZ                     ; respect original F8 clear; never redraw after it.
     LD A,($4E13)
-    RRCA
-    RRCA
-    INC A                      ; board0C -> ACT4; board10 -> ACT5.
+    RRA                        ; CP03 above leaves C=0: level0D/11 ->06/08.
+    RRCA                       ; both intermediate values are even: ->03/04.
+    INC A                      ; completed stage14 -> ACT4; stage18 -> ACT5.
     LD ($42AC),A
     RET
 MISSY_TITLE:
@@ -311,7 +311,7 @@ SURPRISE_LIFETIME_DONE:
     CP $C0
     JR NZ,MISSY_DECORATIONS_DONE ; both custom scenes wait for the settled parents.
     LD A,($4E13)
-    CP $10
+    CP $11
     JR Z,SURPRISE_FAMILY
     LD HL,MISSY_BOY_TILES
     LD BC,$0216                ; ActIV boy remains exactly as approved.
@@ -400,9 +400,9 @@ MISSY_ACTIVE:
     DEC A
     RET NZ
     LD A,($4E13)
-    CP $0C                     ; second Act III: Missy.
+    CP $0D                     ; second Act III: Missy.
     RET Z
-    CP $10                     ; third Act III: Surprise.
+    CP $11                     ; third Act III: Surprise.
     RET
 DRAW_MISSY_TILES:
     LD E,(HL)

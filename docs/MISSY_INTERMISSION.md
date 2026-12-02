@@ -1,12 +1,16 @@
 # Acts IV: Missy and V: Surprise
 
-After completing board13, the second ActIII becomes **ACT4 MISSY**. The
+After completing board14, the second ActIII becomes **ACT4 MISSY**. The
 boy faces the other way, close to his parents; the stork reveals a girl with
-a tiny red bow. After board17, the third ActIII becomes **ACT5 SURPRISE**,
+a tiny red bow. After board18, the third ActIII becomes **ACT5 SURPRISE**,
 and the stork reveals a baby-sized Galaga based on the supplied image.
 Both older children stand just right of Ms. Pac-Man and face the delivery,
 using the horizontally mirrored stock baby body.
 Junior after board9 and the earlier ActsI/II stay original.
+
+The five scenes follow completed stages **2, 5, 9, 14, 18**. Stages13 and17
+continue directly to the next board; stage19 starts the second maze loop.
+The original first three scene breaks remain2/3,5/6,9/10.
 
 ## Implementation
 
@@ -52,7 +56,7 @@ See `src/mspac-is-back/GAME_RULE_TRACES.md` and the reproducible Ghidra comments
   with no ROM inputs, packaging, MAME or deployment.
 - Five real intermissions, seeded only with board/dots counters, compared with
   the source-built fast reference:3,140 identical animation/script/position and
-  music-command frames; durations590,1275,425,425,425 for boards2,5,9,13,17.
+  music-command frames; durations590,1275,425,425,425 for boards2,5,9,14,18.
 - 29 sampled central rasters restrict changes to the requested titles/numerals,
   boy/bow, both outward-facing siblings and alien. Every pixel/color is checked;
   31 closing-pause frames verify shadow, buffer and hardware colors, with

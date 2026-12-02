@@ -8,7 +8,7 @@ local screen=manager.machine.screens[":screen"]
 local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
 local start=manager.machine.ioport.ports[":IN1"].fields["1 Player Start"]
 local variant=os.getenv("MSPAC_MISSY_VARIATION")=="1"
-local levels={1,4,8,12,16}
+local levels=variant and {1,4,8,13,17} or {1,4,8,12,16}
 local index,frame,warm,elapsed=1,0,0,0
 local seeded,started,ended=false,false,false
 local frames,scenes,handoffs,samples,tails={},{},{},{},{}
@@ -88,7 +88,7 @@ for _,address in ipairs({0x42d7,0x42d8,0x42b7,0x42b8,0x4237,0x4238}) do
  taps[#taps+1]=mem:install_write_tap(address,address,"missy_guard_"..address,function(offset,data,mask)
   if data>=0x16 and data<=0x1e then
    local level=mem:read_u8(0x4e13)
-   local correct=(data<=0x18 and level==12) or (data>=0x19 and level==16)
+   local correct=(data<=0x18 and level==13) or (data>=0x19 and level==17)
    if not correct or mem:read_u8(0x4e00)~=3 or mem:read_u8(0x4e04)~=0x20 or mem:read_u8(0x4f00)~=1 then guard_writes=guard_writes+1 end
   end
  end)

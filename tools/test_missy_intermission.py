@@ -92,6 +92,7 @@ def main():
     assert len(before['scenes'])==len(after['scenes'])==5
     for a,b in zip(before['scenes'],after['scenes']):
         expected=dict(a)
+        if a["case"] in (4,5):expected["board"]+=1
         if a['case']==2:
             assert a['duration']==1275
             expected['duration']=637
@@ -148,7 +149,8 @@ def main():
     closing=0
     for a,b in zip(before_tails,after_tails):
         for key in ('case','elapsed','state','level'):
-            assert a[key]==b[key], ('Closing timing changed',a,b)
+            expected=a[key]+(1 if key=='level' and a['case']in(4,5)else 0)
+            assert expected==b[key], ('Closing timing changed',a,b)
         if b['case']==5 and b['alien']==0x19:
             closing+=1
             assert b['published']=='0f00' and b['buffer']=='3c00' and b['hardware']=='3c00', ('Original baby reappeared during closing pause',b)

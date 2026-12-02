@@ -156,6 +156,16 @@ XOR 06 before stock frame indexing. Preserve half/closed/wide mouth opening;
 do not change logical position RAM. Keep all 64 X/Y subpixel cases in the
 focused rotation tests.
 
+## Cutscene schedule
+
+Use overall completed stages2,5,9,14,18 for ActsI,II,III Junior,IV Missy,V
+Surprise, respectively. Stages13 and17 have no cutscene. Stage19 begins the
+second maze loop; retain the native no-scene tail afterward. Dispatch table
+0A45-0A6E retains21 words and the original clamp. IV/V custom gates use levels
+0D/11; numeral rendering must discard their low bit before rotation to04/05.
+Preserve scene scripts, Chase2x animation/music and shared completion2195.
+Real93-board transition checks must observe exactly2,5,9,14,18.
+
 ## Act IV Missy
 
 Act II THE CHASE now runs at2x through enabled21A1->8796 CALL344F ->93F1.
@@ -172,8 +182,8 @@ frames (reference1275; ActI590). Tests must compare the full native tick stream
 and appropriately buffered rasters rather than demand native Chase wall time.
 Animation changes U5/U6; the music follow-up changes only U7. See docs/CHASE_SPEED.md.
 
-Only the second Act III appearance, after completed board 13 (4E13=0C), becomes
-ACT 4 MISSY. The third appearance after board17 (4E13=10) becomes ACT5
+Only the second Act III appearance, after completed board 14 (4E13=0D), becomes
+ACT 4 MISSY. The third appearance after board18 (4E13=11) becomes ACT5
 SURPRISE, revealing a Galaga alien traced from the user image. Board9 stays Junior.
 Keep every original six-channel animation script, stork/sack/baby frame,
 position, color, music-command cadence and completion handoff unchanged.
@@ -186,7 +196,7 @@ The canonical Ghidra trace establishes the enabled U5 jump at 21A1 to 344F;
 that region for Missy helpers, preserving shared finish2195, overlay 21A0-21A7
 and entry 2297. The enabled229A ->3469 overlay also bypasses legacy
 22A7-230A, now used for Surprise data/shared scene gate. Preserve startup230B.
-Gate custom scenes by4E00=3,4E04=20,4F00=1, and board0C or10. The hook
+Gate custom scenes by4E00=3,4E04=20,4F00=1, and board0D or11. The hook
 is at97A9 AFTER the original LDIR, preserves BC/DE/HL and tail-jumps original
 BE7D for cabinet-art A/flags. Keep9797 LD A,(4F00) and READY fallback intact.
 Require the sack pointer past84C2 (4F0A>=C5) and frame0F before alien reveal;

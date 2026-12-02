@@ -12,6 +12,7 @@ local records,failures,writes,taps={},{},{},{}
 local min_sp,max_irq_cycles,irq_samples,max_irq_level=0x4fc0,0,0,-1
 local min_sp_pc,min_sp_level=0,-1
 local irq_start=nil
+local cutscene_boards={}
 local flag_writes={}
 local early_handoffs=0
 local legacy_counter_writes=0
@@ -22,6 +23,7 @@ local function colors(base)
     return table.concat(result,",")
 end
 local function finish()
+    if table.concat(cutscene_boards,",")~="2,5,9,14,18" then failures[#failures+1]="cutscene schedule: "..table.concat(cutscene_boards,",") end
     if #records~=93 then failures[#failures+1]="expected 93 active board starts; observed "..#records end
     if early_handoffs~=92 then failures[#failures+1]="expected 92 next-board handoffs; observed "..early_handoffs end
     -- Native animation state ends at4F5B; leave a four-byte guard below stack.
@@ -29,7 +31,7 @@ local function finish()
     if irq_samples==0 or max_irq_cycles>=50688 then failures[#failures+1]="interrupt exceeded one frame or no samples: "..max_irq_cycles end
     local escaped={};for _,v in ipairs(failures) do escaped[#escaped+1]=string.format("%q",v) end
     local f=assert(io.open("board-start-colors-result.json","w"))
-    f:write('{"passed":'..tostring(#failures==0)..',"min_sp":'..min_sp..',"min_sp_pc":'..min_sp_pc..',"min_sp_level":'..min_sp_level..',"max_irq_cycles":'..max_irq_cycles..',"irq_samples":'..irq_samples..',"max_irq_level":'..max_irq_level..',"boards":'..#records..',"frames":'..frame..',"early_handoffs":'..early_handoffs..',"legacy_counter_writes":'..legacy_counter_writes..',"flag_writes":['..table.concat(flag_writes,',')..'],"starts":['..table.concat(records,",")..'],"color_writes":['..table.concat(writes,",")..'],"failures":['..table.concat(escaped,",")..']}\n')
+    f:write('{"passed":'..tostring(#failures==0)..',"min_sp":'..min_sp..',"min_sp_pc":'..min_sp_pc..',"min_sp_level":'..min_sp_level..',"max_irq_cycles":'..max_irq_cycles..',"irq_samples":'..irq_samples..',"max_irq_level":'..max_irq_level..',"boards":'..#records..',"frames":'..frame..',"early_handoffs":'..early_handoffs..',"legacy_counter_writes":'..legacy_counter_writes..',"cutscene_boards":['..table.concat(cutscene_boards,',')..'],"flag_writes":['..table.concat(flag_writes,',')..'],"starts":['..table.concat(records,",")..'],"color_writes":['..table.concat(writes,",")..'],"failures":['..table.concat(escaped,",")..']}\n')
     f:close();manager.machine:exit()
 end
 emu.register_frame_done(function()
@@ -57,6 +59,7 @@ emu.register_frame_done(function()
             end
         end)
         taps[#taps+1]=mem:install_write_tap(0x4f00,0x4f00,"intermission_handoff",function(offset,data,mask)
+            if data==1 and mem:read_u8(0x4f00)~=1 and mem:read_u8(0x4e00)==3 then cutscene_boards[#cutscene_boards+1]=mem:read_u8(0x4e13)+1 end
             if mem:read_u8(0x4e13)<18 and #flag_writes<400 then flag_writes[#flag_writes+1]=string.format('{"n":%d,"state":%d,"pc":%d,"data":%d}',mem:read_u8(0x4e13),mem:read_u8(0x4e04),cpu.state.PC.value,data) end
             if data==0 and cpu.state.PC.value==0x93f0 and mem:read_u8(0x4e00)==3 and mem:read_u8(0x4e04)==0x24 then early_handoffs=early_handoffs+1 end
         end)

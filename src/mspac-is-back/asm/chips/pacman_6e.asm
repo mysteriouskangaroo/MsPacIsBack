@@ -1186,48 +1186,31 @@ HUD_GAME_OVER_CLEAR_CELL:
     DB $38,$02 ; $0A40 | reference: jr      c,#0a44         ; no, skip next step
     DB $3E,$14 ; $0A42 | reference: ld      a,#14		; else load A with #14
     DB $E7 ; $0A44 | reference: rst     #20		; jump based on A
-    DB $6F ; $0A45 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A46
-    DB $08 ; $0A47 | reference: 21				; #2108 ; cut scene 1
-    DB $21 ; $0A48
-    DB $6F ; $0A49 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A4A
-    DB $6F ; $0A4B | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A4C
-    DB $9E ; $0A4D | reference: 21				; #219E ; cut scene 2
-    DB $21 ; $0A4E
-    DB $6F ; $0A4F | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A50
-    DB $6F ; $0A51 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A52
-    DB $6F ; $0A53 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A54
-    DB $97 ; $0A55 | reference: 22				; #2297 ; cut scene 3
-    DB $22 ; $0A56
-    DB $6F ; $0A57 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A58
-    DB $6F ; $0A59 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A5A
-    DB $6F ; $0A5B | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A5C
-    DB $97 ; $0A5D | reference: 22				; #2297 ; cut scene 3
-    DB $22 ; $0A5E
-    DB $6F ; $0A5F | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A60
-    DB $6F ; $0A61 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A62
-    DB $6F ; $0A63 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A64
-    DB $97 ; $0A65 | reference: 22				; #2297 ; cut scene 3
-    DB $22 ; $0A66
-    DB $6F ; $0A67 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A68
-    DB $6F ; $0A69 | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A6A
-    DB $6F ; $0A6B | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A6C
-    DB $6F ; $0A6D | reference: 0a				; #0A6F ; increment level state and stop sound
-    DB $0A ; $0A6E
+; Completed-stage index4E13 selects five acts after stages2/5/9/14/18.
+; Keep21 entries and the native clamp; stage19 starts the next maze loop.
+    ASSERT $ == $0A45
+    DW $0A6F                 ; after stage1: continue without a cutscene
+    DW $2108                 ; after stage2: ActI
+    DW $0A6F                 ; after stage3: continue without a cutscene
+    DW $0A6F                 ; after stage4: continue without a cutscene
+    DW $219E                 ; after stage5: ActII
+    DW $0A6F                 ; after stage6: continue without a cutscene
+    DW $0A6F                 ; after stage7: continue without a cutscene
+    DW $0A6F                 ; after stage8: continue without a cutscene
+    DW $2297                 ; after stage9: ActIII Junior
+    DW $0A6F                 ; after stage10: continue without a cutscene
+    DW $0A6F                 ; after stage11: continue without a cutscene
+    DW $0A6F                 ; after stage12: continue without a cutscene
+    DW $0A6F                 ; after stage13: continue without a cutscene
+    DW $2297                 ; after stage14: ActIV Missy
+    DW $0A6F                 ; after stage15: continue without a cutscene
+    DW $0A6F                 ; after stage16: continue without a cutscene
+    DW $0A6F                 ; after stage17: continue without a cutscene
+    DW $2297                 ; after stage18: ActV Surprise
+    DW $0A6F                 ; after stage19: continue without a cutscene
+    DW $0A6F                 ; after stage20: continue without a cutscene
+    DW $0A6F                 ; after stage21: continue without a cutscene
+    ASSERT $ == $0A6F
     DB $21,$04,$4E ; $0A6F | reference: ld      hl,#4e04	; load HL with level state subroutine #
     DB $34 ; $0A72 | reference: inc     (hl)
     DB $34 ; $0A73 | reference: inc     (hl)		; increase twice

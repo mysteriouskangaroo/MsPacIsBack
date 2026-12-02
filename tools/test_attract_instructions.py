@@ -37,8 +37,8 @@ def main():
              # Independent fruit-popup retirement: only the reviewed release CALL.
              'u5':{project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0)) for a in range(0x8784,0x8787)},
              'u7':{project.bitswap(a,(11,3,7,9,10,8,6,5,4,2,1,0)) for a in (0xe88,0xe89,0x70b,0x70c)}}
-    allowed['pacman.6e']|=set(range(0xf3c,0xffe))|set(range(0x988,0x98b))
-    allowed['pacman.6h']|=set(range(0xfba,0xffa))
+    allowed['pacman.6e']|=set(range(0xf3c,0xffe))|set(range(0x988,0x98b))|set(range(0xa45,0xa6f))
+    allowed['pacman.6h']|=set(range(0xfba,0xffa))|set(range(0x1a8,0x297))|set(range(0x2c9,0x2e3))
     # Encode a decoded-address allocation mask through the real U6 wiring.
     fake={name:bytes(size)for name,_,size in project.CHIPS}
     mask=bytearray(4096)
