@@ -17,9 +17,11 @@ local function begin()
   local timer=(j*17+23)%255+1;if c.slot==j then id=c.id;timer=c.timer end
   mem:write_u8(a,timer);mem:write_u8(a+1,id);mem:write_u8(a+2,(j*19+index)%256)
  end
+ mem:write_u8(0x4ebc,index%256) -- cover every mask, including mixed sound priorities.
  expected={};for a=0x4c00,0x4eff do expected[a]=mem:read_u8(a)end
+ expected[0x4ebc]=expected[0x4ebc]&0xfb
  for a=0x4c90,0x4cbd,3 do if mem:read_u8(a+1)==5 then expected[a]=0 end end
- local code={0xf3,0xcd,0xe0,0xbc,0x32,0xaf,0x4f,0x76}
+ local code={0xf3,0xcd,0xea,0x04,0x32,0xaf,0x4f,0x76}
  for i,b in ipairs(code)do mem:write_u8(0x4eff+i,b)end
  mem:write_u8(0x4faf,0);mem:read_u8(0x3ff8);mem:write_u8(0x5000,0)
  cpu.state.IFF1.value=0;cpu.state.IFF2.value=0;cpu.state.HALT.value=0

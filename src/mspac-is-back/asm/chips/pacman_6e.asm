@@ -586,8 +586,17 @@ HELP_FINISHED:
     CALL $2675                 ; retire illustrated ghost before native demo setup.
     JP $3EC9                   ; unchanged demo entry clears lives and runs057C.
     ASSERT $ <= $0500
-    ASSERT $ <= $04F2
-    DS $04F2-$,$00              ; preserve Act6's fixed handoff address.
+    ASSERT $ == $04EA
+; Release8784 calls here before the existing obsolete-popup timer scan.
+; Fruit1 pickup bit2 otherwise restarts whenever fruit2's higher-priority
+; bounce bit5 finishes. Retire only the old pickup request with its popup.
+; RES preserves AF; BCE0 still preserves BC/DE/IX/IY and returns HL87F8.
+; Exactly8 previously reviewed padding bytes,35 extra T-states per release;
+; no new RAM, frame work, sound descriptors or larger physical ROM image.
+RETIRE_OLD_FRUIT_SOUND:
+    LD HL,$4EBC
+    RES 2,(HL)
+    JP $BCE0
     ASSERT $ == $04F2
 ACT6_END_GATE:
     LD A,($4FCE)

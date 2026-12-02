@@ -1057,11 +1057,11 @@ def build(args):
                 raise ValueError('Risk-stage rolling history hooks missing')
             if enabled[0x2c0c:0x2c0f]!=bytes((0xcd,8,0x81)):
                 raise ValueError('Risk corner palette hook missing')
-            if enabled[0x8784:0x878a]!=bytes.fromhex('cde0bccdcd87') or enabled[0xbce0:0xbcf9]!=bytes.fromhex('f5c521bf4c06102d7e2dfe05200236002d10f4c1f121f887c9'):
+            if enabled[0x8784:0x878a]!=bytes.fromhex('cdea04cdcd87') or enabled[0x04ea:0x04f2]!=bytes.fromhex('21bc4ecb96c3e0bc') or enabled[0xbce0:0xbcf9]!=bytes.fromhex('f5c521bf4c06102d7e2dfe05200236002d10f4c1f121f887c9'):
                 raise ValueError('Fruit release must retire only task05 across sixteen timer triples before new coordinates878E')
             if enabled[0x19c4:0x19c8]!=bytes.fromhex('f7540500') or enabled[0x3678:0x367f]!=bytes.fromhex('21000022d24dc9') or (hybrid_data is None and enabled[0x8b17]!=0) or enabled[0xbcde:0xbce0]!=bytes(2):
                 raise ValueError('Retain native popup duration/cleanup and maze1/empty-sound terminators8B17/3CDE/3CDF')
-            checks.append('Fruit-popup race: release8784 calls BCE0..BCF8 through fixed high6J mirror; cancel only task05 timer bytes before new position878E;16 bounded slots; native timer54/cleanup/awards/exit retained; no new RAM or per-frame work')
+            checks.append('Fruit lifecycle: release8784 calls8-byte04EA thunk to retire only old pickup-sound bit2 at4EBC, then unchanged BCE0..BCF8 cancels only task05 timer bytes before new position878E;16 bounded slots; native sound descriptors/bounce/other requests/timer54/cleanup/awards/exit retained;35 extra T-states per release; no new RAM or per-frame work; physical chip capacities unchanged')
             checks.append('Galaxian: bananas on7/8, fixed Galaxian9, four-stage energizer risk/reward from10;7650 packed-BCD award; nine fixed history pairs; original scene artwork retained')
         if character_patch is not None:
             for address,target in [(0x229a,0x21d0),(0xbfb1,0x21a8)]:

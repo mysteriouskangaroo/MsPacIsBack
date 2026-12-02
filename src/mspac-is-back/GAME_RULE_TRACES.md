@@ -678,6 +678,17 @@ credits and free play, then real input restarts through the first READY.
 
 ## Retire old fruit-score timers before a replacement fruit
 
+Pickup sound follows the same ownership boundary:19CB sets bit2 at4EBC.
+If fruit2 starts bouncing before the first pickup tone ends,8729's bit5
+repeatedly preempts it; native2DEE reinitializes the pending bit2 descriptor
+after each bounce. The score award is not repeated. Release8784 now calls
+04EA, which clears only bit2 at4EBC before tail-jumping unchanged BCE0.
+This8-byte thunk uses existing6E padding, preserves flags/registers and
+adds35 T-states once per release. The next pickup requests the unchanged
+two12-tick sweeps normally. No new RAM, recurring work or sound data.
+test_fruit_sound.py retains source-built reproduction and corrected traces;
+all256 request masks are covered by the existing642 helper cases.
+
 Native collection19B8->1000 clears active index4DD4 but preserves4DD2/3
 for the score sprite;19C4 schedules54/05. IRQ0221 dispatches0251->100B->3678,
 which unconditionally zeros that shared position. A replacement fruit atB0

@@ -1,5 +1,43 @@
 # Fruit disappears after a quick second release
 
+## Follow-up: repeated pickup tone during the second fruit
+
+The retained source-built package in build/fruit-sound-baseline/ reproduces
+another ownership issue:19CB requests fruit pickup with channel3 bit2 at4EBC.
+When fruit2 spawns before that tone ends, its bounce repeatedly requests the
+higher-priority bit5 at8729. Each bounce preempts pickup; when the bounce
+ends, native2DEE reselects the still-pending pickup and reloads its descriptor.
+The pickup tone can therefore restart many times despite only two awards.
+The normal descriptor3B90 is unchanged: two12-tick sweeps,24 ticks total.
+
+Release8784 now CALLs04EA instead of directly calling BCE0. The eight-byte
+thunk in existing6E04EA-04F1 padding loads4EBC, RES2,(HL), then tail-jumps
+to the unchanged popup-timer helper BCE0. This retires the first fruit's
+obsolete pickup request alongside its popup before new fruit coordinates
+are published. Every other sound-request bit stays intact. The second
+pickup sets bit2 normally and plays the complete native tone once.
+
+The wrapper preserves AF/BC/DE/IX/IY and returns HL87F8 exactly as before.
+It adds35 T-states once per release, for a maximum1022 including the caller
+versus the replaced native10. It adds no RAM, recurring work, timer changes,
+graphics, sound-table edits or chip capacity. Only physical6E (eight padding
+bytes plus regenerated even/odd checksums) and scrambled U5's release CALL
+change relative to the retained predecessor. No decoder trap is involved.
+
+Run tools/test_fruit_sound.py --reproduce-only for the old repeated starts;
+normally and --installed require at most one start per pickup, zero stale
+pickup requests on release, and a full24-tick final tone. Ten real-IRQ cases
+cover rapid/repeated/same-IRQ releases, ordinary single-fruit controls and
+both players. Native score and full-duration popup checks remain active.
+The existing642 helper cases now also exercise every sound-request mask,
+checking only bit2 clears and all other RAM/registers remain exact.
+The71 lifecycle cases retain their original thresholds/routes/awards/exits.
+The139 release samples all retain IFF1=0; the observed maximum is947
+T-states for the release helper and37970 for its full IRQ (<50688/frame).
+Reports are build/fruit-sound[-installed]-report.json and the reproduction
+report. These check sound arbitration/output-register traces; they do not
+substitute for listening, interactive gameplay or physical timing review.
+
 The first fruit's delayed score-popup cleanup could erase a second fruit that
 had already spawned. The original speedup game has the same bug.
 

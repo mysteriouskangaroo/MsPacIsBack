@@ -286,7 +286,7 @@ BONUS_INDEX_READY:
     INC HL
     LD A,(HL)
     LD ($4DD4),A
-    CALL $BCE0                 ; retire old task05 before publishing a new fruit position.
+    CALL $04EA                 ; retire old pickup sound and task05 before new coordinates.
     CALL $87CD                 ; helper returns HL87F8; native route choice remains here.
     INC HL
     LD E,(HL)

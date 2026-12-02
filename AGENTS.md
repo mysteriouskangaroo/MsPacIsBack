@@ -532,10 +532,19 @@ changes are6E/6J/U7/5E; physical timing/chip review remains outstanding.
 
 ## Fruit popup ownership
 
+Release8784 now CALLs04EA, an8-byte thunk in prior6E04EA-04F1 padding:
+LD HL4EBC / RES2,(HL) / JP BCE0. Retire the obsolete pickup-sound request
+before fruit2 bounces can repeatedly preempt/restart it; preserve all other
+request bits and the native24-tick tone. BCE0's timer scan/register contract
+stays exact. Adds35 T-states per release (1022 worst total including CALL),
+no RAM/recurring work/graphics/chip growth. Run test_fruit_sound.py normally,
+--installed and --reproduce-only, plus the71 lifecycle/642 helper checks;
+the helper checks now cover all256 sound masks. See docs/FRUIT_POPUP_FIX.md.
+
 Retire obsolete timer05 before878E publishes a new fruit position. Native
 19B8->1000 clears4DD4 but leaves4DD2/3 for points;19C4 schedules54/05, whose
 100B->3678 callback otherwise erases a replacement fruit or its new popup.
-8784 CALL BCE0 scans16 native timer triples, cancels only id05 timer bytes
+8784 CALL04EA tail-jumps BCE0, which scans16 native timer triples and cancels only id05 timer bytes
 and returns HL87F8 before unchanged87CD. Native IRQ018F dispatches timers
 before0192/0909 game update: existing DI until01D9 serializes both paths.
 Do not add DI/EI; review the extra977 T-state bound as RELEASE IRQ work.

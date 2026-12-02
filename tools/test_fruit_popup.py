@@ -51,7 +51,7 @@ def main():
     assert timers['cases']==642 and timers['decoder_trap_reads']==0
     assert len(r['cases'])==71 and not any(c['vanished'] for c in r['cases'])
     assert r['release_timing_samples']==r['release_irq_samples']==139 and r['release_iff1_nonzero']==0
-    assert 0<r['max_release_cycles']<=987 and 0<r['max_release_irq_cycles']<50688
+    assert 0<r['max_release_cycles']<=1022 and 0<r['max_release_irq_cycles']<50688
     assert sum(c['same_irq'] for c in r['cases'])==4
     assert r['decoder_trap_reads']==0
     for c in r['cases']:
