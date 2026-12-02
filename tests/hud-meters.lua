@@ -32,13 +32,19 @@ local function begin()
  run({0,0xf3,0x06,0,0xcd,0x0e,0x07,0xcd,0x6a,0x2b})
 end
 local function expect_meter(base,icon,fill,palette)
- check(mem:read_u8(base)==icon,"icon missing/overwritten by lives/history")
- check(mem:read_u8(base+0x400)==palette,"icon palette")
+ local halves={[0x15]={0x28,0x8c},[0x1f]={0x29,0x8d},[0x24]={0x2a,0x8e},[0x2f]={0x2b,0xac},[0x77]={0x2c,0xad},[0x8f]={0x2d,0xae},[0x11]={0x2e,0xaf}}
+ local function cell(address,glyph,color)
+  for i=1,2 do
+   local a=address+(i-1)*0x20
+   check(mem:read_u8(a)==halves[glyph][i],"centered upper/lower meter glyph")
+   check(mem:read_u8(a+0x400)==color,"centered upper/lower meter palette")
+  end
+ end
+ cell(base,icon,palette)
  for i=1,2 do
   local amount=math.min(fill,8);local glyph=amount==2 and 0x2f or amount==3 and 0x77 or amount==5 and 0x8f or 0x15
   if base==0x4012 and i==2 then glyph=0x11 end
-  check(mem:read_u8(base-i)==glyph,"meter length glyph")
-  check(mem:read_u8(base+0x400-i)==(amount==0 and 0x19 or palette),"filled/empty track color")
+  cell(base-i,glyph,amount==0 and 0x19 or palette)
   fill=math.max(fill-8,0)
  end
 end
@@ -75,7 +81,7 @@ emu.register_frame_done(function()
  if c.state and c.state>=0x1f and c.state<=0x23 then check(after==video,"intermission gate wrote video/color RAM") end
  for i=0,0x7ff do
   if before==nil then break end
-  local a=0x4000+i;local allowed=(a>=0x4002 and a<=0x4012) or (a>=0x4022 and a<=0x402b) or (a>=0x4402 and a<=0x4412) or (a>=0x4422 and a<=0x442b)
+  local a=0x4000+i;local allowed=(a>=0x4002 and a<=0x4012) or (a>=0x4022 and a<=0x4032) or (a>=0x4402 and a<=0x4412) or (a>=0x4422 and a<=0x4432)
   if not allowed then check(video:sub(2*i+1,2*i+2)==after:sub(2*i+1,2*i+2),"HUD write escaped fixed history/meters") end
  end
  local snapshot=""

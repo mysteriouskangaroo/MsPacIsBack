@@ -7,6 +7,8 @@ The lower rows share a left illustration column and a right text column:
 ghost speed, energizer strength, an animated blinking ghost, and four marked
 fruit icons in a spaced2×2 grid beside GETTING ENERGIZERS / DECREASES BONUS!.
 Text uses the original uppercase font.
+All eight fruit/score pairs use equal24px horizontal spacing, atx16,40,64,
+88,112,136,160,184; each native16px score frame sits directly below its fruit.
 
 The two meter samples retain the exact gameplay artwork and colors. Energy
 is8/16 full; speed is8/13, the native middle tier closest to half. Empty

@@ -415,6 +415,15 @@ CPU region. Run tools/test_attract_title.py and --installed, plus the title
 regressions above. See docs/ATTRACT_TITLE.md for the native text trace,
 physical-byte encoding and source-built baseline evidence.
 
+The separate yellow STARRING name now reads MS. PAC-MAN, including the period
+AND space. Enabled text-table33 at370B/C selectsB630, an11-cell record in the
+already audited physical6J high-mirror instruction allocation. Native3D95
+has only10 cells and stays intact. Preserve header026E (x80/y128), yellow89
+and draw/clear terminators2F/89/2F/80. This follow-up changes only physicalU7
+pointer bytes and6J0630..0640; all graphics, other CPU code and timings remain
+native except the extra glyph's renderer work. Full native first-cycle
+rasters are compared; later demo routes can differ through Z80 R randomness.
+
 ## Illustrated attract instructions
 
 After native3497/35CB finishes the ghost/Ms.introductions, stage10 table3E88
@@ -439,6 +448,8 @@ Instruction-only74..76 shift the speed example3px right so both meters'
 visible edges align atx19..39. They had zero writes in the same baseline
 audit; preserve the original gameplay meter pixels. The whole sheet occupies
 y32..255, centered between scores and credits with16px outer spacing.
+The eight fruit/score pairs use equal24px horizontal pitch atx16,40,64,88,
+112,136,160,184. Keep each score's16px frame directly under its fruit frame.
 
 Run tools/test_attract_instructions.py and --installed, existing title/HUD,
 intermission, rotation/READY and93-board-color checks. The instruction test

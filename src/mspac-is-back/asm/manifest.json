@@ -158,5 +158,9 @@
   "help_score_graphics": {
     "source": "graphics/help-scores.asm",
     "size": 336
+  },
+  "centered_hud_graphics": {
+    "source": "graphics/hud-centered.asm",
+    "size": 224
   }
 }

@@ -29,11 +29,12 @@ def main():
     for c in r['cases']:
         if not c['snapshot']:continue
         w,h,rows=png(runtime/'snap'/c['snapshot']);assert (w,h)==(224,288)
-        assert all(rows[y][x]==(0,0,0) for y in range(272,280) for x in range(109,115)), 'missing six-pixel gap between meters'
+        assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in range(109,115)), 'missing six-pixel gap between meters'
+        assert all(rows[y][x]==(0,0,0) for y in (*range(272,276),*range(284,288)) for x in range(88,136)), 'meters need equal four-pixel vertical padding'
         # Five full16px life slots end at80; five fruit slots start at144.
         assert 88-5*16 == 224-5*16-(88+48) == 8
         assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in (*range(80,88),*range(136,144))), 'missing equal outer padding around centered meters'
-        for x,y,icon,fill,palette in ((88,272,'1f',c['speed_pixels'],1),(112,272,'24',c['energy_pixels'],5)):
+        for x,y,icon,fill,palette in ((88,276,'1f',c['speed_pixels'],1),(112,276,'24',c['energy_pixels'],5)):
             cells=[(icon,palette)]
             for i in range(2):
                 amount=min(fill,8);cells.append(({2:'2f',3:'77',5:'8f'}.get(amount,'15'),palette if amount else 0x19));fill=max(0,fill-8)
@@ -67,10 +68,10 @@ def main():
     for name in ('baseline','modified'):
         audit=json.loads((runtime/('attract-'+name)/'attract-glyph-audit.json').read_text())
         assert audit['frames']==10000 and audit['unsafe_writes']==0
-    before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*score_slots) for p in range(g*16,(g+1)*16)}
+    before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*project.HUD_CENTER_GLYPHS,*score_slots) for p in range(g*16,(g+1)*16)}
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
-        initial_ready=startup,horizontal_gap_pixels=6,outer_padding_pixels=8,history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board seeds; exact displayed HUD pixels and previous source-built character-introduction comparison allowing only the exact centered title and manufacturer W pixels; later demo paths can diverge with refresh-register timing. Not complete gameplay or physical timing.')
+        initial_ready=startup,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board seeds; exact displayed HUD pixels and previous source-built character-introduction comparison allowing only exact title, manufacturer and starring-name changes; later demo paths can diverge with refresh-register timing. Not complete gameplay or physical timing.')
     (out/('hud-meters-installed-report.json' if args.installed else 'hud-meters-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;2 introduction rasters and10000 attract frames with glyph writes limited to exact help-meter cells; no gameplay RAM writes or decoder traps')
 if __name__=='__main__':main()

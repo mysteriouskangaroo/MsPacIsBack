@@ -163,6 +163,19 @@ def apply_character_patch(original, data, offset):
 
 
 HUD_METER_GLYPHS=(0x15,0x1f,0x24,0x2f,0x77,0x8f,0x11)
+HUD_CENTER_GLYPHS=tuple(range(0x28,0x2f))+tuple(range(0x8c,0x8f))+tuple(range(0xac,0xb0))
+
+
+def apply_centered_hud_graphics(original,data,specification):
+    """Four-pixel translation, using fourteen audited legacy Pac-Man tiles."""
+    if len(original)!=4096 or len(data)!=224 or tuple(specification['glyphs'])!=HUD_CENTER_GLYPHS or len(specification['original_glyphs'])!=14:
+        raise ValueError('Centered HUD requires exactly fourteen reviewed character slots')
+    result=bytearray(original)
+    for i,(glyph,expected) in enumerate(zip(HUD_CENTER_GLYPHS,specification['original_glyphs'])):
+        offset=glyph*16
+        if original[offset:offset+16]!=bytes.fromhex(expected):raise ValueError(f'Centered HUD allocation guard failed for glyph{glyph:02X}')
+        result[offset:offset+16]=data[i*16:(i+1)*16]
+    return bytes(result)
 
 def apply_hud_meter_graphics(original,data):
     """Five audited blanks plus duplicate energizer15 and duplicate dot11; live10/14 retained."""
@@ -339,7 +352,7 @@ def check_layout(manifest):
             raise ValueError('Source path leaves assembly directory')
     if found!=expected:
         raise ValueError('Manifest does not cover the seven stock chips with their exact layout')
-    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics'):
+    for key in ('character_patch','palette_patch','risk_palette_patch','ghost_blink_graphics','hud_meter_graphics','help_score_graphics','centered_hud_graphics'):
         if manifest.get(key):
             path=Path(manifest[key]['source'])
             if path.anchor or '..' in path.parts or path.suffix.lower()!='.asm':
@@ -353,6 +366,8 @@ def check_layout(manifest):
         if (settings['offset'],settings['size'])!=(0,112) or settings['glyphs']!=list(HUD_METER_GLYPHS):raise ValueError('HUD meters must use exactly the seven audited5E glyphs')
     if manifest.get('help_score_graphics') and manifest['help_score_graphics']['size']!=336:
         raise ValueError('Help artwork requires exactly21 audited character tiles')
+    if manifest.get('centered_hud_graphics') and manifest['centered_hud_graphics']['size']!=224:
+        raise ValueError('Centered HUD requires fourteen exact character tiles')
     bonus_settings=manifest.get('bonus_graphics',[])
     if bonus_settings:
         bonus_found={(entry['chip'],entry['offset']) for entry in bonus_settings}
@@ -798,6 +813,15 @@ def build(args):
             if assembled.returncode:raise ValueError('HUD meter assembly failed: '+assembled.stdout+assembled.stderr)
             hud_patch=target.read_bytes()
             if len(hud_patch)!=112:raise ValueError('HUD meter source must emit seven16-byte glyphs')
+        centered_hud=None
+        if manifest.get('centered_hud_graphics'):
+            settings=manifest['centered_hud_graphics'];source=asm/settings['source'];check_source_layout(source,0)
+            target=output/'assets/hud-centered.bin';target.parent.mkdir(exist_ok=True);target.unlink(missing_ok=True)
+            assembled=subprocess.run([str(assembler),'--nologo','--syntax=abf',f'--raw={target}',f'--lst={output/"hud-centered.lst"}',str(source)],cwd=asm,text=True,capture_output=True)
+            write(output/'hud-centered.assembly.log',assembled.stdout+assembled.stderr)
+            if assembled.returncode:raise ValueError('Centered HUD assembly failed: '+assembled.stdout+assembled.stderr)
+            centered_hud=target.read_bytes()
+            if len(centered_hud)!=224:raise ValueError('Centered HUD must emit fourteen exact tiles')
         help_scores=None
         if manifest.get('help_score_graphics'):
             settings=manifest['help_score_graphics']
@@ -925,6 +949,8 @@ def build(args):
                 assets['5f']=apply_ghost_blink_graphics(assets['5f'],blink_patch)
             if help_scores is not None:
                 assets['5e']=apply_help_score_graphics(assets['5e'],help_scores,json.loads((asm/'graphics/help-scores.json').read_text()))
+            if centered_hud is not None:
+                assets['5e']=apply_centered_hud_graphics(assets['5e'],centered_hud,json.loads((asm/'graphics/hud-centered.json').read_text()))
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
             archive.parent.mkdir(parents=True,exist_ok=True)

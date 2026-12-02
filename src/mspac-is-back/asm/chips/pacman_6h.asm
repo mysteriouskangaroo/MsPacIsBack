@@ -137,9 +137,7 @@ HUD_SPEED_PARAMETERS:
     LD A,$1F
     LD E,$01 ; native white/blue/red ghost palette
     CALL HUD_DRAW_METER
-    INC L ; shared renderer leaves400F; final speed cell is4010
-    LD (HL),$11 ; five-column end cap; retain already selected red/empty color
-    JP $228A
+    JP $B641 ; replace final speed cell in BOTH rows, then continue to energy.
     DS $2120-$,0
     DB $0F,$3C,$32,$A0,$4D,$32,$B7,$4D ; original decoder trap2120..2127
 HUD_BAR_GLYPHS:
@@ -282,12 +280,7 @@ MISSY_TITLE:
     ASSERT $ <= $2200
     DS $21F7-$,0
 HUD_DRAW_CELL:
-    LD (HL),A
-    SET 2,H
-    LD (HL),E
-    RES 2,H
-    DEC L
-    RET
+    JP $B650 ; split the original8px artwork across both HUD rows, centered4px down.
     DS $2200-$,0
 MISSY_DECORATIONS:
     PUSH BC

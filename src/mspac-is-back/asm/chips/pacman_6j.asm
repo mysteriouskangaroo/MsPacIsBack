@@ -637,21 +637,21 @@ HELP_SPEED_GLYPHS EQU $+$8000
 HELP_ENERGY_GLYPHS EQU $+$8000
     DB $24,$05,$15,$05,$15,$19
 HELP_FRUITS EQU $+$8000
-    DW $4364
+    DW $4344
     DB $90,$14
-    DW $4304
+    DW $42E4
     DB $94,$0F
     DW $4284
     DB $98,$15
     DW $4224
     DB $9C,$07
-    DW $41A4
+    DW $41C4
     DB $A0,$14
-    DW $4144
+    DW $4164
     DB $A4,$17
-    DW $40C4
+    DW $4104
     DB $A8,$16
-    DW $4064
+    DW $40A4
     DB $78,$09
 HELP_RISKS EQU $+$8000
     DW $4379
@@ -663,21 +663,21 @@ HELP_RISKS EQU $+$8000
     DW $431C
     DB $7F,$09
 HELP_SCORES EQU $+$8000
-    DW $4367
+    DW $4347
     DB $60,$61,$62,$63
-    DW $4307
+    DW $42E7
     DB $60,$64,$62,$63
     DW $4287
     DB $60,$65,$62,$63
     DW $4227
     DB $60,$66,$62,$63
-    DW $41A7
+    DW $41C7
     DB $67,$68,$69,$6A
-    DW $4147
+    DW $4167
     DB $6B,$6C,$6D,$70
-    DW $40C7
+    DW $4107
     DB $6B,$71,$6D,$70
-    DW $4067
+    DW $40A7
     DB $6B,$72,$73,$70
     ASSERT $ <= $3580
     DS $3580-$,$00
@@ -712,6 +712,64 @@ STARRING_MS_PAC_MAN EQU $+$8000
     DW $026E
     DB "MS%@PAC;MAN",$2F,$89,$2F,$80 ; native25='.',40=space,3B='-'.
     ASSERT $ == $3641
+; High mirror only, within the earlier auditedB400..B6A4 allocation.
+HUD_CENTER_SPEED_CAP EQU $+$8000
+    INC L                      ; shared speed renderer left400F; cap is4010.
+    LD A,$11
+    CALL $21F7                 ; preserve the last bar cell's selected palette.
+    JP $228A
+    DS $3650-$,$00
+HUD_CENTER_CELL EQU $+$8000
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    LD C,A                     ; original glyph; B retains the input palette.
+    LD B,E
+    LD DE,HUD_CENTER_MAP
+HUD_CENTER_LOOKUP:
+    LD A,(DE)
+    CP $FF
+    JR Z,HUD_CENTER_FALLBACK    ; bounded seven-entry map, no RAM or I/O.
+    CP C
+    JR Z,HUD_CENTER_FOUND
+    INC DE
+    INC DE
+    INC DE
+    JR HUD_CENTER_LOOKUP
+HUD_CENTER_FALLBACK:
+    POP DE
+    POP BC
+    POP AF
+    LD (HL),A                  ; retain original cell contract for unknown glyphs.
+    SET 2,H
+    LD (HL),E
+    RES 2,H
+    DEC L
+    RET
+HUD_CENTER_FOUND:
+    INC DE
+    LD A,(DE)
+    LD (HL),A                  ; upper tile: blank4 rows, original first4 rows.
+    SET 2,H
+    LD (HL),B
+    RES 2,H
+    INC DE
+    LD A,(DE)
+    SET 5,L                    ; lower wrapped HUD row, offset+20.
+    LD (HL),A                  ; original last4 rows, blank4 rows.
+    SET 2,H
+    LD (HL),B
+    RES 2,H
+    RES 5,L
+    POP DE
+    POP BC
+    POP AF
+    DEC L                      ; preserve AF/BC/DE and original horizontal advance.
+    RET
+HUD_CENTER_MAP EQU $+$8000
+    DB $15,$28,$8C,$1F,$29,$8D,$24,$2A,$8E,$2F,$2B,$AC
+    DB $77,$2C,$AD,$8F,$2D,$AE,$11,$2E,$AF,$FF
+    ASSERT $ <= $36A5
     DS $36A5-$,$00
     ASSERT $ == $36A5
     DB $13,$37 ; $36A5 | reference: ; #3713	; 00        HIGH SCORE

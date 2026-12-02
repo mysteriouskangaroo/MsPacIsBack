@@ -69,18 +69,18 @@
   ],
   "fruit_icons": [
     {
-      "x": 8,
+      "x": 16,
       "y": 48,
       "base": 144,
       "color": 20,
-      "address": 17252
+      "address": 17220
     },
     {
-      "x": 32,
+      "x": 40,
       "y": 48,
       "base": 148,
       "color": 15,
-      "address": 17156
+      "address": 17124
     },
     {
       "x": 64,
@@ -97,39 +97,39 @@
       "address": 16932
     },
     {
-      "x": 120,
+      "x": 112,
       "y": 48,
       "base": 160,
       "color": 20,
-      "address": 16804
+      "address": 16836
     },
     {
-      "x": 144,
+      "x": 136,
       "y": 48,
       "base": 164,
       "color": 23,
-      "address": 16708
+      "address": 16740
     },
     {
-      "x": 176,
+      "x": 160,
       "y": 48,
       "base": 168,
       "color": 22,
-      "address": 16580
+      "address": 16644
     },
     {
-      "x": 200,
+      "x": 184,
       "y": 48,
       "base": 120,
       "color": 9,
-      "address": 16484
+      "address": 16548
     }
   ],
   "score_icons": [
     {
-      "x": 8,
+      "x": 16,
       "y": 72,
-      "address": 17255,
+      "address": 17223,
       "sprite": 8,
       "glyphs": [
         96,
@@ -139,9 +139,9 @@
       ]
     },
     {
-      "x": 32,
+      "x": 40,
       "y": 72,
-      "address": 17159,
+      "address": 17127,
       "sprite": 9,
       "glyphs": [
         96,
@@ -175,9 +175,9 @@
       ]
     },
     {
-      "x": 120,
+      "x": 112,
       "y": 72,
-      "address": 16807,
+      "address": 16839,
       "sprite": 12,
       "glyphs": [
         103,
@@ -187,9 +187,9 @@
       ]
     },
     {
-      "x": 144,
+      "x": 136,
       "y": 72,
-      "address": 16711,
+      "address": 16743,
       "sprite": 13,
       "glyphs": [
         107,
@@ -199,9 +199,9 @@
       ]
     },
     {
-      "x": 176,
+      "x": 160,
       "y": 72,
-      "address": 16583,
+      "address": 16647,
       "sprite": 14,
       "glyphs": [
         107,
@@ -211,9 +211,9 @@
       ]
     },
     {
-      "x": 200,
+      "x": 184,
       "y": 72,
-      "address": 16487,
+      "address": 16551,
       "sprite": 62,
       "glyphs": [
         107,

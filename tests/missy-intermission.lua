@@ -124,7 +124,7 @@ emu.register_frame_done(function()
  if ended and state==3 and level==levels[index]+1 then
   if variant then
    local fruit=0;for a=0x4002,0x400b do if mem:read_u8(a)~=0x40 then fruit=fruit+1 end end
-   if fruit==0 or mem:read_u8(0x4012)~=0x1f or mem:read_u8(0x400f)~=0x24 then hud_failures[#hud_failures+1]="HUD not restored after scene"..index else hud_restored=hud_restored+1 end
+   if fruit==0 or mem:read_u8(0x4012)~=0x29 or mem:read_u8(0x400f)~=0x2a or mem:read_u8(0x4032)~=0x8d or mem:read_u8(0x402f)~=0x8e then hud_failures[#hud_failures+1]="HUD not restored after scene"..index else hud_restored=hud_restored+1 end
   end
   local colors={};for actor=0,4 do colors[#colors+1]=mem:read_u8(0x4ff3+2*actor) end
   local leaked=0;for a=0x4040,0x43bf do local v=mem:read_u8(a);if v>=0x16 and v<=0x1e then leaked=leaked+1 end end

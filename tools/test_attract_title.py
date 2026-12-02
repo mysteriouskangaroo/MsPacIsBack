@@ -105,6 +105,8 @@ def main():
     check()
     current_u7 = (out/'chips/u7').read_bytes()
     assert (out/'cpu-enabled.bin').read_bytes()[0xb630:0xb641]==b'\x6e\x02'+NEW_STARRING+b'/\x89/\x80'
+    # Assert the exact starring record above; compare U7 text changes in
+    # isolation below so unrelated instruction-layout edits remain independent.
     original_title_u7 = isolated_title_baseline(current_u7, (baseline/'chips/u7').read_bytes())
     assert_title_change(original_title_u7, current_u7)
     runtime = out / ('attract-title-installed' if args.installed else 'attract-title')
