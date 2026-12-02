@@ -51,7 +51,7 @@ See `src/mspac-is-back/GAME_RULE_TRACES.md` and the reproducible Ghidra comments
 
 - Successful assembly, exact CPU capacities/address coverage, two-pass startup
   checksums, U5/U6 encoding round trips and exact-package startup/coin/start.
-- 27 ROM-free build/deployment checks, including reserved PROM bounds/blank
+- 39 ROM-free build/deployment checks, including reserved PROM bounds/blank
   protection and real source-only CPU/144-byte graphics/four-byte palette builds
   with no ROM inputs, packaging, MAME or deployment.
 - Five real intermissions, seeded only with board/dots counters, compared with
