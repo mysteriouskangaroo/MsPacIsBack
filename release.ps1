@@ -11,7 +11,7 @@ if (-not $Date) {
 }
 [void][DateTime]::ParseExact($Date, 'yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture)
 
-# Always publish a fresh normal build, including its existing MAME checks.
+# Build and test the local MAME package; publish only physical chip images.
 & (Join-Path $PSScriptRoot 'build.ps1')
 if (-not $?) { throw 'Build failed; no release files were copied.' }
 
@@ -40,7 +40,7 @@ $images = @(
 )
 
 if ((Split-Path -Leaf $verification.archive) -ne 'mspacman.7z' -or $verification.package.entry_count -ne $verification.package.template_entry_count -or -not $verification.package.original_structure_preserved -or $verification.package.loose_files_required) {
-    throw 'Release requires mspacman.7z with every original member and variation folder preserved.'
+    throw 'Local validation requires mspacman.7z with every original member and variation folder preserved.'
 }
 
 # Validate every input before creating or updating the dated release.
@@ -54,6 +54,15 @@ foreach ($image in $images) {
 
 $releaseDirectory = Join-Path (Join-Path $PSScriptRoot 'releases') $Date
 New-Item -ItemType Directory -Path $releaseDirectory -Force | Out-Null
+# Retire the archive copied by the old release flow. The complete ROM set is
+# local build/test material and must never be included in a release.
+$obsoleteArchive = Join-Path $releaseDirectory 'mspacman.7z'
+if (Test-Path -LiteralPath $obsoleteArchive) {
+    Remove-Item -LiteralPath $obsoleteArchive
+}
+if (Get-ChildItem -LiteralPath $releaseDirectory -File | Where-Object { $_.Extension -in @('.7z', '.zip') }) {
+    throw 'Complete ROM archives must not be present in a release folder.'
+}
 foreach ($image in $images) {
     $source = Join-Path $buildDirectory $image.Source
     $target = Join-Path $releaseDirectory "mspac-is-back-$($image.Socket)-$Date.bin"
@@ -63,9 +72,4 @@ foreach ($image in $images) {
     }
 }
 
-$mamePackage = Join-Path $releaseDirectory 'mspacman.7z'
-Copy-Item -LiteralPath $verification.archive -Destination $mamePackage -Force
-if ((Get-FileHash -LiteralPath $mamePackage -Algorithm SHA256).Hash -ne $verification.archive_sha256) {
-    throw 'The release MAME package differs from the exact tested archive.'
-}
-Write-Host "Release: releases/$Date/ (mspacman.7z and 11 physical chip images)"
+Write-Host "Release: releases/$Date/ (11 verified physical chip images only)"

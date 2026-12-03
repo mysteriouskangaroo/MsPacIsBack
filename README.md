@@ -73,8 +73,8 @@ replaces **mspacmnf/pacfast.6f** and ten shared root ROMs: `pacman.6e`,
 replacements also affect other variations that use those ROMs; their original
 behavior is not guaranteed by preserving the archive's structure.
 
-Copy just **mspacman.7z** to another machine's ROM directory. It needs no loose
-ROM folder or separate clone archive. Launch our version with
+Local MAME testing uses **mspacman.7z** in the configured ROM directory. It
+needs no loose ROM folder or separate clone archive. Launch our version with
 **`mame.exe mspacmnf`**. Stock MAME still reports expected checksum differences
 for modified ROMs; its menu's stock-ROM audit can reject them, so use the direct
 command or project launcher.
@@ -99,11 +99,11 @@ Run from the project root:
 ```
 
 The script builds, validates and runs the normal MAME startup checks, then
-copies **mspacman.7z** and the 11 complete physical chip images into
-`releases/YYYYMMDD/`. The archive copy must match the tested build exactly and preserve the original
-merged archive's full structure.
+copies only the 11 complete physical chip images into `releases/YYYYMMDD/`.
+Each image must match the validated build exactly. The complete `mspacman.7z`
+stays local for MAME testing/deployment and must never be included in releases.
 Files are named `mspac-is-back-<socket>-YYYYMMDD.bin`. Running it again for
-the same date updates those files and the complete archive. Commit the dated folder when ready.
+the same date updates those eleven files. Commit the dated folder when ready.
 Build reports stay under `src/mspac-is-back/build/`.
 See [required chips](releases/README.md) for the socket list and hardware notes.
 

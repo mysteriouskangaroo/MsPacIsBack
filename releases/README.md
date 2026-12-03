@@ -1,9 +1,8 @@
 # Ms. Pac Is Back releases
 
-Each dated folder includes **mspacman.7z**, the full merged MAME package,
-with every original variation folder retained. Copy
-that file to your MAME ROM directory and launch `mspacmnf`. No loose ROM
-folder or separate clone archive is needed. The `.bin` files are for chips.
+Each dated folder contains the eleven physical chip `.bin` images only.
+Never include `mspacman.7z` or another complete ROM archive in a release.
+The MAME package stays in the local build and installed MAME directories.
 
 ## Chips needed
 

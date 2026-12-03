@@ -7,13 +7,15 @@ Treat roms/ as immutable, local user inputs. Do not download game ROMs or take
 assets from MAME's installed ZIPs. Initial analysis may import the supplied
 Ms. Pac-Man program chips; normal CPU assembly/validation must use source alone.
 CI must use -SkipPackaging and must not read ROM inputs, package, deploy, or
-run MAME. Never commit supplied inputs, downloaded tools, or intermediate images, except
-for the explicitly requested complete release archive described below.
+run MAME. Never commit supplied inputs, downloaded tools, intermediate images,
+or complete ROM archives.
 The user explicitly requested committable physical release images under
 releases/YYYYMMDD/. Generate these with release.ps1: keep the eleven dated
-chip images and the complete mspacman.7z in each folder, with the chip README
+chip images only in each folder, with the chip README
 at releases/README.md. Release-generation instructions belong in the main README.
 Build logs and verification records stay under build/, not releases/.
+Never put mspacman.7z or any complete ROM archive in releases/; the complete
+package is exclusively local build/test/deployment material.
 
 The stock canonical target in src/originals/ is mspacman: Pac-Man 6E/6F/6H/6J and the scrambled
 U5/U6/U7 daughterboard chips. The Scott Lawrence and jawaidbazyar2 sources
@@ -65,9 +67,9 @@ exact archive alone, verify loaded modified CPU/graphics/PROM regions, and
 deploy to C:/games/mame/MAME 0.158 ROMs/mspacman.7z. Preserve the existing
 first archive backup under build/deployment-backup/; never overwrite it.
 The user requested deleting obsolete ZIPs; retire conflicting loose sets
-outside rompath with recoverable backups. release.ps1 must copy this exact
-tested FULL merged archive alongside the physical chip files and reject a
-package that does not preserve the original structure.
+outside rompath with recoverable backups. release.ps1 must validate the local
+tested FULL merged archive and reject a package that does not preserve the
+original structure, then copy only the eleven physical chip images to releases/.
 
 Use tools/test_mame_package.py for isolated/installed checks, multiple MAME
 versions and real service entry/exit. Older clone-local-override packaging

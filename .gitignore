@@ -6,6 +6,9 @@
 /ghidra_*/
 /build/
 /src/**/build/
+# Complete ROM archives are local build/test material, never release files.
+/releases/**/*.7z
+/releases/**/*.zip
 /src/**/ghidra/*.rep/
 /src/**/ghidra/*.gpr
 /src/**/ghidra/*.lock*

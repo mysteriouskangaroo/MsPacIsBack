@@ -33,12 +33,13 @@ Obsolete ZIPs are deleted as requested; conflicting loose sets or separate
 clone archives are retired outside rompath with recoverable backups. A failed
 atomic replacement restores those moved sets.
 
-Copy just **mspacman.7z** when sharing. Launch **mspacmnf** with the command
+Keep **mspacman.7z** local for MAME testing/deployment. Launch **mspacmnf** with the command
 line or project launcher. Expected stock-catalog checksum warnings remain;
 the stock menu's audit may reject modified ROMs.
 
-`release.ps1` builds and copies this exact FULL merged archive alongside the
-physical chip images, and rejects a package that drops the original structure.
+`release.ps1` validates this exact FULL merged archive locally and rejects a
+package that drops the original structure. It copies only the eleven physical
+chip images to the release folder; complete ROM archives must never be released.
 Release creation commands belong in the main README.
 `package.json` records all replaced/preserved entries and variation folders;
 `verification.json`, `deployment.json` and `mame-smoke.json` record structure,
