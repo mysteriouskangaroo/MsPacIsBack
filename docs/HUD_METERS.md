@@ -1,15 +1,15 @@
 # Board-stat meters
 
 Current board-table progression: speed fills5/8/11/13 of13 pixels for boosts
-33/50/70/80%, selected by BE24 on boards1-5/6-37/38-56/57+. These are display
-tiers computed as floor(boost*13/80), with80% equal100% of the meter;
-movement uses the exact cadence fractions described in
+33/50/60/70%, selected by BE24 on boards1-5/6-18/19-36/37-54. These display
+tiers use user-approved approximate cached constants, with70% equal100%
+of the meter. Movement uses the exact cadence fractions described in
 `GHOST_SPEED_VALIDATION.md`. Energy reads full4DBD:6/5/4/3/2 seconds display
 16/13/10/8/5 of16 pixels, and native no-blue sentinel1 displays empty from
 board19.0779 calls BDF0 to set the board duration before the existing HUD hook.
 Energy is proportional to6 seconds (720 units), so the division by45 computes
 floor(duration/720*16). Whole-pixel rounding explains the visible percentages.
-The70% speed tier uses3 pixels of its five-column last cell. B641 detects2C
+The60% speed tier uses3 pixels of its five-column last cell. B641 detects2C
 and preserves this partial cap; centered2C/AD trims its track to five columns,
 while uncentered instruction77 keeps its original eight-column artwork.
 These values supersede the earlier three-tier progression in the historical
@@ -70,16 +70,16 @@ giving the two meters a SIX-pixel horizontal gap.
 Both stay upright on rotated mazes.
 
 The speed meter shows the board's NORMAL roaming-ghost tier, excluding
-Blinky’s low-dot boosts, blue ghosts, eyes and house movement. Its direct
-proportional scale uses the maximum+80% boost as100%, rounded down to whole
-pixels on the13px track:
+Blinky’s low-dot boosts, blue ghosts, eyes and house movement. Its four cached
+steps approximate the board tier, with maximum+70% full on the13px track.
+The user approved this simpler display, retaining the existing art:
 
 | Boards | Boost | Filled pixels of13 | Approximate fill |
 |---|---|---|---|
-| 1-5 | +33% | 5 | 38.46% (target41.25%) |
-| 6-37 | +50% | 8 | 61.54% (target62.5%) |
-| 38-56 | +70% | 11 | 84.62% (target87.5%) |
-| 57 onward | +80% | 13 | 100% |
+| 1-5 | +33% | 5 | 38.46% |
+| 6-18 | +50% | 8 | 61.54% |
+| 19-36 | +60% | 11 | 84.62% |
+| 37-54 | +70% | 13 | 100% |
 
 Energizer duration reads loaded full4DBD, not a countdown. Native070E indexes
 record0796, selecting a word at0861 and storing it at0779. Board1's720 units
@@ -299,3 +299,8 @@ The focused test checks equal black margins in24 complete HUD rasters, all256
 five-stage history windows and both real initial READY paths. The aggregate
 report is build/five-fruit-hud-final-verification.json. Interactive gameplay
 and physical board/chip/programmer/timing review remain unverified.
+
+December3 update: movement targets now+60% on19-36 and+70% on37-54.
+BE24 uses literal5/8/11/13 constants. Existing meter art, spacing, initial
+READY behavior and cap helper remain exact. No extra art, ROM space, RAM or
+frame calculation is needed. Only physical6J changes for this follow-up.

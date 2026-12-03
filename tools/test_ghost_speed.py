@@ -69,7 +69,7 @@ def main():
         # Divide these targets by the stock normal-mask population, so stock
         # difficulty acceleration cannot compound the requested percentage.
         from fractions import Fraction
-        target=Fraction(133,100) if level<5 else Fraction(3,2) if level<18 else Fraction(17,10) if level<36 else Fraction(9,5)
+        target=Fraction(133,100) if level<5 else Fraction(3,2) if level<18 else Fraction(8,5) if level<36 else Fraction(17,10)
         difficulty=reference[0x68+min(level,20)]
         group=reference[0x796+6*difficulty]
         table=0x330f+42*group

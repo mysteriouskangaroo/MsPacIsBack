@@ -1,6 +1,6 @@
 # Ghost-speed validation: board tiers, stock blue
 
-Recorded December 2, 2026 (America/New_York).
+Recorded December 3, 2026 (America/New_York).
 
 The board table in `src/mspac-is-back/gamerules.md` is authoritative. Its
 33.33% entries preserve the existing exact+33% implementation.
@@ -14,8 +14,8 @@ The fast-chip variation uses normal roaming ghost speeds relative to
 | 2-4 | 33% | 6783 / 5440 | 1.246875 |
 | 5 | 33% | 7581 / 6080 | 1.246875 |
 | 6-18 | 50% | 855 / 608 | 1.40625 |
-| 19-36 | 70% | 969 / 608 | 1.59375 |
-| 37-54 | 80% | 513 / 304 | 1.6875 |
+| 19-36 | 60% | 912 / 608 | 1.5 |
+| 37-54 | 70% | 969 / 608 | 1.59375 |
 
 The different sampling windows cover complete fractional-scheduler and
 movement-mask periods. Board 5's original speed increase is cancelled,
@@ -27,7 +27,8 @@ settings are not measured.
 Blinky still selects the original low-dot masks on every board. His Elroy
 boost relative to the other ghosts is preserved: on late boards the first
 boost is 20/19 and the second is 21/19. Over the same 608-frame window,
-late-board Blinky moves 1020 or 1071 pixels versus 969 for ordinary ghosts.
+boards19-36 use960/1008 pixels versus912 for ordinary ghosts; boards37-54
+use1020/1071 versus969.
 Tunnel masks retain their proportional slowdown. Blue, flashing and blue
 in tunnels retain original speed; each ghost's own blue flag controls the
 exception. Eyes and house movement remain unchanged.
@@ -38,8 +39,8 @@ exception. Eyes and house movement remain unchanged.
   original player speedup, startup entry points and bank mappings.
 - Two-pass checksum compensation: original startup failure branch retained,
   even/odd byte-lane sums zero in all three checked base ROMs.
-- 41 ROM-free source/deployment regression tests.
-- Exact complete merged archive and all nine matching clone overrides pass
+- 47 ROM-free source/deployment regression tests.
+- Exact complete merged archive alone passes
   MAME startup/attract/coin/start/RAM/video checks and are deployed normally.
 - 434 RAM-seeded movement/collision scenarios across boards1,2,4,5,6,9,10,
   18,19,36,37,54,55,256, including actual stock movement masks and both Elroy stages.
@@ -51,18 +52,18 @@ exception. Eyes and house movement remain unchanged.
   the movement scenarios. The selector jumps from97E0 to HIGH6J BDC0,
   before the97F0 trap.4FC0/1 holds a16-bit phase;4FC2 remembers the board.
   Exact fractions33/100,59/340,19/380 cancel native board1/2/5 acceleration;
-  later tiers use7/38,13/38,8/19. One extra unused work-RAM byte is allocated.
+  later tiers use7/38,10/38,13/38. One extra unused work-RAM byte is allocated.
 - Installed-ROM rotation checks and maze progression across all 256 board
   values, plus54 natural board starts through Act6 and54 rack-skip starts
   with their sprite color attributes.
 - 1024 all-board native difficulty/energizer activation/expiry cases, covering
   both players and normal/hard difficulty; both native Elroy masks and low-dot
   thresholds are preserved. Movement ratios above use standard difficulty.
-- Proportional bottom bars: floor(boost*13/80)=5/8/11/13 speed pixels;
+- Proportional bottom bars: cached approximate5/8/11/13 speed pixels for33/50/60/70% tiers;
   energy uses floor(full4DBD/45), with6 seconds/720 units equal16/16 pixels.
   Centered3px speed cap2C/AD preserves a true11/13 fill and the6px gap.
-- All 76 unrelated merged-set entries preserved; only clone-local chips
-  and the already established character-graphics changes are supplied.
+- All77 original archive members and16 variation folders preserved; exactly
+  eleven existing members replaced and the other66 preserved byte for byte.
 
 Tests use actual Z80 pixel/mask write taps. Expected speeds derive from the
 requested target and source-built stock mask populations, rather than a
@@ -78,15 +79,15 @@ starts use the real rack-test DIP. Neither plays complete mazes.
 ## Artifacts and physical installation
 
 Installed archive: `C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
-Local archive: `src/mspac-is-back/build/merged-roms/mspacman.7z`.
-Keep its nine clone-local loose overrides beside it under `mspacmnf/`.
+Local archive: `src/mspac-is-back/build/mame-roms/mspacman.7z`.
+No loose overrides or other game archive is required.
 Current source/archive/companion digests are recorded in the generated
 verification and deployment reports. The first installed archive remains
 recoverable in `build/deployment-backup/mspacman.pre-build.7z`.
 
 Physical CPU outputs are in `src/mspac-is-back/build/chips/`; U5/U6/U7
 files use physical address/data encoding, not decoded CPU address order.
-This board-table and bar-scale change updates6E,6F,6H,6J,U5,U6 and5E.
+This speed reduction and cached meter-scale update changes6J only.
 For the complete current variation,
 the changed CPU chips relative to the fast reference are 6E, 6F, 6H, 6J,
 U5,U6 and U7. This board-table change leaves the preceding U7,5F and PROMs

@@ -25,7 +25,7 @@ speed times1.33 on boards1-5,1.50 on6-18,1.70 on19-36 and1.80 on37-54.
 retaining individual blue, tunnel, house and living-state gates.97D0 resets
 the16-bit phase4FC0/1 when overall4E13 differs from remembered4FC2, then calls
 the HIGH6J selectorBDC0. Its exact extra fractions33/100,59/340,19/380 cancel
-native15/17/19 populations on boards1,2-4,5; later tiers use7/38,13/38,8/19.
+native15/17/19 populations on boards1,2-4,5; later tiers use7/38,10/38,13/38.
 No player movement code changes. Blinky keeps the ORIGINAL per-board Elroy
 masks and both low-dot thresholds on EVERY board; the same pass fraction
 preserves each mask's proportional speed advantage. Contact is checked before
@@ -49,7 +49,8 @@ sampling. Nine fixed history pairs now occupy8060..8071, followed by four
 risk pairs8072..8079.80B0 wraps to8072;81B0 maps the oldest of five stages to
 the new cycle.0FF1 colors only the risk-Galaxian corner (pointer8079).
 BE40 reuses the original80BB native-icon continuation; no graphics change.
-BE24 selects floor(boost*13/80)=5/8/11/13 HUD pixels. Initial READY, cutscene hiding and game-over
+BE24 selects cached approximate5/8/11/13 HUD pixels for33/50/60/70% boosts;
+70% is full. The user approved approximation so existing art/layout stays exact. Initial READY, cutscene hiding and game-over
 cleanup retain their existing ownership; energy reads the full loaded value,
 with6 seconds/720 units equal100% (16 pixels). B641 preserves partial3px
 speed caps instead of overwriting them full; centered2C/AD uses a five-column
@@ -160,8 +161,8 @@ gameplay correctness are not established by this trace.
 ## Board-based speed tiers with stock blue movement
 
 Baseline: `../speedup-originals/`, recorded in `BASELINE.json`. The fast-chip
-player behavior is preserved. Normal roaming ghosts target +33% on board 1,
-+50% on boards 2-13, and +70% from board 14, relative to STOCK BOARD-1 normal
+player behavior is preserved. Normal roaming ghosts target +33% on boards1-5,
++50% on6-18, +60% on19-36 and +70% on37-54, relative to STOCK BOARD-1 normal
 ghosts. This replaces the former 3/2 multiplier; original difficulty speed
 increases must not compound these targets.
 
@@ -176,25 +177,27 @@ MAME tests verify this schedule. Other difficulty settings are not measured.
 | Boards | Extra passes / original passes | Total multiplier of that board's stock masks | Normal pixels/frame | Relative to stock board 1 |
 | --- | --- | --- | --- | --- |
 | 1 | 33/100 | 133/100 | 399/320 | 1.33 |
-| 2-4 | 11/34 | 45/34 | 45/32 | 1.50 |
-| 5-13 | 7/38 | 45/38 | 45/32 | 1.50 |
-| 14+ | 13/38 | 51/38 | 51/32 | 1.70 |
+| 2-4 | 59/340 | 399/340 | 399/320 | 1.33 |
+| 5 | 19/380 | 399/380 | 399/320 | 1.33 |
+| 6-18 | 7/38 | 45/38 | 45/32 | 1.50 |
+| 19-36 | 10/38 | 48/38 | 48/32 | 1.60 |
+| 37-54 | 13/38 | 51/38 | 51/32 | 1.70 |
 
 The hook remains `1047 -> 1F9A`, with nine NOPs preserving continuation
 `1053`. Every original four-ghost pass still executes. During active play
 (`4E00=3`, `4E04=3`), selector `97D0` reads overall zero-based board `4E13`.
-`4FC0` is a fractional accumulator: add the numerator once per original
+`4FC0/1` is a16-bit fractional accumulator: add the numerator once per original
 slice, consume the denominator when reached, and schedule one extra pass.
-`4FC1` records the prior board; changing boards resets fractional phase
-before using the new denominator. Both bytes are above the initial downward
+`4FC2` records the prior board; changing boards resets fractional phase
+before using the new denominator. All three bytes are above the initial downward
 growing stack at `4FC0`; startup clears this RAM and stock code leaves it unused.
 The scheduler keeps its public entry at `1F9A` and sprite helper at `1FEE`.
 
 The original four-ghost pass now lives at `97C4`; `97D0` selects the tier.
 `97C4-97EF` was unreachable FF padding and unused credit text, after the
 terminal jump at `97C1`. The canonical tree retains that trailer. The selector
-jumps from `97ED` to fixed-ROM tail `1FE6`, which distinguishes boards 5-13
-from 14+. Its last fetched U6 byte is `97EF`: `97F0-97F7` are decoder-disable
+jumps from `97E0` to HIGH6J `BDC0` for the overall-board fractions. It returns
+before the decode trap: `97F0-97F7` are decoder-disable
 traps, including instruction/operand reads, and must not be crossed. The
 original unused greeting at `97F0` is retained but never executed. No live
 intermission code or script data is reused. Only the active game

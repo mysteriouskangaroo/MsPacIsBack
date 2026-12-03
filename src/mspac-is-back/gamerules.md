@@ -4,7 +4,7 @@ Based on the original `mspacmnf` speedup-chip version.
 
 - Ms. Pac-Man retains the original fast-chip movement behavior.
 - Normal roaming ghosts move +33% on boards 1-5, +50% on boards 6-18,
-  +70% on boards 19-36, and +80% on boards 37-54, relative to unmodified
+  +60% on boards 19-36, and +70% on boards 37-54, relative to unmodified
   board-1 normal ghosts. The table's 33.33% preserves the existing exact +33%.
   These targets
   cancel the stock board-2/5 speed increases instead of compounding them.
@@ -85,8 +85,9 @@ Based on the original `mspacmnf` speedup-chip version.
   level ends. Energizer effects pause the countdown; their immediate reversals
   do not restart it or draw another interval. Eye warnings follow the actual
   paused schedule and begin three game seconds before each timed reversal.
-- HUD speed fills are5/8/11/13 of13 pixels for the33/50/70/80% tiers,
-  computed as floor(boost*13/80). The80% boost is100% of this meter;
+- HUD speed fills are5/8/11/13 of13 pixels for the33/50/60/70% tiers.
+  These are user-approved approximate cached steps, reusing the existing art.
+  The70% boost fills the meter;
   board1 remains visibly filled. Blinky's extra low-dot boost is not the meter input.
   Energizer fill is floor(duration*16/6) pixels, with6 seconds equal100%;
   it reads the full board duration, not its remaining countdown.
@@ -131,8 +132,8 @@ Board   Energizer Time  Ghost Speed                 Randomized reversal   Fruit
 16	    2	              50%                         12-19                  Banana-question
 17	    2               50%                         12-19                  Galaxian-question
 18	    2               50%                         12-19                  Apple-question
-19-36   0 (none)        70%                         5-12                  Continues rotation between 4 ? awards
-37-54   0 (none)        80%                         5-12                  Continues rotation between 4 ? awards
+19-36   0 (none)        60%                         5-12                  Continues rotation between 4 ? awards
+37-54   0 (none)        70%                         5-12                  Continues rotation between 4 ? awards
 
 
 Build: `./build.ps1`. Play: `./tools/Start-Mame.ps1` (selects `mspacmnf`).

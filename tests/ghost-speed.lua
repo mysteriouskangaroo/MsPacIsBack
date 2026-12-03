@@ -34,7 +34,7 @@ end
 local table_levels=os.getenv("MSPAC_TABLE_LEVELS") or "0,1,3,4,12,13,29,45,61,255"
 for value in table_levels:gmatch("%d+") do
     local level=tonumber(value)
-    local denominator=level==0 and 100 or level<4 and 340 or level<5 and 380 or level<36 and 38 or 19
+    local denominator=level==0 and 100 or level<4 and 340 or level<5 and 380 or 38
     for _,mode in ipairs({"normal","elroy1","elroy2","frightened","tunnel"}) do
         modes[#modes+1]={mode=mode,pattern=0,frames=16*denominator,level=level,stock_patterns=true}
     end

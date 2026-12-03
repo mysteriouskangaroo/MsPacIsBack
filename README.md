@@ -10,7 +10,7 @@ An illustrated instruction sheet follows the character introductions, with
 fruit values first and aligned image/text rows revealed one line at a time.
 See [instruction layout and validation](docs/ATTRACT_INSTRUCTIONS.md).
 Ms. Pac-Man keeps her fast-chip behavior. Normal roaming ghosts move **33%
-faster on boards1-5,50% on6-18,70% on19-36 and80% on37-54**,
+faster on boards1-5,50% on6-18,60% on19-36 and70% on37-54**,
 all relative to unmodified board-1 ghosts. These targets replace the stock
 speed increases rather than compounding them. Blinky retains his low-dot
 boosts on every board, and tunnels retain their proportional slowdown.

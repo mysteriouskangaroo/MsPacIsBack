@@ -1009,7 +1009,7 @@ def build(args):
                 if enabled[cursor:cursor+len(record)]!=record:raise ValueError('Act6 text metadata differs from native-font source')
                 cursor+=len(record)
             if cursor!=0x388f or enabled[cursor]!=0:raise ValueError('Act6 text overlaps intro/animation helper')
-            for address,expected in ((0xbde0,'fe12d8110d00fe24'),(0xbe2f,'fe12'),(0xbe35,'fe24')):
+            for address,expected in ((0xbde0,'fe12d8110a00fe24'),(0xbe2f,'fe12'),(0xbe35,'fe24')):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):raise ValueError('Speed/HUD tiers must change at boards19 and37')
             checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby rises upright32 frames, holds24px high for64 frames completing two spins, then descends upright32 frames in128-frame cycles; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six retired5E glyphs27/11/1F/2F/77/8F; native startup grid3C-3F retained; live32FF tables/decoder traps retained')
         if args.tree=='mspac-is-back':
@@ -1037,7 +1037,7 @@ def build(args):
                 raise ValueError('Center the48px HUD group at x88..135 with8px margins between five lives and five fruits')
             if enabled[0x2306:0x2309]!=bytes.fromhex('c32e2c') or enabled[0x2c2e:0x2c38]!=bytes.fromhex('3a044ed61ffe05d26d16') or enabled[0x2bf4:0x2bf7]!=bytes.fromhex('c39387'):
                 raise ValueError('Cutscene HUD gate must suppress1F..23 in bypassed seven-fruit tail2C2E; retain enabled8793 history redirect')
-            checks.append('HUD meters: direct proportion to80% boost on13px speed track (5/8/11/13 filled);6sec reference on16px energy track (floor(full4DBD/45)); fixed48px group/8px outer margins/6px gap; initial READY; intermission1F..23 clear/24 restore; five lives/five fruit; no new meter RAM or per-frame code')
+            checks.append('HUD meters: cached approximate steps for33/50/60/70% boosts on13px speed track (5/8/11/13 filled;70% full);6sec reference on16px energy track (floor(full4DBD/45)); fixed48px group/8px outer margins/6px gap; initial READY; intermission1F..23 clear/24 restore; five lives/five fruit; no new meter RAM or per-frame code')
         if manifest.get('clearing_bonus'):
             if manifest['clearing_bonus']!={'maximum_points':5000,'deadline_frames':5400,'round_to_points':10,'ram':'4FC3-4FCD','flash_half_period_frames':30}:
                 raise ValueError('Clearing bonus metadata must match the reviewed assembly/timer allocation')

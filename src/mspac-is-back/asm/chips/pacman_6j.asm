@@ -1667,11 +1667,11 @@ BOARD_GHOST_FRACTION EQU $+$8000
     LD DE,7
     CP 18
     RET C
-    LD DE,13
+    LD DE,10 ; +60%: (15*1.60/19)-1 =10/38.
     CP 36
     RET C
-    LD BC,19
-    LD DE,8
+    LD BC,38
+    LD DE,13 ; +70%: (15*1.70/19)-1 =13/38.
     RET
     ASSERT $ <= $3DF0
     DS $3DF0-$,0
@@ -1710,19 +1710,19 @@ ACT6_ZERO_LIVES EQU $+$8000
     ASSERT $ == $3E24
     DS $3E24-$,0
 BOARD_SPEED_HUD EQU $+$8000
-; Direct proportion to80% max, rounded down to whole pixels on13px track.
-;33% remains visibly nonzero: floor(33*13/80)=5. No minimum-offset scale.
+; User-approved approximate meter steps:5/8/11/13 for+33/+50/+60/+70%.
+; Cached constants reuse the existing glyphs;70% is full. No new art or RAM.
     LD A,($4E13)
-    LD C,33*13/80
+    LD C,5 ; +33%, low tier
     CP 5
     JR C,BOARD_SPEED_HUD_READY
-    LD C,50*13/80
+    LD C,8 ; +50%
     CP 18
     JR C,BOARD_SPEED_HUD_READY
-    LD C,70*13/80
+    LD C,11 ; +60%
     CP 36
     JR C,BOARD_SPEED_HUD_READY
-    LD C,80*13/80
+    LD C,13 ; +70%, full
 BOARD_SPEED_HUD_READY:
     JP $2110
     ASSERT $ <= $3E40

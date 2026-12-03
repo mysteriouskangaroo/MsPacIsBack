@@ -115,7 +115,7 @@ mspacmnf); mspac-is-back now derives from that verified reference. Its package
 is the full merged mspacman.7z with shared replacements and the fast clone ROM. Keep the slow stock originals
 as a separate reference. The authoritative progression is the board table in
 src/mspac-is-back/gamerules.md. Normal roaming ghost speeds are +33% on boards1-5,
-+50% on6-18,+70% on19-36 and+80% on37-54, relative to stock board-1 normal ghosts.
++50% on6-18,+60% on19-36 and+70% on37-54, relative to stock board-1 normal ghosts.
 The table's33.33% explicitly means the existing exact+33% implementation.
 Cancel the stock board-2/5 acceleration rather than compounding it. Preserve
 Blinky's original per-board Elroy/normal ratios and proportional tunnel slowdown.
@@ -448,9 +448,11 @@ when fewer lives/fruits show. Both rows400D..4012/402D..4032 draw the8px art
 four pixels down, leaving4px above/below in the16px HUD. Padding402C/4033
 stays blank during play. HUD stays upright when rotated.
 User approved narrower bars for spacing. Speed now has a13px track and
-5/8/11/13 filled pixels for boosts33/50/70/80, computed as floor(boost*13/80).
+5/8/11/13 filled pixels for boosts33/50/60/70. The user explicitly approved
+approximate cached steps rather than exact proportional pixel math;70% is full.
+Keep these fixed constants and reuse the existing art, with no new ROM/RAM allocation.
 This is presentation only; actual movement rules stay unchanged. Centered
-glyphs2C/AD form the3px partial five-column cap for70%; native instruction77
+glyphs2C/AD form the3px partial five-column cap for60%; native instruction77
 stays intact. B641 preserves that partial cap instead of overwriting it full.
 After shared drawing,211A JP B641 replaces final speed cell4010/4030
 with both halves of the five-column end cap, preserving its red/empty palette. Last three

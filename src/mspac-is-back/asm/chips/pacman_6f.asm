@@ -702,7 +702,7 @@ GHOST_BLINK_DONE:
 ; Board setup only, entered by22FD after native history. Native task070E's
 ; final history call already clobbers AF/BC/DE/HL; IX/IY stay untouched.
 HUD_SPEED_SELECT:
-    JP $BE24 ; floor(boost*13/80):5/8/11/13 pixels, max80%.
+    JP $BE24 ; cached approximate5/8/11/13 pixels for+33/+50/+60/+70%; max70%.
     ASSERT $ == $1670
 ; Enabled U5 overlay2D62 routes music selection here. Only the final owner
 ; selects Chase index2 regardless of the board; all other music stays native.
@@ -1717,12 +1717,12 @@ FRUIT_THEN_TUNNEL_GATE:
 ;
 ; Caller $1017 runs twice per video frame. Keep both stock ghost passes,
 ; then add fractional non-blue passes selected by overall board $4E13.
-; Targets are +33%, +50%, +70%, +80% relative to STOCK BOARD-1 normal ghosts,
+; Targets are +33%, +50%, +60%, +70% relative to STOCK BOARD-1 normal ghosts,
 ; not multipliers on top of the original game's rising difficulty speeds.
 ; Original normal populations are 15/32, 17/32, 19/32 (boards 1, 2-4, 5+).
 ; First five boards all retain the CURRENT board1 target, exactly +33%.
 ; Bonus fractions33/100,59/340,19/380 cancel native populations15/17/19.
-; Boards6-18 use7/38;19-36 use13/38;37-54 use8/19 extra passes.
+; Boards6-18 use7/38;19-36 use10/38;37-54 use13/38 extra passes.
 ; Blinky still selects his original Elroy masks: preserve each board's
 ; proportional low-dot boost. Blue/tunnel mask selection stays in stock code.
 ;
