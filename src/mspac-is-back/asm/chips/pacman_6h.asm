@@ -146,7 +146,7 @@ HUD_BAR_GLYPHS:
     ASSERT $ == $2130
 ; $2130-$2194 is bypassed legacy Pac-Man ActI (enabled $2108 -> $3435).
 ; Preserve decoder trap $2120-$2127 and shared intermission finish $2195.
-; Both entry points use the same picker. It owns only scheduler deadlines and
+; The two entries share deadline storage. They own only scheduler deadlines and
 ; counter, preserves all caller registers/flags, and excludes attract/service.
 ; The event gate retains inactive-state behavior; setup runs during READY.
 RANDOM_REVERSAL_REARM:
@@ -160,7 +160,7 @@ RANDOM_REVERSAL_REARM:
     ASSERT $ == $2140
 RANDOM_REVERSAL_LOAD:
     LDIR ; complete the original fourteen-byte difficulty copy first
-    JP $BC00 ; same picker on every life/board; preserve native LDIR outputs
+    JP $BC05 ; fixed opening warning at4s; preserve native LDIR outputs
     ASSERT $ == $2145
 ; Former padding after the shared reversal loader;2140 tail-jumps away.
 ;00E0 calls after native4C02->4C22 copy and BEFORE priority swaps. Recolor

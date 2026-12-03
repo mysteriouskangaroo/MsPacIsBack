@@ -9,7 +9,7 @@ local frame,first_warning,traps=0,-1,0;local records,events,failures,taps={},{},
 local function word(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function minimum(board)return board<=5 and 1620 or board<=9 and 1140 or board<=18 and 720 or 300 end
 local function in_range(value,board)return value>=minimum(board) and value<=minimum(board)+420 and value%60==0 end
-local initial=nil;local deadline=nil;local round=1;local waiting=false;local left_active=false;local completing=false;local completed=false;local seen_events=0;local rounds,loads={},{}
+local initial=nil;local deadline=nil;local pursuit_start=-1;local round=1;local waiting=false;local left_active=false;local completing=false;local completed=false;local seen_events=0;local rounds,loads={},{}
 local irq_start,max_irq,irq_samples,irq_reversal,max_any_irq=nil,0,0,false,0
 local function finish()
  if #events<6 then failures[#failures+1]="expected six actual timed reversals" end
@@ -40,6 +40,7 @@ emu.register_frame_done(function()
  if frame==760 then coin:set_value(1) elseif frame==764 then coin:set_value(0) elseif frame==800 then start:set_value(1) elseif frame==804 then start:set_value(0) end
  if frame==850 then
   taps[#taps+1]=mem:install_write_tap(0x4dc1,0x4dc1,"real_reversal_index",function(offset,data,mask)
+   if cpu.state.PC.value==0xbc6e and irq_start then irq_reversal=true end -- include pursuit-onset IRQ
    if cpu.state.PC.value==0x0e62 and mem:read_u8(0x4e13)==requested-1 then events[#events+1]=tostring(word(0x4dc2)) end
   end)
   taps[#taps+1]=mem:install_read_tap(0x1600,0x1607,"blink_gameplay_gap",function()traps=traps+1 end)
@@ -57,7 +58,7 @@ emu.register_frame_done(function()
  end
  if completing then
   if mem:read_u8(0x4e13)==requested and mem:read_u8(0x4e04)==3 then
-   if not in_range(word(0x4d86),requested+1) or word(0x4d88)~=word(0x4d86) or word(0x4dc2)>=word(0x4d86) or mem:read_u8(0x4dc1)~=0 then failures[#failures+1]="next board did not draw a fresh board-tier interval" end
+   if word(0x4d86)~=420 or word(0x4d88)~=420 or word(0x4dc2)>=240 or mem:read_u8(0x4dc1)~=0 then failures[#failures+1]="next board did not reset fixed opening timing" end
    completed=true;finish();return
   end
   if mem:read_u8(0x4e04)==3 then
@@ -69,13 +70,13 @@ emu.register_frame_done(function()
  if waiting then
   if mem:read_u8(0x4e04)~=3 then left_active=true end
   if not left_active or mem:read_u8(0x4e04)~=3 then return end
-  waiting=false;initial=nil;deadline=nil;events={};first_warning=-1;loads={};seen_events=0
+  waiting=false;initial=nil;deadline=nil;events={};first_warning=-1;pursuit_start=-1;loads={};seen_events=0
  end
  if mem:read_u8(0x4e04)==3 then
   -- Preserve the real timer, schedules, movement, ghost AI and reversal flags.
   -- Keep the player offscreen; this harness is never needed by the game.
   for _,a in ipairs({0x4d08,0x4d09,0x4d39,0x4d3a}) do mem:write_u8(a,0x20) end
-  if not deadline then initial=word(0x4d86);deadline=word(0x4d88);if not in_range(initial,requested) or initial~=deadline then failures[#failures+1]="initial interval out of range" end end
+  if not deadline then initial=word(0x4d86);deadline=word(0x4d88);if initial~=420 or initial~=deadline then failures[#failures+1]="opening interval must be420 ticks" end end
   local changed=#events~=seen_events
   if changed then
    if #events~=seen_events+1 or word(0x4dc2)~=0 then failures[#failures+1]="timed event did not rebase once" end
@@ -84,6 +85,10 @@ emu.register_frame_done(function()
   elseif word(0x4d88)~=deadline then failures[#failures+1]="deadline changed without a timed event" end
   seen_events=#events
   local clock=word(0x4dc2);local slot=mem:read_u8(0x4dc1)
+  if #events==0 then
+   if slot~=(clock>=240 and 1 or 0) then failures[#failures+1]="pursuit did not start with first warning" end
+   if slot==1 and pursuit_start<0 then pursuit_start=clock end
+  elseif slot~=1 then failures[#failures+1]="pursuit lost after reversal" end
   local delta=word(0x4d86+slot*2)-clock
   local expected=slot<7 and delta>=1 and delta<=180 and ((180-delta)%32)<16 and mem:read_u8(0x4da6)==0
   local shapes={};local blink=false
@@ -107,7 +112,8 @@ emu.register_frame_done(function()
   if #events>=6 and clock>=200 then
    if tonumber(events[1])~=initial or first_warning~=initial-180 or #loads~=#events then failures[#failures+1]="recurring life timing mismatch" end
    for i=2,#events do if tonumber(events[i])~=tonumber(loads[i-1]) then failures[#failures+1]="next event missed freshly selected deadline" end end
-   rounds[#rounds+1]='{"initial_deadline":'..initial..',"first_warning":'..first_warning..',"events":['..table.concat(events,",")..'],"intervals":['..table.concat(loads,",")..']}'
+   if pursuit_start~=240 or pursuit_start~=first_warning then failures[#failures+1]="first warning and pursuit must coincide at240 ticks" end
+   rounds[#rounds+1]='{"initial_deadline":'..initial..',"first_warning":'..first_warning..',"pursuit_start":'..pursuit_start..',"events":['..table.concat(events,",")..'],"intervals":['..table.concat(loads,",")..']}'
    if round==1 then
     round=2;waiting=true;left_active=false;mem:write_u8(0x4da5,1);mem:write_u8(0x4dc5,0);mem:write_u8(0x4dc6,0);return
    end

@@ -403,7 +403,7 @@ class SourceValidationTests(unittest.TestCase):
             driver=root/'docs/references/mame/pacman.cpp'
             driver.parent.mkdir(parents=True)
             shutil.copy2(ROOT/'docs/references/mame/pacman.cpp',driver)
-            (root/'project.json').write_text(json.dumps({'assembler':str(assembler),'rom_inputs':'absent/roms','merged_deployment':{'tree':'mspac-is-back','template':'absent/mspacman.7z','template_folder':'absent/roms','rom_directory':'absent/installed'}}))
+            (root/'project.json').write_text(json.dumps({'assembler':str(assembler),'rom_inputs':'absent/roms','deployment':{'tree':'mspac-is-back','rom_directory':'absent/installed'}}))
             with patch.object(project,'ROOT',root):
                 project.build(SimpleNamespace(tree='originals',assembler=None,skip_packaging=True))
             result=json.loads((root/'src/originals/build/verification.json').read_text())
@@ -437,7 +437,7 @@ class SourceValidationTests(unittest.TestCase):
             driver=root/'docs/references/mame/pacman.cpp'
             driver.parent.mkdir(parents=True)
             shutil.copy2(ROOT/'docs/references/mame/pacman.cpp',driver)
-            (root/'project.json').write_text(json.dumps({'assembler':str(assembler),'rom_inputs':'absent/roms','merged_deployment':{'tree':'mspac-is-back','template':'absent/mspacman.7z','template_folder':'absent/roms','rom_directory':'absent/installed'}}))
+            (root/'project.json').write_text(json.dumps({'assembler':str(assembler),'rom_inputs':'absent/roms','deployment':{'tree':'mspac-is-back','rom_directory':'absent/installed'}}))
             with patch.object(project,'ROOT',root):
                 project.build(SimpleNamespace(tree='mspac-is-back',assembler=None,skip_packaging=True))
             output=root/'src/mspac-is-back/build'
@@ -459,7 +459,38 @@ class SourceValidationTests(unittest.TestCase):
 
 
 
-    def test_merged_deployment_keeps_first_backup_on_rebuild(self):
+    def test_merged_replacements_use_existing_shared_paths(self):
+        chips={name:b'assembled CPU' for name,_,_ in project.CHIPS}
+        assets={name:b'generated or supplied asset' for name,_ in project.ASSETS}
+        paths={'mspacmnf/pacfast.6f','pacman.6e','pacman.6h','pacman.6j',
+               'u5','u6','u7','5e','5f','82s123.7f','82s126.4a',
+               'pacman.6f','82s126.1m','82s126.3m','another-variation/program'}
+        replacements=project.game_archive_replacements(chips,assets,{'pacman.6f':'pacfast.6f'},paths)
+        self.assertEqual(len(replacements),11)
+        self.assertEqual({name for name in replacements if '/' in name},{'mspacmnf/pacfast.6f'})
+        self.assertEqual(replacements['u6'],chips['u6'])
+        self.assertEqual(replacements['mspacmnf/pacfast.6f'],chips['pacman.6f'])
+        self.assertNotIn('pacman.6f',replacements)
+        self.assertNotIn('82s126.1m',replacements)
+        with self.assertRaisesRegex(ValueError,'existing'):
+            project.game_archive_replacements(chips,assets,{'pacman.6f':'pacfast.6f'},paths-{'u6'})
+
+    def test_merged_validation_rejects_dropped_or_added_paths(self):
+        before={'u6':{'size':4096,'crc':'stock'},'other-variation/program':{'size':4096,'crc':'preserve'}}
+        after={**before,'u6':{'size':4096,'crc':'built'}}
+        project.verify_merged_members(before,after,{'u6':b'built'})
+        for invalid in ({'u6':after['u6']},{**after,'mspacmnf/u6':after['u6']}):
+            with self.subTest(paths=list(invalid)):
+                with self.assertRaisesRegex(ValueError,'every original member path'):
+                    project.verify_merged_members(before,invalid,{'u6':b'built'})
+
+    def test_merged_validation_rejects_unrelated_variation_changes(self):
+        before={'u6':{'size':4096,'crc':'stock'},'other-variation/program':{'size':4096,'crc':'preserve'}}
+        changed={**before,'other-variation/program':{'size':4096,'crc':'wrong'}}
+        with self.assertRaisesRegex(ValueError,'unrelated original variation'):
+            project.verify_merged_members(before,changed,{'u6':b'built'})
+
+    def test_game_deployment_keeps_first_backup_on_rebuild(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             target=root/'installed'
@@ -475,85 +506,64 @@ class SourceValidationTests(unittest.TestCase):
             source.write_bytes(b'first rebuilt archive')
             settings={'rom_directory':str(target)}
             with patch.object(project,'ROOT',root):
-                result=project.deploy_merged_archive(source,settings,output)
+                result=project.deploy_game_archive(source,settings,output)
                 backup=Path(result['backup'])
                 self.assertEqual(backup.read_bytes(),b'first original archive')
                 self.assertEqual(installed.read_bytes(),b'first rebuilt archive')
                 source.write_bytes(b'second rebuilt archive')
-                project.deploy_merged_archive(source,settings,output)
+                project.deploy_game_archive(source,settings,output)
                 self.assertEqual(backup.read_bytes(),b'first original archive')
                 self.assertEqual(installed.read_bytes(),b'second rebuilt archive')
             self.assertEqual(unrelated.read_bytes(),b'untouched')
 
-    def test_clone_override_deploys_and_preserves_first_backup(self):
+    def test_game_deployment_retires_loose_set_and_deletes_obsolete_zips(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             target=root/'installed'
             (target/'mspacmnf').mkdir(parents=True)
-            (target/'mspacman.7z').write_bytes(b'old archive')
-            installed_u6=target/'mspacmnf/u6'
-            installed_u6.write_bytes(b'old U6')
-            output=root/'out'
-            archive=output/'merged-roms/mspacman.7z'
-            override=archive.parent/'mspacmnf/u6'
-            override.parent.mkdir(parents=True)
-            archive.write_bytes(b'new archive')
-            override.write_bytes(bytes([0xa5])*4096)
+            (target/'mspacmnf/u6').write_bytes(b'old loose U6')
+            (target/'mspacmnf.zip').write_bytes(b'obsolete clone ZIP')
+            (target/'mspacman.zip').write_bytes(b'obsolete parent ZIP')
+            (target/'unrelated.zip').write_bytes(b'preserve')
+            source=root/'mspacman.7z';source.write_bytes(b'complete archive')
             with patch.object(project,'ROOT',root):
-                result=project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override)
-                state=json.loads(Path(result['clone_override']['first_deployment_record']).read_text())
-                backup=Path(state['backup'])
-                self.assertEqual(backup.read_bytes(),b'old U6')
-                self.assertEqual(installed_u6.read_bytes(),override.read_bytes())
-                override.write_bytes(bytes([0x5a])*4096)
-                project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override)
-                self.assertEqual(backup.read_bytes(),b'old U6')
-                self.assertEqual(installed_u6.read_bytes(),override.read_bytes())
+                result=project.deploy_game_archive(source,{'rom_directory':str(target)},root)
+            self.assertFalse((target/'mspacmnf').exists())
+            self.assertFalse((target/'mspacmnf.zip').exists())
+            self.assertFalse((target/'mspacman.zip').exists())
+            self.assertEqual((target/'mspacman.7z').read_bytes(),b'complete archive')
+            self.assertEqual((target/'unrelated.zip').read_bytes(),b'preserve')
+            retired=result['retired_legacy_sets'][0]
+            self.assertEqual((Path(retired['backup'])/'u6').read_bytes(),b'old loose U6')
 
-    def test_failed_archive_deploy_restores_prior_clone_override(self):
+    def test_failed_archive_deploy_restores_prior_loose_set(self):
         with tempfile.TemporaryDirectory() as directory:
-            # Equivalent path spellings reproduce the Windows-runner failure
-            # without requiring an NTFS short-name alias or symlink privilege.
-            anchor=Path(directory)/'path-alias'
-            anchor.mkdir()
+            anchor=Path(directory)/'path-alias';anchor.mkdir()
             root=anchor/'..'
             target=root/'installed'
             (target/'mspacmnf').mkdir(parents=True)
-            (target/'mspacman.7z').write_bytes(b'old archive')
-            installed_u6=target/'mspacmnf/u6'
-            installed_u6.write_bytes(b'old U6')
-            installed_u5=target/'mspacmnf/u5'
-            installed_u5.write_bytes(b'old U5')
-            output=root/'out'
-            archive=output/'merged-roms/mspacman.7z'
-            override=archive.parent/'mspacmnf/u6'
-            override.parent.mkdir(parents=True)
-            archive.write_bytes(b'new archive')
-            override.write_bytes(bytes([0xa5])*4096)
-            override5=override.with_name('u5')
-            override5.write_bytes(bytes([0x5a])*2048)
+            (target/'mspacmnf/u6').write_bytes(b'old U6')
+            installed=target/'mspacman.7z';installed.write_bytes(b'old archive')
+            (target/'mspacmnf.zip').write_bytes(b'old ZIP')
+            source=root/'mspacman.7z';source.write_bytes(b'new archive')
             replace=project.os.replace
-            failures_injected=[]
-            expected_destination=(target/'mspacman.7z').resolve()
+            failures=[]
             def fail_archive(source,destination):
-                if Path(destination).resolve()==expected_destination:
-                    # Fail after both companion chips really changed, so the
-                    # subsequent assertions exercise rollback, not just setup.
-                    self.assertEqual(installed_u6.read_bytes(),override.read_bytes())
-                    self.assertEqual(installed_u5.read_bytes(),override5.read_bytes())
-                    failures_injected.append(destination)
+                if Path(destination).resolve()==installed.resolve():
+                    self.assertFalse((target/'mspacmnf').exists())
+                    failures.append(destination)
                     raise OSError('simulated archive-replacement failure')
                 return replace(source,destination)
-            with patch.object(project,'ROOT',root), patch.object(project.os,'replace',side_effect=fail_archive):
+            with patch.object(project,'ROOT',root),patch.object(project.os,'replace',side_effect=fail_archive):
                 with self.assertRaisesRegex(OSError,'simulated'):
-                    project.deploy_merged_archive(archive,{'rom_directory':str(target)},output,override,[override5])
-            self.assertEqual(len(failures_injected),1)
-            self.assertEqual(installed_u6.read_bytes(),b'old U6')
-            self.assertEqual(installed_u5.read_bytes(),b'old U5')
+                    project.deploy_game_archive(source,{'rom_directory':str(target)},root)
+            self.assertEqual(len(failures),1)
+            self.assertEqual(installed.read_bytes(),b'old archive')
+            self.assertEqual((target/'mspacmnf/u6').read_bytes(),b'old U6')
+            self.assertEqual((target/'mspacmnf.zip').read_bytes(),b'old ZIP')
             self.assertFalse(list(target.rglob('*.deploying')))
-            self.assertEqual((target/'mspacman.7z').read_bytes(),b'old archive')
 
-    def test_merged_deployment_refuses_missing_original_backup(self):
+    def test_game_deployment_refuses_missing_original_backup(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             target=root/'installed'
@@ -566,26 +576,21 @@ class SourceValidationTests(unittest.TestCase):
             source.write_bytes(b'rebuilt')
             settings={'rom_directory':str(target)}
             with patch.object(project,'ROOT',root):
-                result=project.deploy_merged_archive(source,settings,output)
+                result=project.deploy_game_archive(source,settings,output)
                 Path(result['backup']).unlink()
                 source.write_bytes(b'later')
                 with self.assertRaisesRegex(ValueError,'backup is missing'):
-                    project.deploy_merged_archive(source,settings,output)
+                    project.deploy_game_archive(source,settings,output)
             self.assertEqual(installed.read_bytes(),b'rebuilt')
 
-    def test_merged_deployment_rejects_shadowing_zip(self):
+    def test_game_deployment_rejects_wrong_archive_name(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
-            target=root/'installed'
-            target.mkdir()
-            (target/'mspacman.zip').write_bytes(b'existing zip')
-            source=root/'mspacman.7z'
-            source.write_bytes(b'rebuilt')
+            root=Path(directory);target=root/'installed';target.mkdir()
+            source=root/'mspacmnf.7z';source.write_bytes(b'wrong filename')
             with patch.object(project,'ROOT',root):
-                with self.assertRaisesRegex(ValueError,'would shadow'):
-                    project.deploy_merged_archive(source,{'rom_directory':str(target)},root)
-            self.assertFalse((target/'mspacman.7z').exists())
-            self.assertEqual((target/'mspacman.zip').read_bytes(),b'existing zip')
+                with self.assertRaisesRegex(ValueError,'must target mspacman.7z'):
+                    project.deploy_game_archive(source,{'rom_directory':str(target)},root)
+            self.assertEqual(list(target.iterdir()),[])
 
 
 if __name__=='__main__': unittest.main()

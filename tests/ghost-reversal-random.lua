@@ -28,6 +28,8 @@ local function run(code)
 end
 local before,expected,table_after,target,stage,step,first,schedule,event_number,event_target,event_before,delays
 local cycles=4
+local opening_ticks={{clock=238,phase=0},{clock=239,phase=0,pause=true},
+ {clock=239,phase=1},{clock=240,phase=1},{clock=240,phase=0,pause=true}}
 local ticks={{slot=0,left=181},{slot=0,left=180},{slot=0,left=172},{slot=0,left=1},{slot=0,left=0},
  {slot=1,left=181},{slot=1,left=180},{slot=1,left=172},{slot=1,left=1},{slot=1,left=0},{slot=1,left=180,pause=true}}
 local function begin()
@@ -62,6 +64,13 @@ local function tick()
  for g=0,3 do mem:write_u8(0x4da0+g,1);mem:write_u8(0x4db1+g,0);mem:write_u8(0x4c02+2*g,0x20) end
  mem:write_u8(0x4dc0,0);cpu.state.BC.value=0;stage="tick";run({0,0xf3,0xcd,0x36,0x0e,0xcd,0xb4,0x15})
 end
+local function opening_tick()
+ local t=opening_ticks[step]
+ word(0x4dc2,t.clock);mem:write_u8(0x4dc1,(t.clock==240 and not t.pause) and 1 or 0);mem:write_u8(0x4da6,t.pause and 1 or 0)
+ for g=0,3 do mem:write_u8(0x4db1+g,0) end
+ event_before=bytes(0x4d00,0x200)
+ cpu.state.BC.value=0x1234;stage="opening";run({0,0xf3,0xcd,0x36,0x0e})
+end
 emu.register_frame_done(function()
  frame=frame+1;mem:write_u8(0x50c0,0)
  if frame==1100 then
@@ -85,7 +94,21 @@ emu.register_frame_done(function()
   end
   for i,v in ipairs(before) do local a=0x4cff+i;if (a<0x4d46 or a>0x4d93) and not(eligible and (a==0x4dc2 or a==0x4dc3)) then check(mem:read_u8(a)==v,"RAM outside copy changed "..a) end end
   table_after=bytes(0x4d86,14)
-  if eligible then check(in_range(first,c.n) and first==schedule and rw(0x4dc2)==0,"first interval uses shared picker") end
+  if eligible then check(first==420 and first==schedule and rw(0x4dc2)==0,"fixed opening deadline") end
+  if eligible and (c.state or 3)==3 and c.seed==0 then step=1;opening_tick();return end
+  event_number=1;delays={};event();return
+ elseif stage=="opening" then
+  local t=opening_ticks[step]
+  check(rw(0x4dc2)==t.clock+(t.pause and 0 or 1),"opening paused counter")
+  check(mem:read_u8(0x4dc1)==t.phase,"pursuit must start exactly with first warning at240")
+  check(rw(0x4d86)==420 and rw(0x4d88)==420,"pursuit must not reroll opening deadline")
+  check(cpu.state.BC.value==0x1234,"opening transition register contract")
+  for g=0,3 do check(mem:read_u8(0x4db1+g)==0,"pursuit must not request early reversal") end
+  for i,v in ipairs(event_before) do
+   local a=0x4cff+i
+   if a<0x4dc1 or a>0x4dc3 then check(mem:read_u8(a)==v,"opening changed unrelated RAM "..a) end
+  end
+  step=step+1;if step<=#opening_ticks then opening_tick();return end
   event_number=1;delays={};event();return
  elseif stage=="event" then
   local eligible=c.mode==3 and (c.state or 3)==3
@@ -111,7 +134,8 @@ emu.register_frame_done(function()
   local t=ticks[step];local threshold=table_after[t.slot*2+1]+256*table_after[t.slot*2+2]
   local event=t.left==0 and not t.pause
   check(rw(0x4dc2)==(event and 0 or threshold-t.left-(t.pause and 1 or 0)),"paused clock or recurring rebase")
-  check(mem:read_u8(0x4dc1)==(event and 1 or t.slot),"native index")
+  local pursuit=t.slot==0 and not t.pause and rw(0x4dc2)==240
+  check(mem:read_u8(0x4dc1)==((event or pursuit) and 1 or t.slot),"native index / first-warning pursuit")
   for g=0,3 do
    check(mem:read_u8(0x4db1+g)==(event and 1 or 0),"native reversal flags")
    local left=t.left+(t.pause and 1 or 0)

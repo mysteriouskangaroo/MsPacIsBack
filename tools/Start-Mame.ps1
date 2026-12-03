@@ -9,11 +9,8 @@ if ($verification.status -ne 'passed' -or -not $verification.packaged) { throw "
 $archive = $verification.archive
 if (-not (Test-Path -LiteralPath $archive)) { throw "Built archive missing: $archive" }
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $verification.archive_sha256) { throw 'Built archive changed; rebuild before launching.' }
-$overrides = @()
-if ($verification.PSObject.Properties.Name -contains 'clone_override') { $overrides += $verification.clone_override }
-if ($verification.PSObject.Properties.Name -contains 'extra_clone_overrides') { $overrides += $verification.extra_clone_overrides }
-foreach ($override in $overrides) {
-    if (-not (Test-Path -LiteralPath $override.path) -or (Get-FileHash -LiteralPath $override.path -Algorithm SHA256).Hash -ne $override.sha256) { throw 'A clone-local chip is missing or changed; rebuild before launching.' }
+if ($Tree -eq 'mspac-is-back' -and ((Split-Path -Leaf $archive) -ne 'mspacman.7z' -or $verification.package.loose_files_required -or -not $verification.package.original_structure_preserved)) {
+    throw 'Rebuild: the game requires the complete mspacman.7z package.'
 }
 $runtime = Join-Path $build 'interactive'
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null

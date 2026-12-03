@@ -54,38 +54,39 @@ energizer lowers each newly appearing bonus by one step. The bottom history
 scrolls the last five boards, using distinct question-mark/fruit icons. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md).
 
 Energizers last6 seconds on board1,5 on2-3,4 on4-5,3 on6-9,2 on10-18,
-and give no blue time from19. Random timed reversals begin on board10.
+and give no blue time from19. Each life/board starts pursuit and blinking
+together after4 seconds of unpaused active play, reverses at7 seconds, then
+uses the board-specific random reversal intervals.
 See the complete [board table](src/mspac-is-back/gamerules.md).
 
 ## Build and deploy
 
-`./build.ps1` assembles and validates the variation, rebuilds the merged
+`./build.ps1` assembles and validates the variation, rebuilds the full merged
 **mspacman.7z**, tests that exact archive in MAME, and deploys it to
-`C:/games/mame/MAME 0.158 ROMs/mspacman.7z`, together with the required
-clone-local files under `C:/games/mame/MAME 0.158 ROMs/mspacmnf/`.
+`C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
 
-The merged template and extracted files come from the project's immutable
-`roms/`. **mspacmnf/pacfast.6f** is replaced and nine clone members are added:
-**u6, u5, pacman.6e, pacman.6h, pacman.6j, 5e, 5f, 82s126.4a, u7**. All 76 unrelated existing
-members are preserved (86 output members). MAME prefers matching shared CRCs
-inside a merged archive, so the build also tests/deploys identical loose copies
-of those nine files. Keep the `mspacmnf/` folder beside the archive when copying
-this game. 5E adds six rotated wall glyphs, ten hybrid-join glyphs, and nine formerly blank intermission
-glyphs. Eight blank HUD glyphs add Galaxian and four exact native fruit icons with
-tiny white question marks. Four duplicate wall aliases are remapped to identical artwork before their slots are reused. Other maze/filler glyphs stay unchanged. 5F reuses two
-duplicate sprite aliases for Galaxian and 7650; intermission artwork stays intact. The complete 256-byte
-`src/mspac-is-back/build/assets/82s126.4a` output is also required on real
-hardware: palette02 supplies alien colors, and13 adds white to the risk
-Galaxian corner while preserving its native fruit colors.
-The original installed archive is
-kept at `build/deployment-backup/mspacman.pre-build.7z`, and subsequent builds
-never overwrite that first backup. Source-only `-SkipPackaging` builds do
-none of this packaging or deployment.
+The package starts from the original **roms/mspacman.7z**, retaining all
+**77 files and 16 variation folders with exactly the same paths**. The build
+replaces **mspacmnf/pacfast.6f** and ten shared root ROMs: `pacman.6e`,
+`pacman.6h`, `pacman.6j`, `u5`, `u6`, `u7`, `5e`, `5f`, `82s123.7f` and
+`82s126.4a`. The other **66 files remain byte for byte unchanged**. Shared
+replacements also affect other variations that use those ROMs; their original
+behavior is not guaranteed by preserving the archive's structure.
 
-The local output is `src/mspac-is-back/build/merged-roms/mspacman.7z`.
-`merged-package.json`, `deployment.json` and `verification.json` in the build
-directory record the member check, tested output and destination.
-See [merged build details](docs/MERGED_BUILD.md).
+Copy just **mspacman.7z** to another machine's ROM directory. It needs no loose
+ROM folder or separate clone archive. Launch our version with
+**`mame.exe mspacmnf`**. Stock MAME still reports expected checksum differences
+for modified ROMs; its menu's stock-ROM audit can reject them, so use the direct
+command or project launcher.
+
+The local output is `src/mspac-is-back/build/mame-roms/mspacman.7z`.
+`package.json`, `deployment.json` and `verification.json` record exact archive
+members, byte verification, tested output and destination. The first installed
+archive remains recoverable at `build/deployment-backup/mspacman.pre-build.7z`.
+The obsolete ZIPs are deleted; conflicting loose sets are retired to the backup
+folder. Immutable inputs under `roms/` are untouched. Source-only
+`-SkipPackaging` builds do none of this packaging or deployment.
+See [package validation details](docs/MERGED_BUILD.md).
 
 ## Create a release
 
@@ -98,9 +99,11 @@ Run from the project root:
 ```
 
 The script builds, validates and runs the normal MAME startup checks, then
-copies the 11 complete physical chip images into `releases/YYYYMMDD/`.
+copies **mspacman.7z** and the 11 complete physical chip images into
+`releases/YYYYMMDD/`. The archive copy must match the tested build exactly and preserve the original
+merged archive's full structure.
 Files are named `mspac-is-back-<socket>-YYYYMMDD.bin`. Running it again for
-the same date updates those files. Commit the dated folder when ready.
+the same date updates those files and the complete archive. Commit the dated folder when ready.
 Build reports stay under `src/mspac-is-back/build/`.
 See [required chips](releases/README.md) for the socket list and hardware notes.
 
@@ -129,6 +132,8 @@ python tools/test_ghost_speed.py --inverted      # movement in rotated presentat
 python tools/test_missy_intermission.py --installed # Acts IV/V and original scenes
 python tools/test_galaxian_bonus.py --installed      # bonus, scoring and rolling history
 ./src/mspac-is-back/asm/test-mame.ps1           # narrow startup/coin/start smoke
+python tools/test_mame_package.py --installed  # single-file package and service checks
+# Repeat --mame <path-to-mame.exe> to test multiple MAME versions.
 ```
 
 ## Layout and baseline
@@ -142,16 +147,17 @@ python tools/test_galaxian_bonus.py --installed      # bonus, scoring and rollin
 | `src/<tree>/asm/` | Source, manifest, build and smoke scripts. |
 | `src/<tree>/ghidra/MsPacMan.gpr` | Local analysis project with both ROM banks. |
 | `src/<tree>/build/` | Generated chips, listings, symbols, views and reports. |
-| `src/<tree>/build/roms/<driver>.zip` | Complete archive used by that tree's MAME tests. |
+| `src/mspac-is-back/build/mame-roms/mspacman.7z` | Complete modified game package. |
+| `src/<reference-tree>/build/roms/<driver>.zip` | Unchanged reference game packages. |
 | `roms/` | Immutable, ignored local CPU/graphics/PROM inputs. |
 | `docs/references/` | Downloaded documentation and disassembly snapshots. |
 | `tests/` | ROM-free regression tests and local MAME Lua scenarios. |
 
 The fast trees use driver `mspacmnf`. The unchanged fast reference uses its
-local flat ZIP; the named variation uses the merged `mspacman.7z` with
-`mspacmnf/pacfast.6f` and the clone-local overrides. The slow reference uses `mspacman`. MAME tests and the
-launcher select the exact archive directory recorded by the build. Supplied
-ROMs remain immutable; the authorized installed archive and clone files are updated. The previous initial stock variation is preserved locally under
+local flat ZIP; the named variation uses the complete `mspacman.7z` described
+above. The slow reference uses `mspacman`. MAME tests and the launcher select
+the exact archive directory recorded by the build. Supplied ROMs remain
+immutable. The previous initial stock variation is preserved locally under
 `build/pre-speedup-variation/`.
 
 ## Source-only builds and CI
@@ -172,8 +178,8 @@ GitHub runs this workflow on pushes, pull requests and manual dispatches;
 a local build does not itself start GitHub Actions. A failing test therefore
 produces another failed workflow on each subsequent push until fixed.
 The deployment-rollback test compares resolved destination paths and forces
-an equivalent `path-alias/..` spelling to cover the Windows runner mismatch
-that previously prevented its simulated failure from firing.
+an equivalent `path-alias/..` spelling, then checks that a failed archive
+replacement restores retired loose files and preserves the prior archive.
 
 CI validates source builds and build/deployment safeguards. Gameplay tests
 under `tools/test_*.py` run locally in MAME against the exact built or installed
@@ -184,11 +190,13 @@ for what is covered, what must be run locally and remaining limitations.
 
 Local normal builds assemble all seven CPU chips and validate their sizes,
 layout, entry and startup integrity. Reference ZIPs contain those chips plus
-the supplied graphics/PROMs. The variation additionally rebuilds the merged
-set as described above, updating only the requested clone's chips. The modified 6E, 6F and 6H chips assemble
+the supplied graphics/PROMs. The variation creates the complete single-file
+package described above. The modified 6E, 6F and 6H chips assemble
 in two passes: independent even/odd checksum symbols produce zero byte-lane
 sums. Their final listings agree with their outputs; the stock checksum-failure
-branch stays enabled. No original CPU binary or hash is read by normal builds.
+branch stays enabled. CPU assembly and structural validation do not read
+original CPU binaries or hashes. Packaging copies and verifies unrelated
+original members to retain the full merged archive.
 
 ## Installed tools
 

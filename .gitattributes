@@ -3,3 +3,4 @@ docs/references/** -text
 
 # Published physical-chip images must retain their exact bytes.
 releases/**/*.bin binary
+releases/**/*.7z binary

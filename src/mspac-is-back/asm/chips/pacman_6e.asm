@@ -986,7 +986,7 @@ ACT6_FRAME:
     DB $ED,$42 ; $0830 | reference: sbc     hl,bc		; subtract source
     DB $ED,$B0 ; $0832 | reference: ldir    		; copy
     DB $01,$0E,$00 ; $0834 | reference: ld      bc,#000e	; set counter
-    JP $2140 ; $0837: native LDIR, then the shared random interval picker.
+    JP $2140 ; $0837: native LDIR, then fixed opening warning/pursuit schedule.
     DB $11,$B8,$4D ; $083A | reference: ld      de,#4db8	; load destination with #4DB8
     DB $01,$03,$00 ; $083D | reference: ld      bc,#0003	; set bytes to copy at 3
     DB $ED,$B0 ; $0840 | reference: ldir    		; copy
@@ -1692,7 +1692,7 @@ ACT6_FRAME:
     DB $87 ; $0E41 | reference: add     a,a		; Double the index, this is used below for offset in the table
     DB $2A,$C2,$4D ; $0E42 | reference: ld      hl,(#4dc2)	; load HL with counter for ghost reversals
     DB $23 ; $0E45 | reference: inc     hl		; increment
-    DB $22,$C2,$4D ; $0E46 | reference: ld      (#4dc2),hl	; store result
+    CALL $BC50 ; $0E46: store counter; begin pursuit with first warning at240.
     DB $5F ; $0E49 | reference: ld      e,a		; E := A
     DB $16,$00 ; $0E4A | reference: ld      d,#00		; D := #00
     DB $DD,$21,$86,$4D ; $0E4C | reference: ld      ix,#4d86	; load IX with start of difficulty table

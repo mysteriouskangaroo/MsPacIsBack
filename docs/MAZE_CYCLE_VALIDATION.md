@@ -27,6 +27,6 @@ All three support `--installed` and record source/archive/override digests.
 
 These are bounded seeded checks, not256 complete boards played. See
 [rotation verification](PLAYFIELD_ROTATION.md) for controls, sprites, READY and
-centering, and [packaging](MERGED_BUILD.md) for required loose companions.
+centering, and [packaging](MERGED_BUILD.md) for the complete single-file archive.
 Interactive gameplay, audio, service diagnostics and physical timing remain
 separate requirements; level-counter wrap and unrelated late-game bugs remain.

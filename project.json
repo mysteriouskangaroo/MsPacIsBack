@@ -7,10 +7,9 @@
   "ghidra": "ghidra_12.2_PUBLIC_20261016/ghidra_12.2_PUBLIC",
   "language": "z80:LE:16:default",
   "seven_zip": "C:/Program Files/7-Zip/7z.exe",
-  "merged_deployment": {
+  "deployment": {
     "tree": "mspac-is-back",
-    "template": "roms/mspacman.7z",
     "rom_directory": "C:/games/mame/MAME 0.158 ROMs",
-    "template_folder": "roms/mspacman"
+    "template": "roms/mspacman.7z"
   }
 }

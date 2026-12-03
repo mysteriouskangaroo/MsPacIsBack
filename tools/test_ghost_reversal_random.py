@@ -29,7 +29,7 @@ def main():
         for player in (0,1):
             cases=[c for c in r['cases'] if c['board']==n and c['mode']==3 and c['state']==3 and c['player']==player and not c['wrap']]
             expected=set(range(minimum(n),minimum(n)+421,60))
-            assert {c['first'] for c in cases}==expected,(n,player,'initial')
+            assert {c['first'] for c in cases}=={420},(n,player,'fixed opening')
             assert {d for c in cases for d in c['delays']}==expected,(n,player,'recurring')
     live=[]
     for board in (1,5,6,9,10,18,19,30,53):
@@ -39,12 +39,13 @@ def main():
         for life in q['life_rounds']:
             events=life['events'];intervals=life['intervals']
             assert len(events)==len(intervals)==6 and events[0]==life['initial_deadline'] and life['first_warning']==events[0]-180
-            assert all(minimum(board)<=d<=minimum(board)+420 and d%60==0 for d in [life['initial_deadline'],*intervals])
+            assert life['initial_deadline']==420 and life['first_warning']==life['pursuit_start']==240
+            assert all(minimum(board)<=d<=minimum(board)+420 and d%60==0 for d in intervals)
             assert events[1:]==intervals[:-1],life
         assert q['first_warning_counter']==q['initial_deadline']-180 and q['decoder_trap_reads']==0 and 0<q['max_irq_cycles']<50688 and q['irq_samples']>=12,q
         live.append(q)
     check();r.update(actual_gameplay=live,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
         limits='RAM-seeded source-built loader cases, native frame loop on boards1/5/6/9/10/18/19/30/53 after a seeded completion; not complete gameplay or physical timing.')
     (out/('ghost-reversal-random-installed-report.json' if args.installed else 'ghost-reversal-random-report.json')).write_text(json.dumps(r,indent=2)+'\n')
-    print('PASS random reversal:2589 loader/repeated-event cases, all four tiers/all8 initial and repeated delays/both players, counter wrap/pause/eye-warning boundaries, six reversals per life on nine boards, death restart and board completion')
+    print('PASS reversal timing:2589 cases, fixed4-second warning/pursuit on both lives, all four tiers/all8 recurring delays/both players, counter wrap/pause/warning boundaries, six reversals per life on nine boards, death restart and board completion')
 if __name__=='__main__':main()

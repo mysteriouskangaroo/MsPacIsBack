@@ -81,7 +81,8 @@ def main():
     assert run.returncode==0 and live_evidence.exists(),run.stdout+run.stderr
     gameplay=json.loads(live_evidence.read_text());assert gameplay['passed'],gameplay['failures'][:12]
     assert len(gameplay['life_rounds'])==2 and gameplay['first_warning_counter']==gameplay['initial_deadline']-180 and gameplay['decoder_trap_reads']==0
-    assert all(1620<=d<=2040 and d%60==0 for life in gameplay['life_rounds'] for d in [life['initial_deadline'],*life['intervals']])
+    assert all(life['initial_deadline']==420 and life['first_warning']==life['pursuit_start']==240 for life in gameplay['life_rounds'])
+    assert all(1620<=d<=2040 and d%60==0 for life in gameplay['life_rounds'] for d in life['intervals'])
     r['actual_gameplay']=gameplay
     # Run the complete original death state machine in the source-built fast
     # reference and variation, comparing displayed pixels rather than aliases.

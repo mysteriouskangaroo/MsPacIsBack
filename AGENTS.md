@@ -5,12 +5,14 @@ C000-FFFF layout, divide-by-ten scoring, PinMAME and EPROM formats do not apply.
 
 Treat roms/ as immutable, local user inputs. Do not download game ROMs or take
 assets from MAME's installed ZIPs. Initial analysis may import the supplied
-Ms. Pac-Man program chips; normal builds must use assembly source alone.
+Ms. Pac-Man program chips; normal CPU assembly/validation must use source alone.
 CI must use -SkipPackaging and must not read ROM inputs, package, deploy, or
-run MAME. Never commit supplied ROMs, downloaded tools, or intermediate images.
+run MAME. Never commit supplied inputs, downloaded tools, or intermediate images, except
+for the explicitly requested complete release archive described below.
 The user explicitly requested committable physical release images under
-releases/YYYYMMDD/. Generate these with release.ps1: keep only the eleven
-dated chip images in each folder and the chip README at releases/README.md.
+releases/YYYYMMDD/. Generate these with release.ps1: keep the eleven dated
+chip images and the complete mspacman.7z in each folder, with the chip README
+at releases/README.md. Release-generation instructions belong in the main README.
 Build logs and verification records stay under build/, not releases/.
 
 The stock canonical target in src/originals/ is mspacman: Pac-Man 6E/6F/6H/6J and the scrambled
@@ -43,23 +45,37 @@ compensation uses the ROM's own even/odd sums, not Eight Ball Champ's algorithm.
 Never accept a stale output after a failed build.
 
 Package rebuilt CPU chips with the graphics and PROMs supplied in roms/.
-Keep reference ZIPs under each tree's build/roms/. The user explicitly
-authorized the named variation build to rebuild and deploy mspacman.7z into
-C:/games/mame/MAME 0.158 ROMs/. Use the immutable project roms/mspacman.7z
-and roms/mspacman/ as the merged-set packaging reference. Replace
-mspacmnf/pacfast.6f and add clone-local u6, u5, pacman.6e, pacman.6h,
-pacman.6j, 5e, 5f, 82s126.4a, 82s123.7f and u7; preserve all parent and other clone entries. The user
-explicitly authorized rearranging the installed ROM set as needed. MAME
-prefers CRC matches over nested archive names, so deploy/test identical loose
-copies of all ten added members under C:/games/mame/MAME 0.158 ROMs/mspacmnf/.
-Verify loaded decoded CPU regions, modified character/sprite graphics and lookup PROM.
-Do not deploy a separate mspacmnf.7z. Package under
-build/merged-roms/, test that exact merged archive, and preserve the first
-installed mspacman.7z under build/deployment-backup/ before atomic replacement.
-Never alter supplied inputs. -SkipPackaging must not package, deploy or read
-the merged template/destination.
-The exact built complete archive plus all recorded clone-local overrides must be
-the files tested. -SkipPackaging must not package/deploy the override either.
+The user explicitly requires the FULL original merged roms/mspacman.7z with
+ALL variations and the SAME member paths/folder structure. Never reduce it
+to a 13-file game-only archive. Rebuild from that immutable template, keeping
+all 77 files and 16 variation folders. Overwrite only these existing entries:
+mspacmnf/pacfast.6f; root pacman.6e, pacman.6h, pacman.6j, u5, u6, u7,
+5e, 5f, 82s123.7f and 82s126.4a. The seven replacement CPU images come only
+from assembly. Preserve the other 66 entries byte for byte, including stock
+pacman.6f and sound PROMs. Do not add clone-local duplicates: MAME's CRC lookup
+can prefer stock shared entries, so the shared root ROMs must be replaced.
+These shared replacements also affect other variants that use them; keeping
+all variants packaged does not establish that each one still runs unchanged.
+
+Build ONE mspacman.7z under build/mame-roms/. Never create mspacman.zip or
+separate mspacmnf archives or require loose ROMs. Automatically compare the
+full original/output member paths, folder structure and all unchanged bytes;
+reject any dropped, added, moved or unexpectedly modified member. Test this
+exact archive alone, verify loaded modified CPU/graphics/PROM regions, and
+deploy to C:/games/mame/MAME 0.158 ROMs/mspacman.7z. Preserve the existing
+first archive backup under build/deployment-backup/; never overwrite it.
+The user requested deleting obsolete ZIPs; retire conflicting loose sets
+outside rompath with recoverable backups. release.ps1 must copy this exact
+tested FULL merged archive alongside the physical chip files and reject a
+package that does not preserve the original structure.
+
+Use tools/test_mame_package.py for isolated/installed checks, multiple MAME
+versions and real service entry/exit. Older clone-local-override packaging
+notes are historical. Never alter supplied inputs. Assembly/structural CPU
+validation remains source-only. Packaging may copy unrelated supplied ROMs
+to preserve the merged archive, without using them to validate assembled CPU
+outputs. -SkipPackaging must not read any ROM/template/installed inputs,
+package, deploy or run MAME; CI uses that mode.
 
 ## Physical-ROM invariant
 
@@ -94,7 +110,7 @@ claims; verify board wiring, chip types and timing before EPROM deployment.
 The user selected the original speedup-chip version for current rule changes.
 Keep its unchanged canonical source/analysis in src/speedup-originals/ (driver
 mspacmnf); mspac-is-back now derives from that verified reference. Its package
-is the merged mspacman.7z plus clone-local overrides. Keep the slow stock originals
+is the full merged mspacman.7z with shared replacements and the fast clone ROM. Keep the slow stock originals
 as a separate reference. The authoritative progression is the board table in
 src/mspac-is-back/gamerules.md. Normal roaming ghost speeds are +33% on boards1-5,
 +50% on6-18,+70% on19-36 and+80% on37-54, relative to stock board-1 normal ghosts.
@@ -368,7 +384,7 @@ Palette audits:36375 board/attract/scene frames,7903 attract-cycle frames and
 3361 service frames contain zero uses outside deliberate native RAM-test store
 304F/PC3050 while decoding is disabled. Service's3868 such writes are recorded,
 not counted as artwork use. Native cold-boot/service grids remain pixel-identical.
-Package RGB82s123.7f as a tenth clone override; verify actual loaded RGB/lookup
+Include RGB82s123.7f inside the complete archive; verify actual loaded RGB/lookup
 PROMs, never merely archive membership. Contrast changed CPU6E/6H,5F,lookup4A
 and RGB7F; body-pulse follow-up changes CPU6F163D/checksums,5F39/3A interiors,
 four private lookup body entries and RGB08/0A relative to that source-built predecessor.
@@ -390,26 +406,30 @@ inverted-speed checks. Physical board/chip/timing review remains required.
 
 ## Randomized reversals on every board
 
-Every interval, including the first after a new life/board, is selected by
-one shared picker at physical6J HIGH BC00..BC4F. Use overall4E13: boards1-5
+Each new life/board installs420-tick deadlines through HIGH BC05: the first
+warning and pursuit start together at240 unpaused active-play ticks (4sec),
+and the first reversal follows at420 (7sec).0E46->HIGH BC50 preserves the
+native counter store and changes phase0->1 exactly at240 in gameplay mode3;
+both opening slots stay420, with no early reversal or random draw.
+Later intervals use the shared picker at physical6J HIGH BC00..BC4F. Use overall4E13: boards1-5
 27..34 seconds,6-9 19..26,10-18 12..19,19+ 5..12; whole60-tick seconds,
 inclusive endpoints. Sample physical Z80 R low3 once per selection, no frame RNG.
-0837->2140 performs the native fourteen-byte LDIR, then tail-jumps BC00.
+0837->2140 performs the native fourteen-byte LDIR, then tail-jumps BC05.
 0E62->2130 gates active state3, calls the same picker, restores HL0101 and
 publishes native reversal flags at0E65. Picker gates gameplay mode3, preserves
 AF/BC/DE/HL/IX/IY and writes only4D86/88 deadlines and scheduler counter4DC2=0.
-Keep phase0 before the first event and native phase1 thereafter for chase AI.
+Keep phase0 until the first warning at240 and phase1 thereafter for chase AI.
 Rebasing prevents16-bit overflow. Preserve energizer pauses, immediate pellet
 reversals (which do not reroll the timed delay), and180-tick eye warnings.
 No new RAM or ordinary-frame RNG. Retain2120..27 trap and2195 shared finish.
-HIGH BC00 replaces inactive raw Pac-Man music, independent of live low U7
+HIGH BC00..BC7F replaces inactive raw Pac-Man music, independent of live low U7
 music:2CC1 uses low3BC8/CC/D0 pointers, while clearing cues select HIGH BB80
 effects only. Four source-built predecessor audits observed zero reads of
 physical3C00..3C4F; retain sound terminators3CDE/DF. See
 `docs/GHOST_REVERSAL_WARNING.md` for allocation evidence and timing limits.
 Run `tools/test_ghost_reversal_random.py` and `--installed`:2589 initial/repeated
 cases across all256 board values,128 seeds/both players at tier boundaries,
-all8 initial/recurring choices, paused/wrap/warning checks, and six real events
+fixed opening/phase onset, all8 recurring choices, paused/wrap/warning checks, and six real events
 per life on two lives of nine boards including tier-changing completions.
 Also run eye/death/intermission/bonus/rotation/maze/color/speed regressions.
 
@@ -511,7 +531,7 @@ header37FD=25 (offset0325) to center the title at x128 over the marquee box.
 Manufacturer glyph3D4D=57 adds W for MIDWAY MFG COW. Retain colors87/81,
 record sizes, terminators and all executable bytes.
 Earlier notes that U7 remains unchanged describe the preceding features.
-Package/deploy clone-local u7 as the ninth override; test the exact loaded
+Include source-built u7 inside the complete archive; test the exact loaded
 CPU region. Run tools/test_attract_title.py and --installed, plus the title
 regressions above. See docs/ATTRACT_TITLE.md for the native text trace,
 physical-byte encoding and source-built baseline evidence.

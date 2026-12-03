@@ -24,7 +24,7 @@ if ((Get-FileHash -LiteralPath $verification.archive -Algorithm SHA256).Hash -ne
     throw 'The tested build archive has changed.'
 }
 
-# Complete physical images only. U5/U6/U7 are already daughterboard-encoded.
+# Physical chip images. U5/U6/U7 are already daughterboard-encoded.
 $images = @(
     @{ Socket = '6e'; Source = 'chips/pacman.6e'; Size = 4096 }
     @{ Socket = '6f'; Source = 'chips/pacman.6f'; Size = 4096 }
@@ -38,6 +38,10 @@ $images = @(
     @{ Socket = '4a'; Source = 'assets/82s126.4a'; Size = 256 }
     @{ Socket = '7f'; Source = 'assets/82s123.7f'; Size = 32 }
 )
+
+if ((Split-Path -Leaf $verification.archive) -ne 'mspacman.7z' -or $verification.package.entry_count -ne $verification.package.template_entry_count -or -not $verification.package.original_structure_preserved -or $verification.package.loose_files_required) {
+    throw 'Release requires mspacman.7z with every original member and variation folder preserved.'
+}
 
 # Validate every input before creating or updating the dated release.
 foreach ($image in $images) {
@@ -59,4 +63,9 @@ foreach ($image in $images) {
     }
 }
 
-Write-Host "Release: releases/$Date/ (11 physical chip images)"
+$mamePackage = Join-Path $releaseDirectory 'mspacman.7z'
+Copy-Item -LiteralPath $verification.archive -Destination $mamePackage -Force
+if ((Get-FileHash -LiteralPath $mamePackage -Algorithm SHA256).Hash -ne $verification.archive_sha256) {
+    throw 'The release MAME package differs from the exact tested archive.'
+}
+Write-Host "Release: releases/$Date/ (mspacman.7z and 11 physical chip images)"

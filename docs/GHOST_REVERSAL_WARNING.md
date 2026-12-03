@@ -40,8 +40,9 @@ scheduled request rather than changing when an individual ghost turns.
 
 ## Randomized timing on every board
 
-The first interval after a new board/life and every interval after a timed
-reversal use the same random selection:
+On every new board/life, blinking and pursuit start together after240 unpaused
+active-play ticks (4 seconds). The full180-tick warning precedes the first
+reversal at420 ticks (7 seconds). Each later reversal uses a fresh selection:
 
 | Overall boards | Whole game seconds, inclusive |
 | --- | --- |
@@ -50,23 +51,27 @@ reversal use the same random selection:
 | 10-18 | 12-19 |
 | 19+ | 5-12 |
 
-Every interval gets a fresh selection; repeated values are allowed.
+Every recurring interval gets a fresh selection; repeated values are allowed.
 The clock uses60 ticks per game second and pauses during energizer effects.
 Energizer-triggered reversals remain immediate and do not reroll or restart
 the timed interval. Normal roaming ghosts blink for the final180 ticks of
 every chosen deadline. The shared events continue until the level ends.
 
 `0837 ->2140` completes the original fourteen-byte LDIR, preserving its return
-registers/flags, then calls the same HIGH6J `RANDOM_REVERSAL_PICK` atBC00 used
-by `0E62 ->2130`. The timed-event wrapper requires active state3; the picker
+registers/flags, then enters HIGH6J BC05 for fixed420-tick opening deadlines.
+`0E62 ->2130` calls `RANDOM_REVERSAL_PICK` atBC00 for recurring intervals.
+The timed-event wrapper requires active state3; the picker
 requires gameplay mode3, so attract/service keep native tables and timing.
-Setup selects during READY; the first interval starts with active play.
+Setup runs during READY; the first interval starts with active play.
 The picker samples physical Z80 `LD A,R` once and masks its low three bits.
 It adds60*n to a board-dependent base1620/1140/720/300. The eight choices add
 no modulo bias; actual randomness depends on refresh-register timing and is
 not player-proof. It stores the result in4D86 and4D88 and resets only private
-scheduler counter4DC2. Phase4DC1 stays0 before the first event and the native
-scheduler stores1 thereafter, preserving chasing AI. Rebasing prevents16-bit
+scheduler counter4DC2. At0E46, HIGH BC50 retains the counter store and changes
+phase4DC1 from0 to1 exactly at240 ticks in gameplay mode3. Native AI's bit0
+tests then select pursuit alongside the first warning. Both opening deadlines
+stay420, with no early reversal or random draw. Energizer pauses return before
+this hook. A/flags and all other registers are retained. Rebasing prevents16-bit
 wrap; native movement, energizer and elapsed-level state are untouched.
 AF/BC/DE/HL and IX/IY are retained; the event wrapper restores HL0101 before
 native0E65 publishes all four reversal requests. No new RAM or ordinary-frame
@@ -74,7 +79,7 @@ random sampling is introduced.
 
 The two wrappers fit the existing bypassed ActI2130..216A allocation; retain
 2120..27 bank-disable traps, HUD216B and shared finish2195. The common picker
-occupies HIGH BC00..BC4F, replacing raw physical6J Pac-Man music that is not
+and pursuit helper occupy HIGH BC00..BC7F, replacing raw physical6J Pac-Man music that is not
 selected in Ms. Pac-Man. Enabled low3C00 comes independently from U7 and is
 unchanged. Native2CC1/2D44 reads LOW song-pointer tables3BC8/CC/D0 and their
 LOW streams; the clearing cue's only HIGH sound selector is BB80 for effects.
@@ -84,18 +89,27 @@ Four source-built predecessor read audits found zero raw physical reads of
 3C00..3C4F in37070 board/intermission frames,66973 fruit frames,3271 service
 frames and74359 attract/control frames. These are bounded observations,
 supported by the sound-pointer trace, not proof of all hardware behavior.
+The extension BC50..7F uses the same LOW U7 music-pointer evidence; those
+additional bytes were not covered by the earlier BC00..4F read audits.
+The opening-pursuit fix changes CPU6E (counter hook/checksums),6H (setup
+entry) and6J (helpers); daughterboard, graphics and PROM outputs are unchanged.
 The earlier interval update changed physical CPU6E/6H/6J; its daughterboard/music/graphics
 outputs remained byte-identical to the source-built predecessor. Source-build
 size/layout/checksum/encoding checks and exact-package tests remain required.
 Extra selection work is bounded below700 nominal Z80 T-states per setup/event;
-there is no new hardware I/O. Measured IRQ limits are recorded by the tests;
+the counter hook adds fewer than200 nominal T-states per active unpaused tick,
+including the single pursuit transition. There is no new hardware I/O.
+Measured IRQ limits include pursuit onset and are recorded by the tests;
 physical board timing/configuration still needs review.
 
 `python tools/test_ghost_reversal_random.py` and `--installed` check2589 cases:
 all256 board values,128 refresh seeds for both players on boards1/5/6/9/10/18/
-19/54/256, all8 first and recurring choices in every range, four consecutive
+19/54/256, fixed opening deadlines and all8 recurring choices, four consecutive
 matches, inactive gates, preserved movement tables/registers/stack/flags and
 unrelated RAM, synthetic wrap, energizer pauses and warning boundaries.
+Opening cases check239/240/241-tick phase boundaries, pause/resume, unchanged
+deadlines and absence of an early reversal. Real frame runs require the first
+warning and pursuit to coincide at240 on both lives, with first reversal420.
 Real main-loop tests complete earlier boards with seeded dot counts, then
 observe six events on each of two lives on boards1/5/6/9/10/18/19/30/53. Each
 event must match its preceding chosen delay; every active frame checks eye

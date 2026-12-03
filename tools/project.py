@@ -1,7 +1,8 @@
 """Source build and local validation for the stock Ms. Pac-Man daughterboard set.
 
-Only `bootstrap` reads supplied CPU ROMs. Builds read text assembly and, when
-packaging is enabled, the six user-supplied graphics/PROM assets.
+CPU assembly/validation reads source alone; `bootstrap` imports supplied CPUs.
+Packaging reads supplied graphics/PROM assets and preserves unrelated members
+of the complete local merged archive.
 """
 from __future__ import annotations
 
@@ -120,7 +121,6 @@ def encode_u5(decoded):
 
 WALL_ROTATION = (192, 193, 206, 207, 240, 241, 250, 251, 200, 201, 202, 203, 204, 205, 194, 195, 213, 212, 211, 210, 209, 208, 217, 216, 215, 214, 220, 220, 218, 218, 228, 228, 227, 226, 225, 224, 222, 222, 235, 234, 233, 232, 231, 230, 239, 238, 237, 236, 196, 197, 245, 244, 243, 242, 235, 234, 231, 230, 198, 199, 252, 253, 254, 255)
 ROTATED_WALL_SPARES = {0xce:0xc2,0xcf:0xc3,0xf0:0xc4,0xf1:0xc5,0xfa:0xc6,0xfb:0xc7}
-CLONE_OVERRIDE_NAMES = ('u6','u5','pacman.6e','pacman.6h','pacman.6j','5e','82s126.4a','82s123.7f','5f','u7')
 
 
 def runtime_overrides(verification):
@@ -559,97 +559,97 @@ def archive_entries(archive, output, log_name):
             raise ValueError('Duplicate archive entry: '+name)
         entries[name]={'size':int(fields['Size']),'crc':fields['CRC']}
     if not entries:
-        raise ValueError('Merged template contains no file entries')
+        raise ValueError('Archive contains no file entries')
     return entries
 
 
-def make_merged_archive(chips, settings, output, assets):
-    """Rebuild the merged set with clone-local CPU/graphics; preserve parent members."""
-    source=resolve(settings['template']).resolve()
-    source_folder=resolve(settings['template_folder']).resolve()
-    archive=output/'merged-roms/mspacman.7z'
+def game_archive_replacements(chips, assets, names, template_entries):
+    """Keep the merged layout: shared chips at root, fast 6F in its clone folder."""
+    if names.get('pacman.6f')!='pacfast.6f':
+        raise ValueError('The merged speedup target requires the pacfast.6f alias')
+    replacements={('mspacmnf/pacfast.6f' if name=='pacman.6f' else name):data
+                  for name,data in {**chips,**assets}.items()
+                  if name not in ('82s126.1m','82s126.3m')}
+    expected={'mspacmnf/pacfast.6f','pacman.6e','pacman.6h','pacman.6j',
+              'u5','u6','u7','5e','5f','82s123.7f','82s126.4a'}
+    if set(replacements)!=expected or not expected.issubset(template_entries):
+        raise ValueError('Merged template must contain all 11 existing speedup/shared replacement paths')
+    return replacements
+
+
+def verify_merged_members(before, after, replacements):
+    if set(after)!=set(before):
+        raise ValueError('Merged package must retain exactly every original member path')
+    if any(before[name]!=after[name] for name in before if name not in replacements):
+        raise ValueError('An unrelated original variation member was changed')
+
+
+def make_game_archive(chips, assets, names, output):
+    """Rebuild the complete original merged archive; overwrite existing paths only."""
+    source=resolve(config()['deployment']['template']).resolve()
+    before=archive_entries(source,output,'package-template-list.log')
+    replacements=game_archive_replacements(chips,assets,names,before)
+    archive=output/'mame-roms/mspacman.7z'
     archive.parent.mkdir(parents=True,exist_ok=True)
-    if archive.resolve()==source:
-        raise ValueError('Merged output must not overwrite the supplied template')
-    before=archive_entries(source,output,'merged-template-list.log')
-    entry='mspacmnf/pacfast.6f'
-    replacements={entry:chips['pacman.6f'],**{'mspacmnf/'+name:(assets[name] if name in assets else chips[name]) for name in CLONE_OVERRIDE_NAMES}}
-    if entry not in before:
-        raise ValueError('Local merged template is missing '+entry)
+    if archive.resolve()==source: raise ValueError('Output must not overwrite the immutable template')
+    if any((archive.parent/name).exists() for name in ('mspacman.zip','mspacmnf.zip','mspacmnf.7z','mspacmnf','mspacman')):
+        raise ValueError('Package directory contains a shadowing ROM set')
     temporary=archive.with_name('mspacman.packaging.7z')
+    temporary.unlink(missing_ok=True)
     try:
-        with tempfile.TemporaryDirectory(prefix='merged-',dir=output) as directory:
+        with tempfile.TemporaryDirectory(prefix='package-',dir=output) as directory:
             staging=Path(directory)/'input'
-            staging.mkdir()
-            for name,metadata in before.items():
-                original=(source_folder/name).resolve()
-                if not original.is_relative_to(source_folder):
-                    raise ValueError('Template entry escapes the supplied ROM directory')
-                staged=staging/name
-                staged.parent.mkdir(parents=True,exist_ok=True)
-                if name in replacements:
-                    staged.write_bytes(replacements[name])
-                else:
-                    if not original.is_file() or original.stat().st_size!=metadata['size']:
-                        raise ValueError('Supplied folder does not match template entry '+name)
-                    shutil.copyfile(original,staged)
+            seven_zip(['x','-y','-o'+str(staging),str(source)],output,'package-template-extract.log')
+            original_files={path.relative_to(staging).as_posix() for path in staging.rglob('*') if path.is_file()}
+            if original_files!=set(before): raise ValueError('Extracted template differs from its member listing')
+            original_directories={path.relative_to(staging).as_posix() for path in staging.rglob('*') if path.is_dir()}
+            # Retain hashes only for preserved entries. Our modified CPU outputs
+            # were already assembled/validated without consulting original CPUs.
+            preserved={name:hashlib.sha256((staging/name).read_bytes()).hexdigest()
+                       for name in before if name not in replacements}
             for name,data in replacements.items():
-                staged=staging/name
-                staged.parent.mkdir(parents=True,exist_ok=True)
-                staged.write_bytes(data)
-            executable=resolve(config()['seven_zip'])
-            process=subprocess.run([str(executable),'a','-t7z','-m0=LZMA','-mx=9',
+                (staging/name).chmod((staging/name).stat().st_mode|stat.S_IWRITE)
+                (staging/name).write_bytes(data)
+            process=subprocess.run([str(resolve(config()['seven_zip'])),'a','-t7z','-m0=LZMA','-mx=9',
                                     '-mtm=off','-mtc=off','-mta=off',str(temporary),'*'],
                                    cwd=staging,capture_output=True,text=True)
-            write(output/'merged-create.log',process.stdout+process.stderr)
-            if process.returncode:
-                raise ValueError('Could not update merged clone entry; see merged-create.log')
-            seven_zip(['t',str(temporary)],output,'merged-integrity.log')
-            after=archive_entries(temporary,output,'merged-result-list.log')
-            if set(after)!=set(before)|set(replacements):
-                raise ValueError('Merged package entry set changed unexpectedly')
-            preserved=[name for name in before if name not in replacements]
-            if any(before[name]!=after[name] for name in preserved):
-                raise ValueError('An unrelated merged-set entry was changed')
+            write(output/'package-create.log',process.stdout+process.stderr)
+            if process.returncode: raise ValueError('Could not create merged mspacman.7z; see package-create.log')
+            seven_zip(['t',str(temporary)],output,'package-integrity.log')
+            entries=archive_entries(temporary,output,'package-list.log')
+            verify_merged_members(before,entries,replacements)
             verified=Path(directory)/'verified'
-            seven_zip(['x','-y','-o'+str(verified),str(temporary),*replacements],output,'merged-clone-check.log')
+            seven_zip(['x','-y','-o'+str(verified),str(temporary)],output,'package-extract.log')
+            if {path.relative_to(verified).as_posix() for path in verified.rglob('*') if path.is_dir()}!=original_directories:
+                raise ValueError('Original variation folder structure changed')
             if any((verified/name).read_bytes()!=data for name,data in replacements.items()):
-                raise ValueError('Merged clone entry differs from its source-built chip')
-            report={'template':str(source),'entry_count':len(after),'template_entry_count':len(before),
-                    'replaced_entries':sorted(set(before)&set(replacements)),
-                    'added_entries':sorted(set(replacements)-set(before)),
-                    'preserved_entries':len(preserved),
-                    'integrity_test':'passed','replacement_matches_assembled_chip':True}
-            write(output/'merged-package.json',report)
+                raise ValueError('Archived replacement differs from its source-built physical image')
+            if any(hashlib.sha256((verified/name).read_bytes()).hexdigest()!=digest for name,digest in preserved.items()):
+                raise ValueError('Preserved original variation bytes changed during packaging')
         temporary.replace(archive)
-        # MAME searches CRC matches before nested filenames in merged sets.
-        # Loose clone-local CPU/graphics have priority over archived shared matches.
-        overrides=[]
-        for name in CLONE_OVERRIDE_NAMES:
-            member='mspacmnf/'+name
-            override=archive.parent/member
-            override.parent.mkdir(parents=True,exist_ok=True)
-            override.write_bytes(replacements[member])
-            overrides.append({'path':str(override),'archive_member':member,
-                              'sha256':hashlib.sha256(replacements[member]).hexdigest()})
-        report['clone_override']=overrides[0]
-        report['extra_clone_overrides']=overrides[1:]
-        write(output/'merged-package.json',report)
+        report={'layout':'original merged mspacman.7z layout','driver':'mspacmnf',
+                'template':str(source),'template_entry_count':len(before),'entry_count':len(entries),
+                'original_structure_preserved':True,'variation_folders':sorted(original_directories),
+                'replaced_entries':sorted(replacements),'preserved_entries':len(preserved),
+                'preserved_members':preserved,
+                'members':{name:{'size':len(data),'sha256':hashlib.sha256(data).hexdigest()}
+                           for name,data in sorted(replacements.items())},
+                'integrity_test':'passed','extracted_bytes_match':True,
+                'other_archive_required':False,'loose_files_required':False}
+        write(output/'package.json',report)
         return archive,report
     finally:
         temporary.unlink(missing_ok=True)
 
 
-def deploy_merged_archive(archive, settings, output, clone_override=None, extra_overrides=()):
+def deploy_game_archive(archive, settings, output):
     target=resolve(settings['rom_directory']).resolve()
     if not target.is_dir():
         raise ValueError('MAME ROM destination does not exist: '+str(target))
     destination=target/'mspacman.7z'
     if archive.name!='mspacman.7z' or destination.resolve().parent!=target:
         raise ValueError('Deployment must target mspacman.7z in the configured folder')
-    if (target/'mspacman.zip').exists():
-        raise ValueError('mspacman.zip would shadow the new 7z; no installed files changed')
-    backup_directory=ROOT/'build/deployment-backup'
+    backup_directory=(ROOT/'build/deployment-backup').resolve()
     backup_directory.mkdir(parents=True,exist_ok=True)
     state=backup_directory/'mspacman.first-deployment.json'
     if not state.exists():
@@ -666,93 +666,46 @@ def deploy_merged_archive(archive, settings, output, clone_override=None, extra_
             raise ValueError('Destination differs from the original backup record')
         if record.get('existed') and not Path(record['backup']).is_file():
             raise ValueError('First pre-build archive backup is missing; deployment refused')
-    override_records=[]
-    override_rollback=[]
-    sources=([clone_override] if clone_override is not None else [])+list(extra_overrides)
-    for override_source in sources:
-        override_source=Path(override_source).resolve()
-        name=override_source.name
-        if name not in CLONE_OVERRIDE_NAMES or override_source!=(archive.parent/'mspacmnf'/name).resolve() or not override_source.is_file():
-            raise ValueError('Missing reviewed clone-local chip beside the tested archive')
-        clone_directory=(target/'mspacmnf').resolve()
-        if clone_directory.parent!=target:
-            raise ValueError('Clone override directory escapes the configured ROM destination')
-        clone_directory.mkdir(exist_ok=True)
-        clone_destination=clone_directory/name
-        if clone_destination.resolve().parent!=clone_directory:
-            raise ValueError('Clone override file escapes its directory')
-        override_state=backup_directory/('mspacmnf-'+name+'.first-deployment.json')
-        if not override_state.exists():
-            record_before={'target':str(clone_destination),'existed':clone_destination.exists()}
-            if clone_destination.exists():
-                backup=backup_directory/('mspacmnf-'+name+'.pre-build')
-                with clone_destination.open('rb') as src, backup.open('xb') as dst:
-                    shutil.copyfileobj(src,dst)
-                record_before['backup']=str(backup)
-            write(override_state,record_before)
-        else:
-            record_before=json.loads(override_state.read_text())
-            if Path(record_before['target']).resolve()!=clone_destination.resolve():
-                raise ValueError('Clone override destination differs from first backup record')
-            if record_before['existed'] and not Path(record_before['backup']).is_file():
-                raise ValueError('First clone chip backup is missing')
-        data=override_source.read_bytes()
-        if len(data)!=(32 if name=='82s123.7f' else 256 if name=='82s126.4a' else 2048 if name=='u5' else 4096):
-            raise ValueError('Clone override must match its reviewed chip size')
-        override_records.append({'path':str(clone_destination),'sha256':hashlib.sha256(data).hexdigest(),
-                                 'first_deployment_record':str(override_state)})
-        prior_data=clone_destination.read_bytes() if clone_destination.exists() else None
-        prior_mode=clone_destination.stat().st_mode if clone_destination.exists() else None
-        override_rollback.append((clone_destination,prior_data,prior_mode,override_source,data))
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     temporary=target/'mspacman.7z.deploying'
+    retired=[]
+    old_mode=destination.stat().st_mode if destination.exists() else None
     try:
-        # Verify/stage every companion before committing any destination file.
-        for destination_chip,prior_data,prior_mode,source_chip,data in override_rollback:
-            staged=destination_chip.with_name(destination_chip.name+'.deploying')
-            shutil.copyfile(source_chip,staged)
-            if staged.read_bytes()!=data:
-                raise ValueError('Staged clone override differs from tested chip')
         shutil.copyfile(archive,temporary)
         if hashlib.sha256(temporary.read_bytes()).hexdigest()!=digest:
-            raise ValueError('Deployment copy does not match the tested merged archive')
-        for destination_chip,prior_data,prior_mode,source_chip,data in override_rollback:
-            staged=destination_chip.with_name(destination_chip.name+'.deploying')
-            if destination_chip.exists():
-                destination_chip.chmod(destination_chip.stat().st_mode|stat.S_IWRITE)
-            os.replace(staged,destination_chip)
-        old_mode=destination.stat().st_mode if destination.exists() else None
-        try:
-            if old_mode is not None:
-                # The authorized installation archive may be read-only. The
-                # immutable project template is separate and never chmodded.
-                destination.chmod(old_mode | stat.S_IWRITE)
-            os.replace(temporary,destination)
-        except Exception:
-            if old_mode is not None and destination.exists():
-                destination.chmod(old_mode)
-            raise
+            raise ValueError('Deployment copy does not match the tested complete game archive')
+        # Preserve conflicting legacy sets outside rompath before retiring them.
+        # Resolve and check both endpoints before moving a directory on Windows.
+        for name in ('mspacman','mspacmnf.7z','mspacmnf'):
+            previous=target/name
+            if not previous.exists(): continue
+            saved=backup_directory/(name+'.retired-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f'))
+            if previous.resolve().parent!=target or saved.resolve().parent!=backup_directory:
+                raise ValueError('Legacy clone retirement path escapes its intended directory')
+            shutil.move(str(previous),str(saved))
+            retired.append({'original':str(previous),'backup':str(saved)})
+        if old_mode is not None: destination.chmod(old_mode|stat.S_IWRITE)
+        os.replace(temporary,destination)
     except Exception:
-        # The archive remains old on a failed atomic replacement. Restore its
-        # companion chips as well, so installation remains consistent.
-        for prior_path,prior_data,prior_mode,source_chip,data in reversed(override_rollback):
-            if prior_data is None:
-                prior_path.unlink(missing_ok=True)
-            else:
-                if prior_path.exists(): prior_path.chmod(prior_path.stat().st_mode|stat.S_IWRITE)
-                prior_path.write_bytes(prior_data)
-                prior_path.chmod(prior_mode)
+        if old_mode is not None and destination.exists(): destination.chmod(old_mode)
+        for item in reversed(retired): shutil.move(item['backup'],item['original'])
         raise
     finally:
         temporary.unlink(missing_ok=True)
-        for path,*rest in override_rollback:
-            path.with_name(path.name+'.deploying').unlink(missing_ok=True)
+    for name in ('mspacmnf.zip','mspacman.zip'):
+        obsolete_zip=target/name
+        if obsolete_zip.exists():
+            obsolete_zip.chmod(obsolete_zip.stat().st_mode|stat.S_IWRITE)
+            obsolete_zip.unlink()
+    retirement_state=backup_directory/'mspacmnf.legacy-retirements.json'
+    history=json.loads(retirement_state.read_text()) if retirement_state.exists() else []
+    if retired:
+        history.append({'retired_utc':now(),'items':retired})
+        write(retirement_state,history)
     return {'status':'passed','deployed_utc':now(),'archive':str(destination),
             'archive_sha256':digest,'first_deployment_record':str(state),
-            'backup':record.get('backup'),
-            'clone_override':override_records[0] if override_records else None,
-            'extra_clone_overrides':override_records[1:]}
-
+            'backup':record.get('backup'),'retired_legacy_sets':retired,
+            'legacy_retirement_record':str(retirement_state) if history else None}
 
 
 def assemble_act6_overlay(asm,output,assembler):
@@ -773,11 +726,8 @@ def build(args):
     output.mkdir(parents=True,exist_ok=True)
     # A failed build cannot leave a previous package looking current.
     archive=None
-    merged_archive=output/'merged-roms/mspacman.7z'
-    clone_override=output/'merged-roms/mspacmnf/u6'
-    extra_override_paths=[output/'merged-roms/mspacmnf'/name for name in CLONE_OVERRIDE_NAMES if name!='u6']
-    for path in [clone_override,*extra_override_paths]: path.unlink(missing_ok=True)
-    merged_archive.unlink(missing_ok=True)
+    game_archive=output/'mame-roms/mspacman.7z'
+    game_archive.unlink(missing_ok=True)
     report=output/'verification.json'
     # Remove packages left by an earlier target choice as well.
     for previous in (output/'roms').glob('*.zip'):
@@ -1063,18 +1013,20 @@ def build(args):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):raise ValueError('Speed/HUD tiers must change at boards19 and37')
             checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby rises upright32 frames, holds24px high for64 frames completing two spins, then descends upright32 frames in128-frame cycles; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six retired5E glyphs27/11/1F/2F/77/8F; native startup grid3C-3F retained; live32FF tables/decoder traps retained')
         if args.tree=='mspac-is-back':
-            if enabled[0x0837:0x083a]!=bytes.fromhex('c34021') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2145]!=bytes.fromhex('f53a044efe03cc00bcf1210101c3650eedb0c300bc'):
-                raise ValueError('Random reversals must share one picker after native difficulty load and timed matches')
+            if enabled[0x0837:0x083a]!=bytes.fromhex('c34021') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2145]!=bytes.fromhex('f53a044efe03cc00bcf1210101c3650eedb0c305bc'):
+                raise ValueError('Reversals require fixed opening setup and recurring random selection after timed matches')
             if enabled[0x2108:0x210b]!=bytes.fromhex('c33534') or enabled[0x2120:0x2128]!=bytes.fromhex('0f3c32a04d32b74d'):
                 raise ValueError('Random reversal helper must retain enabled ActI bypass and2120 decoder trap')
             if enabled[0x2195:0x219e]!=bytes.fromhex('f745000021044e34c9'):
                 raise ValueError('Random reversal helper overlaps shared intermission finish2195')
-            if enabled[0xbc00:0xbc50]!=bytes.fromhex('f5c5d5e53a004efe0320353a134e215406fe053811217404fe09380a21d002fe123803212c01ed5fe607113c00b72804471910fd22864d22884d21000022c24de1d1c1f1c90000000000000000000000'):
-                raise ValueError('Random reversal picker must select overall-board bases27/19/12/5 seconds')
+            if enabled[0xbc00:0xbc50]!=bytes.fromhex('f53e011802f5afc547d5e53a004efe03203921a40110283a134e215406fe053811217404fe09380a21d002fe123803212c01ed5fe607113c002804471910fd22864d22884d21000022c24de1d1c1f1c9'):
+                raise ValueError('Reversal setup must install420 ticks; recurring picker must retain board-tier ranges')
+            if enabled[0x0e46:0x0e49]!=bytes.fromhex('cd50bc') or enabled[0xbc50:0xbc80]!=bytes.fromhex('22c24df57cb720167dfef020113a004efe03200a3ac14db720043c32c14df1c9')+bytes(16):
+                raise ValueError('Pursuit must begin with the opening warning at240 unpaused game ticks')
             if enabled[0x0779:0x077c]!=bytes.fromhex('cdf0bd') or enabled[0x97e0:0x97e3]!=bytes.fromhex('c3c0bd'):
                 raise ValueError('Board duration and exact16-bit cadence must use reviewed HIGH6J helpers')
             checks.append('Board table:0779 calls BDF0 for6/5/4/3/2sec on1/2-3/4-5/6-9/10-18 and native sentinel1 from19;97D0 uses16-bit4FC0/1 phase and4FC2 board;BDC0-BE4E helpers disjoint from maze pool ending BDBF; Elroy/native movement masks retained')
-            checks.append('Random reversals: shared HIGH BC00 picker after native LDIR at2140 and every timed match at2130; whole-second intervals27..34 on1..5,19..26 on6..9,12..19 on10..18,5..12 on19+;4D86/88 deadlines and private4DC2 only; phase/chase AI and native flag publication retained; no new RAM;2120 trap/2195 finish and low U7 music retained')
+            checks.append('Reversals: HIGH BC05 sets opening420-tick deadlines after native LDIR2140;0E46->BC50 starts pursuit with the warning at240 unpaused ticks, without reversing/rerolling; every timed match2130 uses BC00 for27..34sec on1..5,19..26 on6..9,12..19 on10..18,5..12 on19+; native reversal flags retained, no new RAM;2120 trap/2195 finish and low U7 music retained; HIGH-only helper ends before BC80')
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
@@ -1237,40 +1189,36 @@ def build(args):
                         raise ValueError('Native cold-boot/service alignment grid artwork was overwritten')
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
-            archive.parent.mkdir(parents=True,exist_ok=True)
-            temporary=archive.with_suffix('.packaging')
-            try:
-                with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED) as package:
-                    for name,data in {**chips,**assets}.items():
-                        package.writestr(manifest.get('package_names',{}).get(name,name),data)
-                with zipfile.ZipFile(temporary) as package:
-                    if package.testzip() is not None or len(package.namelist())!=13:
-                        raise ValueError('Incomplete or corrupt package')
-                temporary.replace(archive)
-            finally:
-                temporary.unlink(missing_ok=True)
+            deployment_settings=config().get('deployment',{})
+            if deployment_settings.get('tree')==args.tree:
+                archive,package_report=make_game_archive(chips,assets,manifest.get('package_names',{}),output)
+                result.update(package_layout='original merged mspacman.7z layout',package=package_report)
+            else:
+                archive.parent.mkdir(parents=True,exist_ok=True)
+                temporary=archive.with_suffix('.packaging')
+                try:
+                    with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED) as package:
+                        for name,data in {**chips,**assets}.items():
+                            package.writestr(manifest.get('package_names',{}).get(name,name),data)
+                    with zipfile.ZipFile(temporary) as package:
+                        if package.testzip() is not None or len(package.namelist())!=13:
+                            raise ValueError('Incomplete or corrupt package')
+                    temporary.replace(archive)
+                finally:
+                    temporary.unlink(missing_ok=True)
             result.update(packaged=True,archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
-            merged_settings=config().get('merged_deployment',{})
-            if merged_settings.get('tree')==args.tree:
-                archive,merge_report=make_merged_archive(chips,merged_settings,output,assets)
-                result.update(archive=str(archive),archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
-                              package_layout='merged mspacman.7z plus nine clone-local overrides',merged_package=merge_report,
-                              clone_override=merge_report['clone_override'],extra_clone_overrides=merge_report['extra_clone_overrides'])
         write(report,result)
         write(output/'verification.txt','\n'.join(['PASS: source assembly and structural verification',*checks,
               'Source digest: '+digest,'Packaging: '+str(result['packaged']),
               'MAME/gameplay/hardware: not established by this report'])+'\n')
-        if not args.skip_packaging and config().get('merged_deployment',{}).get('tree')==args.tree:
+        if not args.skip_packaging and config().get('deployment',{}).get('tree')==args.tree:
             smoke(args)
             result['startup_smoke_validated']=True
-            result['deployment']=deploy_merged_archive(archive,config()['merged_deployment'],output,clone_override=clone_override,extra_overrides=extra_override_paths)
+            result['deployment']=deploy_game_archive(archive,config()['deployment'],output)
             write(report,result)
             write(output/'deployment.json',result['deployment'])
             with (output/'verification.txt').open('a',encoding='utf-8') as report_text:
-                report_text.write('Merged package: '+str(archive)+'\n')
-                report_text.write('Preserved entries: '+str(result['merged_package']['preserved_entries'])+'\n')
-                report_text.write('Clone chips: mspacmnf/pacfast.6f and mspacmnf/u6\n')
-                report_text.write('Required clone-local U6 override: '+result['deployment']['clone_override']['path']+'\n')
+                report_text.write('Merged package: '+str(archive)+' (original structure preserved; archive only)\n')
                 report_text.write('Startup/coin/start smoke: passed (not full gameplay validation)\n')
                 report_text.write('Deployed: '+result['deployment']['archive']+'\n')
             print('DEPLOYED '+result['deployment']['archive'])
@@ -1279,20 +1227,21 @@ def build(args):
         if archive is not None:
             archive.unlink(missing_ok=True)
         write(report,{'status':'failed','created_utc':now(),'error':str(error)})
-        merged_archive.unlink(missing_ok=True)
-        for path in [clone_override,*extra_override_paths]: path.unlink(missing_ok=True)
+        game_archive.unlink(missing_ok=True)
         write(output/'verification.txt','FAIL: '+str(error)+'\n')
         write(output/'deployment.json',{'status':'not-deployed','error':str(error)})
         raise
 
 
-def smoke(args):
+def smoke(args, *, archive_path=None, mame_path=None, report_name="mame-smoke"):
     output=ROOT/'src'/args.tree/'build'
-    result_path=output/'mame-smoke.json'
+    result_path=output/(report_name+'.json')
     result_path.unlink(missing_ok=True)
     verification=json.loads((output/'verification.json').read_text())
     driver=verification.get('driver','mspacman')
     archive=Path(verification.get('archive',str(output/('roms/'+driver+'.zip'))))
+    if archive_path is not None: archive=Path(archive_path)
+    mame=mame_path or config()['mame']
     if verification['status']!='passed' or not verification['packaged']:
         raise ValueError('Build and package this tree before running MAME')
     if source_digest(ROOT/'src'/args.tree/'asm')!=verification['source_sha256']:
@@ -1305,11 +1254,11 @@ def smoke(args):
     archive_hash=hashlib.sha256(archive.read_bytes()).hexdigest()
     if archive_hash!=verification['archive_sha256']:
         raise ValueError('Packaged archive changed after structural verification')
-    runtime=output/'mame-smoke'
+    runtime=output/report_name
     runtime.mkdir(parents=True,exist_ok=True)
     evidence=runtime/'smoke-result.json'
     evidence.unlink(missing_ok=True)
-    base=[str(resolve(config()['mame'])),driver,'-noreadconfig',
+    base=[str(resolve(mame)),driver,'-noreadconfig',
           '-rompath',str(archive.parent)]
     # MAME's normal -verifyroms would reject intentionally changed images by
     # catalog hash. Do not use it as the validation of a source modification.
@@ -1348,7 +1297,7 @@ def smoke(args):
             result['checks'][label]=result['samples'].get(label)==expected
         result['passed']=result['passed'] and all(result['checks'].values())
         result.update(created_utc=now(),archive_sha256=archive_hash,source_sha256=verification['source_sha256'],
-                      mame=config()['mame'],limits='Scripted startup/attract/coin/start/video checks only; audio disabled; no full gameplay or hardware validation.')
+                      mame=str(mame),limits='Scripted startup/attract/coin/start/video checks only; audio disabled; no full gameplay or hardware validation.')
         if hashlib.sha256(archive.read_bytes()).hexdigest()!=archive_hash:
             raise ValueError('Archive changed while MAME was testing it')
         write(result_path,result)

@@ -1490,17 +1490,27 @@ BONUS_DECIMAL_SUBTRACT:
 ; effects only, never music. Four preceding read audits observed zero raw
 ; physical reads here (37070/66973/3271/74359 frames). Preserve sound stream
 ; terminators3CDE/DF and all active low U7 music. No decoder traps in BC00.
-; One picker for first and recurring reversals. Every call preserves native
-; AF/BC/DE/HL, uses no new RAM, and samples R once only in gameplay mode3.
-; Scheduler phase remains native (0 until first event, then1 for chase AI).
+; BC00 selects recurring random delays; BC05 installs a fixed opening420 ticks.
+; Both preserve native registers/flags and touch no new RAM. Opening warning
+; starts at240 ticks; BC50 switches phase0->1 then, starting pursuit with it.
 RANDOM_REVERSAL_PICK EQU $+$8000
     PUSH AF
+    LD A,1
+    JR RANDOM_REVERSAL_COMMON
+RANDOM_REVERSAL_INITIAL EQU $+$8000
+    ASSERT RANDOM_REVERSAL_INITIAL == $BC05
+    PUSH AF
+    XOR A
+RANDOM_REVERSAL_COMMON:
     PUSH BC
+    LD B,A ; 0=opening,1=recurring; saved BC restored on every exit
     PUSH DE
     PUSH HL
     LD A,($4E00)
     CP $03
     JR NZ,RANDOM_REVERSAL_PICK_DONE
+    LD HL,420 ; four seconds before blinking, then the full180-tick warning
+    DJNZ RANDOM_REVERSAL_PICK_STORE ; opening B=0->FF; recurring B=1->0
     LD A,($4E13) ; zero-based OVERALL board, independent of maze cycle
     LD HL,1620 ; boards1-5:27..34 seconds
     CP 5
@@ -1516,14 +1526,14 @@ RANDOM_REVERSAL_PICK_DRAW:
     LD A,R
     AND 7 ; eight whole-second choices without modulo bias
     LD DE,60
-    OR A
+    ; LD DE preserves the zero flag from AND7.
     JR Z,RANDOM_REVERSAL_PICK_STORE
     LD B,A
 RANDOM_REVERSAL_PICK_ADD:
     ADD HL,DE
     DJNZ RANDOM_REVERSAL_PICK_ADD
 RANDOM_REVERSAL_PICK_STORE:
-    LD ($4D86),HL ; first and subsequent events have identical selection rules
+    LD ($4D86),HL ; identical initial slots let pursuit start without a reversal
     LD ($4D88),HL ; phase1's next deadline; no effect on phase/chase AI
     LD HL,0
     LD ($4DC2),HL ; private countdown rebased after each event; no wrap hazard
@@ -1535,15 +1545,36 @@ RANDOM_REVERSAL_PICK_DONE:
     RET
     ASSERT $ <= $3C50
     DS $3C50-$,0
-    DB $66,$30,$67 ; original legacy stream tail3C50..3C52
-    DB $40 ; $3C53 | reference: 70 F0 FB 3B
-    DB $70,$F0,$FB,$3B ; $3C54
-    DB $F1 ; $3C58 | reference: 00 F2 02 F3 0F F4 00 42 50 4E 50 49 50 46 50
-    DB $00,$F2,$02,$F3,$0F,$F4,$00,$42,$50,$4E,$50,$49,$50,$46,$50 ; $3C59
-    DB $4E ; $3C68 | reference: 49 70 66 70 43 50 4F 50 4A 50 47 50 4F 4A 70
-    DB $49,$70,$66,$70,$43,$50,$4F,$50,$4A,$50,$47,$50,$4F,$4A,$70 ; $3C69
-    DB $67 ; $3C78 | reference: 70 42 50 4E 50 49 50 46 50 4E 49 70 66 70 45
-    DB $70,$42,$50,$4E,$50,$49,$50,$46,$50,$4E,$49,$70,$66,$70,$45 ; $3C79
+; Extend the same HIGH-only inactive music allocation through BC7F. All live
+; Ms. Pac-Man music uses enabled LOW U7, including3C50..7F. No decode traps.
+; 08FA->0E36 calls this in the unpaused counter store at0E46, before the
+; warning renderer. Preserve A/flags and every other register. Both opening
+; deadlines are420, so selecting phase1 at240 starts native2730/276C/...
+; chase AI without reversing or rerolling. Later events leave phase1 alone.
+GHOST_PURSUIT_COUNTER EQU $+$8000
+    ASSERT GHOST_PURSUIT_COUNTER == $BC50
+    LD ($4DC2),HL ; displaced0E46 store
+    PUSH AF
+    LD A,H
+    OR A
+    JR NZ,GHOST_PURSUIT_DONE
+    LD A,L
+    CP 240
+    JR NZ,GHOST_PURSUIT_DONE
+    LD A,($4E00)
+    CP 3
+    JR NZ,GHOST_PURSUIT_DONE ; attract/service retain native AI
+    LD A,($4DC1)
+    OR A
+    JR NZ,GHOST_PURSUIT_DONE
+    INC A
+    LD ($4DC1),A
+GHOST_PURSUIT_DONE:
+    POP AF
+    RET
+    ASSERT $ <= $3C80
+    DS $3C80-$,0
+    DB $46,$50,$4E,$49,$70,$66,$70,$45 ; original legacy stream3C80..87
     DB $46 ; $3C88 | reference: 47 50 47 48 49 50 49 4A 4B 50 6E FF
     DB $47,$50,$47,$48,$49,$50,$49,$4A,$4B,$50,$6E,$FF ; $3C89
     DB $F1 ; $3C95 | reference: 01 F2 01 F3 0F F4 00 26 67 26 67 26 67 23 44

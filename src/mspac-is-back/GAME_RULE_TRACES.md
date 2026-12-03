@@ -36,9 +36,10 @@ only full4DBD using overall board:720,600,600,480,480,360 on6-9,240 on10-18,
 and native no-blue sentinel1 from19. AF/IX/IY/BC/DE remain intact. Native
 energizer handling copies this duration into the active countdown, keeps its
 sound/scoring/reversal paths, and treats1 as reverse-only. No zero underflow.
-All reversal intervals now share the HIGH BC00 picker:27..34 seconds on1-5,
-19..26 on6-9,12..19 on10-18,5..12 on19+, including every first interval.
-0837->2140 completes native LDIR then selects;0E62->2130 selects again at
+Every life/board starts with420-tick deadlines through HIGH BC05. At240
+unpaused active ticks,0E46->BC50 starts pursuit with the first warning.
+After the first reversal at420, HIGH BC00 selects27..34 seconds on1-5,
+19..26 on6-9,12..19 on10-18,5..12 on19+.0E62->2130 selects again at
 matched events. Energizer pauses and180-tick warning inputs remain native.
 
 875F selects nine fixed bonus stages, decrementing stage7/8 to repeat banana
@@ -574,23 +575,32 @@ scheduler and all other chips stay exact.
 
 ## Randomized reversals on every board
 
-Every life/board setup and timed event shares one picker at HIGH BC00.
+Every life/board setup enters HIGH BC05 for a fixed420-tick opening deadline.
+The first warning begins at240 ticks (4 seconds);0E46->HIGH BC50 preserves
+the native counter store and changes4DC1 from0 to1 at that same boundary.
+Native AI gates2730/276C/27A9/27F1 test bit0 of4DC1; pursuit therefore starts
+with the warning rather than waiting for the first reversal. Both4D86 and
+4D88 remain420, so changing phase does not change the first reversal time.
+The helper preserves all registers/flags, writes no reversal requests and
+draws no random value. Paused energizers return at0E3A before this hook.
+Every timed event then uses the recurring picker at HIGH BC00.
 Overall4E13 selects bases1620/1140/720/300 ticks on boards1-5/6-9/10-18/19+;
 add60*(R&7) for27..34/19..26/12..19/5..12 whole game seconds. Both endpoints
 are included.0837->2140 completes the original fourteen-byte difficulty LDIR,
-then calls the picker, retaining native copy registers/flags.0E62->2130 gates
+then installs the opening deadline, retaining native copy registers/flags.0E62->2130 gates
 active state3, calls the same picker and publishes native flags0E65 with
 HL0101. The picker gates mode3, preserves all registers and changes only
-4D86/88 deadlines and private counter4DC2=0. Phase0 before the first event and
-native phase1 afterward preserve chase AI. No new RAM, per-frame random
+4D86/88 deadlines and private counter4DC2=0. Phase0 before the first warning and
+phase1 afterward preserve chase AI. No new RAM, per-frame random
 sampling, movement changes or wrap risk. Energizers pause the countdown;
 their immediate reversals do not select another interval. Eye lead stays180.
 
 2130/2140 wrappers remain inside bypassed legacy ActI;2120 trap, HUD216B and
-shared2195 remain intact. HIGH physical6J BC00..BC4F replaces unselected raw
+shared2195 remain intact. HIGH physical6J BC00..BC7F replaces unselected raw
 Pac-Man music, independent of enabled low U7 streams.2CC1/2D44 uses LOW song
 tables3BC8/CC/D0; the clearing cue selects only HIGH BB80 effects. Four
-predecessor runtime audits observed zero raw physical reads here; native
+predecessor runtime audits observed zero raw physical reads inBC00..4F;
+BC50..7F is covered by the same LOW song-pointer trace, not that old audit. Native
 stream terminators3CDE/DF and all low U7 data remain exact. See
 ../../docs/GHOST_REVERSAL_WARNING.md for allocation proof,2589 test cases,
 real events on nine boards/two lives, IRQ measurements and hardware limits.

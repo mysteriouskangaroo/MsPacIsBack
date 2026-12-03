@@ -75,8 +75,11 @@ Based on the original `mspacmnf` speedup-chip version.
   checks contact before and after its additional step.
 - Energizer blue time follows the table - native difficulty is obsolete.
   No-blue energizers retain the native reverse-only timer value1, not zero.
-- Every timed reversal uses a fresh random whole-second interval, including
-  the first after a new level or life:27-34 seconds on boards1-5,19-26 on6-9,
+- After each new level or life, the first blinks and pursuit begin together
+  after 240 unpaused game ticks (4 seconds of active play). The first timed
+  reversal follows the full180-tick warning, at420 ticks (7 seconds).
+  Later timed reversals use fresh random whole-second intervals:
+  27-34 seconds on boards1-5,19-26 on6-9,
   12-19 on10-18 and5-12 on19+. Both endpoints are included; repeats are possible.
   One schedule requests reversal for all four ghosts, continuing until the
   level ends. Energizer effects pause the countdown; their immediate reversals
@@ -103,6 +106,9 @@ Based on the original `mspacmnf` speedup-chip version.
   their own board, lives and score. No winning player advances to board55.
 
 ## Board Parameter Configuration
+
+The reversal ranges below apply after the fixed opening warning/pursuit at
+4 seconds and first reversal at7 seconds on every board and life.
 
 Board   Energizer Time  Ghost Speed                 Randomized reversal   Fruit
         (seconds)       (% incr of stock board 1)   interval (seconds)    (score)
@@ -139,11 +145,12 @@ See `../../docs/CLEARING_BONUS.md` for timing, sounds and test limits.
 The source build, smoke test and controlled scenarios pass locally. Interactive
 gameplay, service diagnostics, audio playback and board timing remain unverified.
 
-The normal build now deploys the merged `mspacman.7z` to
-`C:/games/mame/MAME 0.158 ROMs/`. `mspacmnf/pacfast.6f` is replaced and `mspacmnf/u6` is added in
-that parent archive. The build additionally supplies clone-local 6E/6H/6J,
-U5, U7, 5e, 5f, lookup PROM82s126.4a and RGB PROM82s123.7f, and deploys all ten added chips as identical loose overrides under
-`mspacmnf/` beside the archive. Keep that folder when copying the game.
+The normal build deploys the full merged `mspacman.7z` to
+`C:/games/mame/MAME 0.158 ROMs/`, retaining all original member paths and
+variation folders. It overwrites `mspacmnf/pacfast.6f` and the ten shared root
+program/graphics/color ROMs our version needs. Other entries stay unchanged;
+shared replacements also affect variants that use them. Copy just that archive
+to share the game; launch driver `mspacmnf`.
 The speed tiers use the overall board number; maze loops never reset them.
 Blue ghosts keep their stock speed.
 
