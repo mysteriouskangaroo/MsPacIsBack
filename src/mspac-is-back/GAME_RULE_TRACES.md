@@ -264,7 +264,7 @@ left/right, then join the same house circuit. Entrances30-78 steps are each
 at least eight steps longer than the direct heading-valid route. Exits still
 choose independently. The entire route is no longer optimized for distance;
 only connecting legs use BFS. Both orientations share the same logical scripts.
-Exact byte-aligned suffix/prefix sharing packs all scripts into403 bytes.
+That initial scenic set used403 bytes of byte-aligned shared scripts.
 94BD never reads its old identifier-table contents: U6 8800-07,9474-7B,
 9499-A0,94B5-BC,951C-23,9578-7F,95DF-E2 provide52 additional bytes.
 Preserve8808 and LIVE95E3 cutscene code. Pre-change read audits cover boot,
@@ -278,6 +278,36 @@ Source-only generator inputs and allocation ownership are documented in
 sprite/Chase code between U6 data pools. HIGH6J helpers must not be confused
 with enabled lowU7; all trap addresses/startup/diagnostics/music remain intact.
 Normal physical U5/U6 encoding and startup compensation still apply.
+
+The revised hybrid set uses Ms.1 top/Ms.4 bottom(split16), Ms.4 top/Ms.2
+bottom(split16), Ms.2 top/Ms.3 bottom(split16), and Ms.3 top/Pac-Man bottom
+(split15). The difficult mixture3 and approved mixture4 retain their grids,
+wall glyphs, pellets, energizers and full fruit tours. Mixture1 is the former
+mixture2. New mixture2 combines the native upper/lower tunnels at rows13/23.
+Opening four cells at x1/26, y14/15 connects the Ms.2 outer loops to the upper
+tunnel without dead ends; six house-approach dots become empty corridors to
+fit the native240-dot bitmap. The existing caller chain and runtime
+instructions stay intact. Its seam uses native wall glyphs; graphics bytes
+and the approved mixture3/4 artwork remain unchanged.
+
+Fruit tours are NOT shortened. Source waypoints and the original leg search
+remain authoritative; the four entrance counts for mixtures1..4 are
+42/51/39/30,35/40/54/51,63/78/54/39,67/70/52/47. Script packing now shares
+unexecuted upper bits of partial final bytes. Native8720 decrements the count,
+shifts it twice to select a byte through4C42, and masks its selected two-bit
+command; bits above count are never executed. Independent source tests decode
+every actual direction, including native counts/positions. Packed scripts
+occupy441 bytes, with no mover/house-circuit change or added runtime work.
+
+Reserve all native-word tables and four-choice descriptors before allocating
+smaller objects. Exact spans in existing data can supply one-byte totals or
+the empty tunnel mask. Three extra pools hold29 bytes: entrance-table contents
+87F8-87FF (the key address still goes to94BD), unused greeting tail97F8-97FF
+(AFTER the97F0-97F7 decode trap), and HIGH BE4F-BE5B obsolete physical6J text
+(after the BE4C JP and before ABI BE5C). U7's independent LOW3E4F text/diagnostics
+stay exact. BDC0-BE4E remains exclusively board helpers. The pre-change
+source-built read audit and bounded evidence are in
+build/distinctive-maze-allocation-report.json; no original CPU images are used.
 
 The real transition regression found upright mazes paired with rotated actors
 on6/14/18 after intermissions. First queued wall drawing occurred before253D

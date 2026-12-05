@@ -126,8 +126,10 @@ Returning eyes and house movement are explicitly excluded by the user.
 Maze progression now repeats EIGHTEEN single-board presentations from a new game:
 1-4 native Ms. mazes1-4;5 original Pac-Man;6-9 mixtures1-4.
 10-18 repeat those same nine mazes in the same order, rotated180 degrees.
-Mixtures are1top/3bottom(split18),1top/4bottom(split16),2top/3bottom(split16),
-2top/4bottom(split16), using exact28x31 grids in asm/hybrid-mazes.json.
+Mixtures are Ms.1 top/Ms.4 bottom(split16), Ms.4 top/Ms.2 bottom(split16),
+Ms.2 top/Ms.3 bottom(split16), Ms.3 top/Pac-Man bottom(split15), using exact
+28x31 grids in asm/hybrid-mazes.json. Mixture2 has two tunnels at zero-based
+rows13/23. Preserve mixture3's difficult layout and the approved mixture4.
 Keep overall4E13 authoritative for difficulty, bonuses, speed tiers, colors and
 intermissions; modulo18 changes geometry/orientation only. U6 source is decoded
 8800-97FF, U5 decoded8000-87FF; preserve reviewed physical-chip encoding.
@@ -156,6 +158,14 @@ Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
 helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
 startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
 3B30-3CDF, physical6J fruit repair at HIGH BCE0-BCF8, diagnostic3E4F and all decode traps.
+
+The distinctive set additionally reclaims U5 entrance-pointer contents87F8-87FF,
+unused greeting tail97F8-97FF AFTER the97F0-97F7 trap, and HIGH6J legacy text
+BE4F-BE5B AFTER the reserved board helpers and BEFORE the fixed BE5C entry table.
+Enabled LOW3E4F belongs to separate U7 and must stay intact. The saved source-built
+baseline/read audit is tools/test_fruit_table_allocation.py --distinctive.
+Share only unexecuted padding bits when packing fruit scripts; preserve every
+executed direction, count and starting position. Do not shorten the fruit tours.
 
 Keep scores, fruit history, lives and meters fixed/upright. Actor positions and
 moving fruit rotate, artwork stays upright and controls stay screen-relative.

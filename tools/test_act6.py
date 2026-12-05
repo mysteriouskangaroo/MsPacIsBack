@@ -9,6 +9,7 @@ import tempfile
 import project
 from test_fruit_collision import collision_changes
 from test_ghost_collision import ghost_collision_changes
+from maze_test_support import maze_data_offsets
 
 
 def main():
@@ -50,6 +51,19 @@ def main():
         if name=='pacman.6e':allowed.update((*range(0x837,0x83a),*range(0xe0,0xe4)))
         if name=='pacman.6h':allowed.update((*range(0x130,0x16b),0xffe,0xfff))
         if name=='pacman.6j':allowed.update(range(0xc00,0xc50))
+        # The saved game-over predecessor predates the separately guarded
+        # pursuit warning and updated speed fractions. Keep the code allowance
+        # narrow; source build pins these existing helper instructions.
+        if name=='pacman.6e':allowed.update(range(0xe46,0xe49))
+        if name=='pacman.6j':
+            allowed.update(range(0xc50,0xc80))
+            allowed.update((0xde4,0xdea,0xded))
+            # Only LD HL operand words in the unchanged hybrid helper body.
+            allowed.update((*range(0x819,0x81b),*range(0x852,0x854),*range(0x86a,0x86c)))
+        if name=='u6':
+            # LD DE's directory operand at94BF/C0; the opcode/selector stay exact.
+            allowed.update(project.bitswap(a-0x9000,(3,7,9,10,8,6,5,4,2,1,0))for a in (0x94bf,0x94c0))
+        allowed.update(maze_data_offsets(name))
         if name=='pacman.6f':allowed.update((0x63d,0xffe,0xfff)) # Independently pixel/timer-checked six-pulse warning.
         allowed.update(collision_changes(name)) # Separately verified pickup instructions/overlay/constants.
         allowed.update(ghost_collision_changes(name)) # Independently checked post-player contact guard.

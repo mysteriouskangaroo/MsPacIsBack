@@ -324,5 +324,12 @@ BONUS_TYPE_TABLE:
     DB $4C,$11,$08,$88,$37,$3F,$ED,$52,$20,$23,$21,$00,$88,$CD,$BD,$94 ; $87C0
     DB $69,$60,$ED,$5F,$E6,$03,$47,$87,$87,$80,$D7,$5F,$23,$56,$ED,$53 ; $87D0
     DB $42,$4C,$23,$7E,$32,$40,$4C,$3E,$1F,$32,$41,$4C,$C9,$21,$08,$88 ; $87E0
-    DB $22,$42,$4C,$3E,$1D,$C3,$E4,$87,$4F,$8B,$40,$8E,$1A,$91,$0A,$94 ; $87F0
+    DB $22,$42,$4C,$3E,$1D,$C3,$E4,$87 ; $87F0: original circuit handoff.
+    ASSERT $ == $87F8
+; 87F8 remains the entrance-table IDENTIFIER, never dereferenced by94BD.
+; Source trace and the saved-package read audit cover boot/attract, all54
+; starts/scenes, all288 fruit routes, and service. Preserve preceding code.
+; BEGIN GENERATED HYBRID 87F8
+    DB $01,$03,$04,$07,$06,$0C,$00,$00
+; END GENERATED HYBRID 87F8
     ASSERT $ == $8800

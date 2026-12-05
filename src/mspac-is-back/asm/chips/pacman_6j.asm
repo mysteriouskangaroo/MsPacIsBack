@@ -1070,8 +1070,8 @@ BONUS_DRAW_CELL EQU $+$8000
     DS $37CB-$,$00
 ; BEGIN GENERATED HYBRID 37CB
 HYBRID_PAIR_TABLE EQU $BD00
-HYBRID_DOT_VALUES EQU $BD7E
-HYBRID_MIRROR_TABLE EQU $B9DA
+HYBRID_DOT_VALUES EQU $87F8
+HYBRID_MIRROR_TABLE EQU $BD7E
 ; Shared helpers execute ONLY through physical6J HIGH B7CB..B909.
 ; Enabled low37CB is separate U7 text. Native diagnostic390A remains intact.
 ; Fixed six-entry ABI; constants for packed data come from the source generator.
@@ -1355,14 +1355,14 @@ BONUS_CUE_PRIORITY EQU $+$8000
     DB $41,$42,$4C,$45,$40,$40,$2F,$8F,$2F,$80,$0E,$03,$55,$50,$52,$49 ; $39B3
     DB $47,$48,$54,$2F,$8F,$2F,$80,$0A,$02,$30,$30,$30,$2F,$8F,$2F
 ; BEGIN GENERATED HYBRID 39D2
-    DB $65,$40,$7C,$40,$85,$43,$9C,$43,$C1,$C0,$C3,$C2,$C5,$C4,$C7,$C6
-    DB $C8,$C9,$CA,$CB,$CD,$CC,$CF,$CE,$D1,$D0,$D3,$D2,$D5,$D4,$D7,$D6
-    DB $D9,$D8,$DB,$DA,$DD,$DC,$DF,$DE,$E1,$E0,$E3,$E2,$E5,$E4,$E7,$E6
-    DB $E9,$E8,$EB,$EA,$ED,$EC,$EF,$EE,$F1,$F0,$F3,$F2,$F5,$F4,$F7,$F6
-    DB $F9,$F8,$FB,$FA,$FD,$FC,$FF,$FE,$55,$15,$50,$01,$00,$55,$55,$01
-    DB $80,$AA,$0A,$00,$80,$AA,$7F,$FD,$D5,$5F,$FD,$FF,$FF,$AF,$FE,$AA
-    DB $2A,$A0,$02,$00,$00,$A0,$AA,$02,$EA,$FF,$57,$D5,$5F,$FD,$15,$50
-    DB $01,$50,$55,$15,$A0,$2A,$00,$54,$05,$00,$00,$55,$FD
+    DB $7C,$67,$D4,$47,$54,$4A,$77,$54,$FC,$67,$6A,$D4,$71,$4B,$54,$4A
+    DB $77,$54,$7D,$4B,$50,$E7,$D2,$48,$78,$44,$48,$E7,$6A,$48,$63,$4B
+    DB $41,$15,$5A,$C0,$C0,$4E,$4B,$56,$51,$63,$50,$50,$5A,$C0,$C0,$4E
+    DB $4B,$62,$72,$6D,$45,$68,$57,$5F,$09,$45,$65,$69,$7E,$51,$79,$45
+    DB $56,$5B,$56,$55,$64,$FB,$58,$7A,$4D,$62,$59,$4D,$6D,$5F,$05,$5A
+    DB $E4,$0B,$53,$53,$4B,$50,$7A,$50,$74,$75,$66,$66,$4B,$45,$7B,$45
+    DB $5E,$4D,$6E,$45,$4B,$7F,$45,$F0,$4A,$71,$65,$4B,$56,$E8,$5B,$CE
+    DB $60,$6F,$6F,$DC,$00,$02,$40,$55,$7F,$55,$15,$50,$05
 ; END GENERATED HYBRID 39D2
     DB $01,$01,$03,$01
     DB $01,$01,$03,$02,$02,$02,$01,$01,$01,$01,$02,$04,$04,$04,$06,$02 ; $3A53
@@ -1630,18 +1630,18 @@ ACT6_AWARD EQU $+$8000
     JP $2A65                   ; native score, high score and extra-life processing.
     DS $3D00-$,$00
 ; BEGIN GENERATED HYBRID 3D00
-    DB $DE,$E4,$E8,$E8,$FC,$DA,$D2,$D2,$41,$02,$EA,$02,$EB,$02,$43,$02
-    DB $E9,$E9,$FC,$FC,$DC,$48,$E6,$42,$E7,$47,$E4,$02,$44,$44,$E6,$46
-    DB $E8,$46,$E7,$49,$41,$05,$DC,$4A,$42,$46,$45,$4C,$49,$47,$F5,$4E
-    DB $4D,$52,$E9,$47,$F4,$4E,$DE,$F3,$D3,$D3,$43,$05,$DE,$C0,$4C,$51
-    DB $45,$50,$54,$48,$4F,$44,$DC,$FC,$4A,$48,$DE,$F2,$53,$45,$41,$08
-    DB $E9,$58,$5C,$57,$4C,$5B,$DC,$43,$4D,$45,$4D,$50,$51,$45,$EC,$5D
-    DB $70,$D3,$EE,$02,$FC,$D0,$4F,$D4,$43,$08,$45,$52,$64,$FA,$5F,$4E
-    DB $41,$06,$54,$4A,$D2,$D4,$D2,$47,$77,$55,$FB,$57,$E7,$5A,$01,$03
-    DB $04,$07,$06,$00,$0C,$80,$0A,$54,$55,$55,$FD,$15,$50,$80,$AA,$FF
-    DB $FF,$AB,$FF,$FF,$FF,$57,$7F,$55,$05,$00,$00,$54,$05,$54,$7F,$F5
-    DB $0B,$EA,$AF,$FE,$2A,$A8,$AA,$80,$AA,$AA,$BF,$AA,$2A,$A0,$EA,$FF
-    DB $FF,$D5,$7F,$55,$55,$15,$40,$15,$EA,$FF,$FF,$EA,$BF,$0A,$A0,$0A
+    DB $DE,$E4,$E8,$E8,$FC,$DA,$D2,$D2,$41,$02,$EA,$02,$43,$02,$EB,$02
+    DB $E9,$E9,$FC,$FC,$DC,$47,$E6,$42,$E7,$48,$E4,$02,$44,$44,$E6,$46
+    DB $42,$46,$E7,$49,$41,$05,$DC,$4A,$E8,$46,$45,$4C,$E9,$48,$49,$48
+    DB $F5,$4E,$DE,$C0,$F4,$4E,$D3,$D3,$DE,$F3,$54,$47,$DC,$43,$4A,$47
+    DB $DE,$F2,$4D,$52,$4C,$55,$DC,$FC,$53,$45,$45,$50,$D0,$4F,$45,$52
+    DB $41,$08,$44,$D2,$4D,$50,$61,$51,$5D,$58,$45,$4D,$4C,$5B,$D8,$4F
+    DB $43,$05,$E9,$59,$EC,$5C,$73,$D3,$EE,$02,$4C,$51,$FC,$47,$E7,$4F
+    DB $E6,$55,$5A,$4E,$E7,$57,$40,$FC,$43,$08,$64,$FA,$41,$06,$C1,$C0
+    DB $C3,$C2,$C5,$C4,$C7,$C6,$C8,$C9,$CA,$CB,$CD,$CC,$CF,$CE,$D1,$D0
+    DB $D3,$D2,$D5,$D4,$D7,$D6,$D9,$D8,$DB,$DA,$DD,$DC,$DF,$DE,$E1,$E0
+    DB $E3,$E2,$E5,$E4,$E7,$E6,$E9,$E8,$EB,$EA,$ED,$EC,$EF,$EE,$F1,$F0
+    DB $F3,$F2,$F5,$F4,$F7,$F6,$F9,$F8,$FB,$FA,$FD,$FC,$FF,$FE,$00,$00
 ; END GENERATED HYBRID 3D00
 ; Source-owned BDC0-BE4E helpers. The generator is bounded below BDC0;
 ; its final live object ends BDBC. Execute ONLY the HIGH6J mirror, avoiding
@@ -1739,8 +1739,13 @@ ACT6_ZERO_DISPLAY_LIVES EQU $+$8000
     JP $0456
     ASSERT $ == $3E4F
     DS $3E4F-$,0
-    DB $0C,$03,$50,$41,$43
-    DB $3B,$4D,$41,$4E,$2F,$8F,$2F,$80 ; $3E54
+; HIGH BE4F-BE5B only: obsolete physical6J Pac-Man text, after the preceding
+; JP and before helper ABI BE5C. Read-audited in the source-built baseline.
+; Enabled LOW3E4F is independent U7 diagnostic code and is NOT changed.
+    ASSERT $ == $3E4F
+; BEGIN GENERATED HYBRID 3E4F
+    DB $00,$50,$FD,$55,$F5,$D5,$57,$55,$7F,$55,$D5,$0F,$00
+; END GENERATED HYBRID 3E4F
     ASSERT $ == $3E5C
 ; Source-built 6J mirror at BE5C. Raw 3E5C-3FF9 was unused zero padding.
 ; No ORG/DISP or hidden binary patching: callable symbols explicitly add 8000.

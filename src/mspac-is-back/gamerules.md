@@ -24,6 +24,9 @@ Based on the original `mspacmnf` speedup-chip version.
   timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
 - Repeat eighteen presentations: native Ms. mazes1-4, original Pac-Man,
   four hybrid mazes, then those same nine geometries rotated180 degrees.
+  The hybrids are Ms.1 top/Ms.4 bottom, Ms.4 top/Ms.2 bottom,
+  Ms.2 top/Ms.3 bottom, and Ms.3 top/Pac-Man bottom. The third hybrid's
+  original difficult layout remains unchanged. The second hybrid has two tunnels.
 - Maze colors change each board through palettes1D,16,14,07,10,18.
   Palette progression uses the overall board independently of maze geometry.
 - Boards1-9 of each eighteen-board cycle are upright;10-18 are rotated.

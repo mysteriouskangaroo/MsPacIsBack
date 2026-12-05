@@ -57,11 +57,24 @@ class FruitRouteTests(unittest.TestCase):
                         if 'path'in record:
                             self.assertEqual(walk_script(raw,count,record['path'][0]),[tuple(p)for p in record['path']])
 
-    def test_original_four_maze_scripts_are_preserved(self):
+    def test_original_four_maze_directions_counts_and_positions_are_preserved(self):
         original=json.loads((hybrid.ASM/'maze-sources.json').read_text())['mazes']
         for before,after in zip(original[:4],self.result['mazes'][:4]):
             for label in ('entrances','exits'):
-                self.assertEqual(before[label],after[label])
+                for old,new in zip(before[label],after[label]):
+                    self.assertEqual((old['count'],old['position']),(new['count'],new['position']))
+                    self.assertEqual(walk_script(bytes.fromhex(old['script']),old['count'],(0,0)),
+                                     walk_script(bytes.fromhex(new['script']),new['count'],(0,0)))
+
+    def test_shared_padding_bits_never_change_executed_commands(self):
+        records=[{'entrances':[dict(script='ff',count=n,position=0)for n in range(1,5)],
+                  'exits':[dict(script='55ff',count=n,position=0)for n in range(5,9)]}]
+        before=[(r['script'],r['count'])for label in ('entrances','exits')for r in records[0][label]]
+        hybrid.pack_fruit_scripts(records)
+        after=[r for label in ('entrances','exits')for r in records[0][label]]
+        for(old,count),new in zip(before,after):
+            self.assertEqual(walk_script(bytes.fromhex(old),count,(0,0)),
+                             walk_script(bytes.fromhex(new['script']),count,(0,0)))
 
     def test_mashup_entrances_visit_authored_outer_lanes_instead_of_a_direct_route(self):
         tours=json.loads((hybrid.ASM/'fruit-routes.json').read_text())['mazes']

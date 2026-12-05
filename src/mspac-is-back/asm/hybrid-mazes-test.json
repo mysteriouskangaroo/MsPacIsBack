@@ -1,0 +1,434 @@
+{
+  "width": 28,
+  "height": 31,
+  "legend": {
+    "|": "wall",
+    "_": "outside or ghost-house interior",
+    "-": "ghost gate",
+    ".": "pellet",
+    "o": "energizer",
+    " ": "walkable without pellet"
+  },
+  "coordinate_origin": "zero-based top-left maze tile; horizontal wrap on tunnel rows",
+  "preview_only": true,
+  "source_mazes": {
+    "1": "Ms. Pac-Man maze 1",
+    "2": "Ms. Pac-Man maze 2",
+    "3": "Ms. Pac-Man maze 3",
+    "4": "Ms. Pac-Man maze 4",
+    "5": "Original Pac-Man"
+  },
+  "notes": "Preview candidates only; not selected by the ROM generator. Rows before split_row use top; remaining rows use bottom, with explicitly recorded local adjustments.",
+  "mazes": [
+    {
+      "name": "Test mashup 1",
+      "top": 5,
+      "bottom": 3,
+      "split_row": 15,
+      "tiles": [
+        "||||||||||||||||||||||||||||",
+        "|............||............|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|o|__|.|___|.||.|___|.|__|o|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|..........................|",
+        "|.||||.||.||||||||.||.||||.|",
+        "|.||||.||.||||||||.||.||||.|",
+        "|......||....||....||......|",
+        "||||||.||||| || |||||.||||||",
+        "_____|.||||| || |||||.|_____",
+        "_____|.||          ||.|_____",
+        "_____|.|| |||--||| ||.|_____",
+        "||||||.|| |______| ||.||||||",
+        "      .   |______|   .      ",
+        "|.|| |||| |______| |||| ||.|",
+        "|.|| |||| |||||||| |||| ||.|",
+        "|.||                    ||.|",
+        "|.|||| ||||| || ||||| ||||.|",
+        "|.|||| ||||| || ||||| ||||.|",
+        "|......||....||....||......|",
+        "|||.||.||.||||||||.||.||.|||",
+        "|||.||.||.||||||||.||.||.|||",
+        "|o..||.......  .......||..o|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|......||....||....||......|",
+        "|.||||.||.||||||||.||.||||.|",
+        "|.||||.||.||||||||.||.||||.|",
+        "|......||..........||......|",
+        "||||||||||||||||||||||||||||"
+      ],
+      "walkable_tiles": 314,
+      "unreachable_tiles": 0,
+      "dead_ends": 0,
+      "open_2x2": 0,
+      "pellets": 236,
+      "energizers": 4,
+      "tunnel_rows": [
+        14
+      ],
+      "bridge_count": 0,
+      "adjustments": []
+    },
+    {
+      "name": "Test mashup 2",
+      "top": 4,
+      "bottom": 5,
+      "split_row": 15,
+      "tiles": [
+        "||||||||||||||||||||||||||||",
+        "|..........................|",
+        "|.||.||||.||||||||.||||.||.|",
+        "|o||.||||.||||||||.||||.||o|",
+        "|.||.||||.||....||.||||.||.|",
+        "|.||......||.||.||......||.|",
+        "|.||||.||.||.||.||.||.||||.|",
+        "|.||||.||.||.||.||.||.||||.|",
+        "|......||....||....||......|",
+        "|||.|||||||| || ||||||||.|||",
+        "__|.|||||||| || ||||||||.|__",
+        "__|.   ||          ||   .|__",
+        "||| ||.|| |||--||| ||.|| |||",
+        "    ||.|| |______| ||.||    ",
+        "||||||.   |______|   .||||||",
+        "||||||.|| |______| ||.||||||",
+        "_____|.|| |||||||| ||.|_____",
+        "_____|.||          ||.|_____",
+        "_____|.|| |||||||| ||.|_____",
+        "||||||.|| |||||||| ||.||||||",
+        "|............||............|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|o..||.......  .......||..o|",
+        "|||.||.||.||||||||.||.||.|||",
+        "|||.||.||.||||||||.||.||.|||",
+        " ......||....||....||...... ",
+        "|.||||||||||.||.||||||||||.|",
+        "|.||||||||||.||.||||||||||.|",
+        "|..........................|",
+        "||||||||||||||||||||||||||||"
+      ],
+      "walkable_tiles": 306,
+      "unreachable_tiles": 0,
+      "dead_ends": 0,
+      "open_2x2": 0,
+      "pellets": 240,
+      "energizers": 4,
+      "tunnel_rows": [
+        13,
+        26
+      ],
+      "bridge_count": 0,
+      "adjustments": [
+        {
+          "x": 4,
+          "y": 11,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear six house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 5,
+          "y": 11,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear six house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 6,
+          "y": 11,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear six house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 21,
+          "y": 11,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear six house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 22,
+          "y": 11,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear six house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 23,
+          "y": 11,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear six house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 0,
+          "y": 26,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Add the requested second paired tunnel to the Pac-Man lower outer lane."
+        },
+        {
+          "x": 27,
+          "y": 26,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Add the requested second paired tunnel to the Pac-Man lower outer lane."
+        }
+      ]
+    },
+    {
+      "name": "Test mashup 3",
+      "top": 5,
+      "bottom": 2,
+      "split_row": 16,
+      "tiles": [
+        "||||||||||||||||||||||||||||",
+        "|............||............|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|o|__|.|___|.||.|___|.|__|o|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|..........................|",
+        "|.||||.||.||||||||.||.||||.|",
+        "|.||||.||.||||||||.||.||||.|",
+        "|......||....||....||......|",
+        "||||||.||||| || |||||.||||||",
+        "_____|.||||| || |||||.|_____",
+        "_____|.||          ||.|_____",
+        "_____|.|| |||--||| ||.|_____",
+        "||||||.|| |______| ||.||||||",
+        "      .   |______|   .      ",
+        "| ||||.|| |______| ||.|||| |",
+        "|...||.|| |||||||| ||.||...|",
+        "|||.||.||          ||.||.|||",
+        "__|.||.|||| |||| ||||.||.|__",
+        "__|.||.|||| |||| ||||.||.|__",
+        "__|.........||||.........|__",
+        "__|.|||||||.||||.|||||||.|__",
+        "|||.|||||||.||||.|||||||.|||",
+        "   ....||...    ...||....   ",
+        "|||.||.||.||||||||.||.||.|||",
+        "|||.||.||.||||||||.||.||.|||",
+        "|o..||.......||.......||..o|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|..........................|",
+        "||||||||||||||||||||||||||||"
+      ],
+      "walkable_tiles": 310,
+      "unreachable_tiles": 0,
+      "dead_ends": 0,
+      "open_2x2": 0,
+      "pellets": 240,
+      "energizers": 4,
+      "tunnel_rows": [
+        14,
+        23
+      ],
+      "bridge_count": 0,
+      "adjustments": [
+        {
+          "x": 1,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Open a vertical seam connection from the Pac-Man tunnel to the Ms. Pac-Man 2 lower outer loop."
+        },
+        {
+          "x": 26,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Open a vertical seam connection from the Pac-Man tunnel to the Ms. Pac-Man 2 lower outer loop."
+        }
+      ]
+    },
+    {
+      "name": "Test mashup 4",
+      "top": 3,
+      "bottom": 5,
+      "split_row": 15,
+      "tiles": [
+        "||||||||||||||||||||||||||||",
+        "|.........||....||.........|",
+        "|.|||||||.||.||.||.|||||||.|",
+        "|o|||||||.||.||.||.|||||||o|",
+        "|.||.........||.........||.|",
+        "|.||.||.||||.||.||||.||.||.|",
+        "|....||.||||.||.||||.||....|",
+        "||||.||.||||.||.||||.||.||||",
+        "||||.||..............||.||||",
+        " ....|||| |||||||| ||||.... ",
+        "|.|| |||| |||||||| |||| ||.|",
+        "|.||                    ||.|",
+        "|.|||| || |||--||| || ||||.|",
+        "|.|||| || |______| || ||||.|",
+        "|.     || |______| ||     .|",
+        "||||||.|| |______| ||.||||||",
+        "_____|.|| |||||||| ||.|_____",
+        "_____| ||          || |_____",
+        "_____|.|| |||||||| ||.|_____",
+        "||||||.|| |||||||| ||.||||||",
+        "|............||............|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|o..||.......  .......||..o|",
+        "|||.||.||.||||||||.||.||.|||",
+        "|||.||.||.||||||||.||.||.|||",
+        "|......||....||....||......|",
+        "|.||||||||||.||.||||||||||.|",
+        "|.||||||||||.||.||||||||||.|",
+        "|..........................|",
+        "||||||||||||||||||||||||||||"
+      ],
+      "walkable_tiles": 314,
+      "unreachable_tiles": 0,
+      "dead_ends": 0,
+      "open_2x2": 0,
+      "pellets": 240,
+      "energizers": 4,
+      "tunnel_rows": [
+        9
+      ],
+      "bridge_count": 0,
+      "adjustments": [
+        {
+          "x": 6,
+          "y": 17,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear two house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        },
+        {
+          "x": 21,
+          "y": 17,
+          "original": ".",
+          "replacement": " ",
+          "reason": "Clear two house-approach pellets to retain the 240-pellet bitmap limit; corridor unchanged."
+        }
+      ]
+    },
+    {
+      "name": "Test mashup 5",
+      "top": 2,
+      "bottom": 5,
+      "split_row": 15,
+      "tiles": [
+        "||||||||||||||||||||||||||||",
+        "       ||..........||       ",
+        "|||||| ||.||||||||.|| ||||||",
+        "|||||| ||.||||||||.|| ||||||",
+        "|o...........||...........o|",
+        "|.|||||||.||.||.||.|||||||.|",
+        "|.|||||||.||.||.||.|||||||.|",
+        "|.||......||.||.||......||.|",
+        "|.||.|||| ||....|| ||||.||.|",
+        "|.||.|||| |||||||| ||||.||.|",
+        "|......|| |||||||| ||......|",
+        "||||||.||          ||.||||||",
+        "||||||.|| |||--||| ||.||||||",
+        "|......|| |______| ||......|",
+        "|.||||.|| |______| ||.||||.|",
+        "|     .|| |______| ||.     |",
+        "_____|.|| |||||||| ||.|_____",
+        "_____|.||          ||.|_____",
+        "_____|.|| |||||||| ||.|_____",
+        "||||||.|| |||||||| ||.||||||",
+        "|............||............|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|.||||.|||||.||.|||||.||||.|",
+        "|o..||.......  .......||..o|",
+        "|||.||.||.||||||||.||.||.|||",
+        "|||.||.||.||||||||.||.||.|||",
+        "|......||....||....||......|",
+        "|.||||||||||.||.||||||||||.|",
+        "|.||||||||||.||.||||||||||.|",
+        "|..........................|",
+        "||||||||||||||||||||||||||||"
+      ],
+      "walkable_tiles": 312,
+      "unreachable_tiles": 0,
+      "dead_ends": 0,
+      "open_2x2": 0,
+      "pellets": 238,
+      "energizers": 4,
+      "tunnel_rows": [
+        1
+      ],
+      "bridge_count": 0,
+      "adjustments": [
+        {
+          "x": 1,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 2,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 3,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 4,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 5,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 22,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 23,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 24,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 25,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        },
+        {
+          "x": 26,
+          "y": 15,
+          "original": "|",
+          "replacement": " ",
+          "reason": "Join the Ms. Pac-Man 2 outer vertical corridor to the Pac-Man lower side corridor at the seam."
+        }
+      ]
+    }
+  ]
+}
