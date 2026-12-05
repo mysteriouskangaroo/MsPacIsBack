@@ -1069,9 +1069,9 @@ BONUS_DRAW_CELL EQU $+$8000
     ASSERT $ <= $37CB
     DS $37CB-$,$00
 ; BEGIN GENERATED HYBRID 37CB
-HYBRID_PAIR_TABLE EQU $8CC0
-HYBRID_DOT_VALUES EQU $8D3E
-HYBRID_MIRROR_TABLE EQU $8D45
+HYBRID_PAIR_TABLE EQU $BD00
+HYBRID_DOT_VALUES EQU $BD7E
+HYBRID_MIRROR_TABLE EQU $B9DA
 ; Shared helpers execute ONLY through physical6J HIGH B7CB..B909.
 ; Enabled low37CB is separate U7 text. Native diagnostic390A remains intact.
 ; Fixed six-entry ABI; constants for packed data come from the source generator.
@@ -1355,14 +1355,14 @@ BONUS_CUE_PRIORITY EQU $+$8000
     DB $41,$42,$4C,$45,$40,$40,$2F,$8F,$2F,$80,$0E,$03,$55,$50,$52,$49 ; $39B3
     DB $47,$48,$54,$2F,$8F,$2F,$80,$0A,$02,$30,$30,$30,$2F,$8F,$2F
 ; BEGIN GENERATED HYBRID 39D2
-    DB $59,$94,$1C,$00,$00,$6D,$92,$21,$00,$00,$6D,$92,$21,$00,$00,$59
-    DB $94,$1C,$00,$00,$EA,$AB,$AF,$2A,$A0,$55,$F5,$D5,$57,$05,$14,$E6
-    DB $B9,$14,$8C,$0C,$EB,$B9,$17,$8C,$F4,$3D,$94,$20,$14,$F4,$44,$92
-    DB $1D,$14,$0C,$F5,$57,$05,$15,$14,$05,$BA,$13,$00,$00,$58,$93,$18
-    DB $00,$00,$6D,$92,$21,$00,$00,$59,$94,$1C,$00,$00,$EA,$AF,$AA,$AA
-    DB $55,$F5,$57,$55,$15,$1E,$BA,$10,$7C,$0C,$22,$BA,$13,$7C,$F4,$22
-    DB $BA,$13,$7C,$F4,$1E,$BA,$10,$7C,$0C,$55,$55,$05,$14,$AA,$AA,$0A
-    DB $A8,$AA,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    DB $65,$40,$7C,$40,$85,$43,$9C,$43,$C1,$C0,$C3,$C2,$C5,$C4,$C7,$C6
+    DB $C8,$C9,$CA,$CB,$CD,$CC,$CF,$CE,$D1,$D0,$D3,$D2,$D5,$D4,$D7,$D6
+    DB $D9,$D8,$DB,$DA,$DD,$DC,$DF,$DE,$E1,$E0,$E3,$E2,$E5,$E4,$E7,$E6
+    DB $E9,$E8,$EB,$EA,$ED,$EC,$EF,$EE,$F1,$F0,$F3,$F2,$F5,$F4,$F7,$F6
+    DB $F9,$F8,$FB,$FA,$FD,$FC,$FF,$FE,$55,$15,$50,$01,$00,$55,$55,$01
+    DB $80,$AA,$0A,$00,$80,$AA,$7F,$FD,$D5,$5F,$FD,$FF,$FF,$AF,$FE,$AA
+    DB $2A,$A0,$02,$00,$00,$A0,$AA,$02,$EA,$FF,$57,$D5,$5F,$FD,$15,$50
+    DB $01,$50,$55,$15,$A0,$2A,$00,$54,$05,$00,$00,$55,$FD
 ; END GENERATED HYBRID 39D2
     DB $01,$01,$03,$01
     DB $01,$01,$03,$02,$02,$02,$01,$01,$01,$01,$02,$04,$04,$04,$06,$02 ; $3A53
@@ -1630,18 +1630,18 @@ ACT6_AWARD EQU $+$8000
     JP $2A65                   ; native score, high score and extra-life processing.
     DS $3D00-$,$00
 ; BEGIN GENERATED HYBRID 3D00
-    DB $3B,$BA,$0F,$00,$00,$3F,$BA,$14,$00,$00,$3F,$BA,$14,$00,$00,$3B
-    DB $BA,$0F,$00,$00,$85,$8D,$F5,$8D,$6B,$8E,$DF,$8E,$5A,$8F,$CF,$8F
-    DB $3C,$90,$B4,$90,$23,$91,$08,$46,$88,$49,$00,$4D,$B0,$50,$50,$54
-    DB $D0,$57,$80,$5B,$F8,$5E,$D0,$62,$A1,$91,$24,$92,$AC,$92,$17,$93
-    DB $80,$93,$CD,$93,$DA,$93,$DB,$93,$24,$92,$A2,$91,$25,$92,$AD,$92
-    DB $18,$93,$81,$93,$A2,$91,$35,$94,$60,$94,$AD,$92,$AA,$91,$AA,$91
-    DB $B5,$92,$18,$93,$AA,$91,$AA,$91,$AA,$91,$AA,$91,$AA,$91,$D1,$91
-    DB $4C,$92,$D1,$92,$3E,$93,$A1,$93,$0D,$94,$45,$94,$F1,$B9,$27,$BA
-    DB $FF,$91,$81,$92,$02,$93,$6C,$93,$F9,$93,$21,$94,$D2,$B9,$0A,$BA
-    DB $00,$BD,$13,$92,$95,$92,$16,$93,$16,$93,$16,$93,$16,$93,$16,$93
-    DB $16,$93,$16,$93,$74,$14,$BD,$99,$26,$BD,$B5,$38,$BD,$1C,$4A,$BD
-    DB $78,$5C,$BD,$F8,$6E,$BD,$00,$80,$BD,$DF,$92,$BD,$00,$00,$00,$00
+    DB $DE,$E4,$E8,$E8,$FC,$DA,$D2,$D2,$41,$02,$EA,$02,$EB,$02,$43,$02
+    DB $E9,$E9,$FC,$FC,$DC,$48,$E6,$42,$E7,$47,$E4,$02,$44,$44,$E6,$46
+    DB $E8,$46,$E7,$49,$41,$05,$DC,$4A,$42,$46,$45,$4C,$49,$47,$F5,$4E
+    DB $4D,$52,$E9,$47,$F4,$4E,$DE,$F3,$D3,$D3,$43,$05,$DE,$C0,$4C,$51
+    DB $45,$50,$54,$48,$4F,$44,$DC,$FC,$4A,$48,$DE,$F2,$53,$45,$41,$08
+    DB $E9,$58,$5C,$57,$4C,$5B,$DC,$43,$4D,$45,$4D,$50,$51,$45,$EC,$5D
+    DB $70,$D3,$EE,$02,$FC,$D0,$4F,$D4,$43,$08,$45,$52,$64,$FA,$5F,$4E
+    DB $41,$06,$54,$4A,$D2,$D4,$D2,$47,$77,$55,$FB,$57,$E7,$5A,$01,$03
+    DB $04,$07,$06,$00,$0C,$80,$0A,$54,$55,$55,$FD,$15,$50,$80,$AA,$FF
+    DB $FF,$AB,$FF,$FF,$FF,$57,$7F,$55,$05,$00,$00,$54,$05,$54,$7F,$F5
+    DB $0B,$EA,$AF,$FE,$2A,$A8,$AA,$80,$AA,$AA,$BF,$AA,$2A,$A0,$EA,$FF
+    DB $FF,$D5,$7F,$55,$55,$15,$40,$15,$EA,$FF,$FF,$EA,$BF,$0A,$A0,$0A
 ; END GENERATED HYBRID 3D00
 ; Source-owned BDC0-BE4E helpers. The generator is bounded below BDC0;
 ; its final live object ends BDBC. Execute ONLY the HIGH6J mirror, avoiding

@@ -49,16 +49,25 @@ def graph(tiles):
                 pellets=sum(row.count('.')for row in tiles),energizers=sum(row.count('o')for row in tiles),
                 tunnel_rows=[y for y,row in enumerate(tiles)if row[0]in ' .o'and row[-1]in ' .o'])
 
-def path_between(start,end,walk):
-    parents={start:None};queue=collections.deque([start])
+def path_between(start,end,walk,before=None,after=None):
+    """Shortest corridor route with continuous entry/exit headings.
+
+    A tile alone is not a search state: reaching it from the wrong side can
+    force a U-turn when the original house circuit takes over. Retain the
+    previous tile, prohibit immediate retracing, and check the outgoing join.
+    This runs offline; shipped ROMs still use the native packed fruit scripts.
+    """
+    initial=(before,start);parents={initial:None};queue=collections.deque([initial])
     while queue:
-        p=queue.popleft()
-        if p==end:break
+        state=queue.popleft();previous,p=state
+        if p==end and previous!=after:break
         for q in neighbors(p,walk):
-            if q not in parents:parents[q]=p;queue.append(q)
-    assert end in parents,(start,end)
-    result=[end]
-    while result[-1]!=start:result.append(parents[result[-1]])
+            next_state=(p,q)
+            if q!=previous and next_state not in parents:
+                parents[next_state]=state;queue.append(next_state)
+    else:raise ValueError('No continuous fruit route: '+str((before,start,end,after)))
+    result=[]
+    while state is not None:result.append(state[1]);state=parents[state]
     return list(reversed(result))
 
 def fruit_record(path,position=0):
@@ -69,23 +78,74 @@ def fruit_record(path,position=0):
     for i,v in enumerate(reversed(commands)):packed[i//4]|=v<<((i%4)*2)
     return dict(script=packed.hex(),count=len(commands),position=position,path=path)
 
-def new_routes(tiles):
+def route_via(start,end,walk,waypoints,before=None,after=None):
+    """Connect authored destinations while retaining the heading at EVERY join.
+
+    The whole route is a tour, not a shortest path to the house. Only the
+    individual connecting legs use the corridor search above. Destination
+    tiles live in variation source so route character is deliberate/reviewable.
+    """
+    result=[start]
+    for i,goal in enumerate([*waypoints,end]):
+        goal=tuple(goal)
+        assert goal in walk,('Fruit waypoint is not a corridor',goal)
+        result+=path_between(result[-1],goal,walk,
+                             before=result[-2]if len(result)>1 else before,
+                             after=after if i==len(waypoints)else None)[1:]
+    return result
+
+def pack_script_fragments(scripts):
+    """Losslessly overlap whole bytes; native pointers/counts need no decoder.
+
+    Deterministic greedy suffix/prefix merging also permits contained scripts.
+    Each result stays in one reviewed pool. The descriptor still selects an
+    exact byte span and native reverse-order two-bit direction count.
+    """
+    parts=[]
+    for data in sorted(set(scripts),key=lambda s:(-len(s),s)):
+        if not any(data in part for part in parts):parts.append(data)
+    while True:
+        best=None
+        for i,a in enumerate(parts):
+            for j,b in enumerate(parts):
+                if i==j:continue
+                overlap=next((n for n in range(min(len(a),len(b)),0,-1)if a[-n:]==b[:n]),0)
+                if overlap and(best is None or overlap>best[0]):best=overlap,i,j
+        if best is None:break
+        overlap,i,j=best;joined=parts[i]+parts[j][overlap:]
+        parts=[part for k,part in enumerate(parts)if k not in(i,j)]+[joined]
+    assert all(any(data in part for part in parts)for data in scripts)
+    return sorted(parts,key=lambda s:(-len(s),s))
+
+def new_routes(tiles,entrance_waypoints=None):
     walk={(x,y)for y,row in enumerate(tiles)for x,c in enumerate(row)if c in ' .o'}
     tunnels=graph(tiles)['tunnel_rows'];assert 1<=len(tunnels)<=2
     endpoints=[(28,tunnels[-1]),(-1,tunnels[-1]),(-1,tunnels[0]),(28,tunnels[0])]
     entry=[];exit=[]
-    for x,y in endpoints:
+    entrance_waypoints=entrance_waypoints or[[]for _ in endpoints]
+    assert len(entrance_waypoints)==4
+    for (x,y),waypoints in zip(endpoints,entrance_waypoints):
         edge=(0 if x<0 else 27,y)
-        p=[(x,y)]+path_between(edge,(15,17),walk)
+        p=[(x,y)]+route_via(edge,(15,17),walk,waypoints,before=(x,y),after=(14,17))
         position=((236-8*x)&255)<<8|((8*y+12)&255)
-        entry.append(fruit_record(p,position))
-        exit.append(fruit_record(path_between((16,17),edge,walk)+[(x,y)]))
+        record=fruit_record(p,position)
+        if waypoints:record['waypoints']=waypoints
+        entry.append(record)
+        exit.append(fruit_record(path_between((16,17),edge,walk,before=(17,17),after=(x,y))+[(x,y)]))
     # The unchanged 8808 house circuit must remain in real corridors.
-    x,y=15,17
+    x,y=15,17;house=[(x,y)]
     for d in [2]*6+[0]*6+[1]*9+[3]*6+[2]*2:
         assert(x,y)in walk,(x,y)
-        dx,dy=((0,-1),(1,0),(-1,0),(0,1))[d];x+=dx;y+=dy
+        dx,dy=((0,-1),(1,0),(-1,0),(0,1))[d];x+=dx;y+=dy;house.append((x,y))
     assert(x,y)==(16,17)and(x,y)in walk
+    # Entrance and exit choices are independent. Validate all16 complete
+    # routes, including both joins; no source-grid wall or immediate U-turn.
+    for incoming in entry:
+        for outgoing in exit:
+            route=incoming['path']+house[1:]+outgoing['path'][1:]
+            assert all(p in walk for p in route[1:-1]),route
+            assert all(abs(a[0]-b[0])+abs(a[1]-b[1])==1 for a,b in zip(route,route[1:])),route
+            assert all(a!=c for a,c in zip(route,route[2:])),route
     return entry,exit
 
 def encode_walls(v):
@@ -144,6 +204,8 @@ def glyph_bytes(rows):
 def generate(asm=None):
     asm=Path(asm)if asm is not None else ASM
     sources=json.loads((asm/'maze-sources.json').read_text());user=json.loads((asm/'hybrid-mazes.json').read_text())
+    tours=json.loads((asm/'fruit-routes.json').read_text())['mazes']
+    assert len(tours)==len(user['mazes'])==4
     native=sources['mazes'];grids=[decode_walls(bytes.fromhex(m['walls']))for m in native]
     mirror={v:v^1 for v in range(0xc0,0x100)}
     art=glyph_rows()
@@ -210,7 +272,8 @@ def generate(asm=None):
         deltas=[];last=0
         for a in positions:deltas.append(a-last);last=a
         deltas.extend([0]*(240-len(deltas)));assert max(deltas)<256
-        entry,exit=new_routes(tiles)
+        assert tours[i]['name']==f'Mixture {i+1}'
+        entry,exit=new_routes(tiles,tours[i]['entrance_waypoints'])
         records.append(dict(name=f'Mixture {i+1}',tiles=tiles,video_walls=v,dot_positions=positions,dot_deltas=deltas,
                             completion=stats['pellets']+4,powers=sorted(address(x,y)+0x4000 for y,row in enumerate(tiles)for x,c in enumerate(row)if c=='o'),
                             scatter=native[0]['scatter'],tunnel_mask='00',entrances=entry,exits=exit,seam_tiles=changes,graph=stats))
@@ -220,27 +283,61 @@ def generate(asm=None):
     packed_walls,pairs,maxdepth=compress_walls(walls)
     common=[v for v,n in collections.Counter(v for m in records for v in m['dot_deltas']).most_common(7)]
     packed_dots=[pack_dots(bytes(m['dot_deltas']),common)for m in records]
-    # BDC0-BE4E is reserved for board-rule helpers; maze allocation ends BDBC.
+    # BDC0-BE4E is reserved for board-rule helpers; maze allocation ends BDBF.
     bins=[dict(start=0x88c1,end=0x93dc),dict(start=0x93f9,end=0x946a),dict(start=0xb9d2,end=0xba4f),dict(start=0xbd00,end=0xbdc0)]
+    # 94BD compares the caller's table ADDRESS low byte; it never reads the
+    # obsolete four-word table contents. Retire those seven U6 tables only.
+    # Keep identifiers/callers, 8808 house circuit, adjacent code and traps.
+    # Pre-tour cold-boot/attract/all-board/fruit/service read audit records zero
+    # reads of these52 bytes; tests/fruit-table-allocation.lua reproduces it.
+    # Tunnel table95DF has TWO words only: preserve live code from95E3.
+    bins += [dict(start=p,end=p+8)for p in(0x8800,0x9474,0x9499,0x94b5,0x951c,0x9578)]
+    bins.append(dict(start=0x95df,end=0x95e3))
     for b in bins:b['cursor']=b['start'];b['data']=bytearray(b['end']-b['start'])
-    objects=[];intern={}
+    # Reserve the24-byte pointer directory while a contiguous span is free.
+    # Its contents are resolved after allocation; do not intern placeholders.
+    directory=bins[0]['start'];bins[0]['cursor']+=24
+    objects=[];intern={};fruit_scripts={}
     def alloc(name,data,bitstream=False):
         data=bytes(data)
         if data in intern:return intern[data]
-        for b in bins:
+        if '_script_' in name:
+            # Counts are independent of pointers. An EXACT byte-aligned
+            # fragment of an existing packed script can use that ROM span.
+            # Never share partial two-bit commands or cross a data pool.
+            for prior,p in fruit_scripts.items():
+                offset=prior.find(data)
+                if offset>=0:
+                    intern[data]=p+offset
+                    return p+offset
+        # Fill the smallest usable hole first so short scripts/metadata do
+        # not strand space needed by the remaining contiguous pointer tables.
+        for b in sorted(bins,key=lambda pool:pool['end']-pool['cursor']):
             if bitstream and b['start']>=0xa000:continue
             if b['cursor']+len(data)<=b['end']:
                 p=b['cursor'];b['data'][p-b['start']:p-b['start']+len(data)]=data;b['cursor']+=len(data)
-                intern[data]=p;objects.append(dict(name=name,address=p,size=len(data),data=data.hex()));return p
+                intern[data]=p
+                if '_script_' in name:fruit_scripts[data]=p
+                objects.append(dict(name=name,address=p,size=len(data),data=data.hex()));return p
         raise ValueError('Physical source data pools exhausted: '+name+' '+str(len(data)))
     dot_ptrs=[alloc('packed_dots_'+str(i),s,True)for i,s in enumerate(packed_dots)]
+    # Energizer records fill the six eight-byte retired tables exactly, before
+    # smaller scripts/metadata could strand bytes in them.
+    power_ptrs=[alloc('powers_'+str(i),b''.join(struct.pack('<H',p)for p in m['powers']))for i,m in enumerate(records)]
     pair_ptr=alloc('wall_pairs',pairs);values_ptr=alloc('dot_values',common)
     mirror_ptr=alloc('wall_mirror',[mirror[g]for g in range(0xc0,0x100)])
     wall_ptrs=[alloc('packed_walls_'+str(i),s)for i,s in enumerate(packed_walls)]
+    # Largest scripts first expose reusable fragments and avoid extending any
+    # physical data pool into the reserved executable islands/board helpers.
+    scripts=[(f'{label}_script_{i}_{k}',bytes.fromhex(rec['script']))
+             for i,m in enumerate(records)for label in ('entrances','exits')
+             for k,rec in enumerate(m[label])]
+    packed_scripts=pack_script_fragments([data for name,data in scripts])
+    for i,data in enumerate(packed_scripts):alloc('fruit_script_pack_'+str(i),data)
     tables=[wall_ptrs,[((p-0x8000)*8)&0xffff for p in dot_ptrs],[],[],[],[],[],[]]
     for i,m in enumerate(records):
         tables[2].append(alloc('total_'+str(i),[m['completion']]))
-        tables[3].append(alloc('powers_'+str(i),b''.join(struct.pack('<H',p)for p in m['powers'])))
+        tables[3].append(power_ptrs[i])
         tables[4].append(alloc('scatter_'+str(i),bytes.fromhex(m['scatter'])))
         for j,label in enumerate(('entrances','exits'),5):
             desc=bytearray()
@@ -250,12 +347,15 @@ def generate(asm=None):
             tables[j].append(alloc(label+'_'+str(i),desc))
         tables[7].append(alloc('tunnel_'+str(i),bytes.fromhex(m['tunnel_mask'])))
     table_ptrs=[alloc('geometry_table_'+str(i),b''.join(struct.pack('<H',p)for p in table))for i,table in enumerate(tables)]
-    directory=alloc('geometry_directory',b''.join(bytes([key])+struct.pack('<H',p)for key,p in zip(KEYS,table_ptrs)))
+    directory_data=b''.join(bytes([key])+struct.pack('<H',p)for key,p in zip(KEYS,table_ptrs))
+    bins[0]['data'][:24]=directory_data
+    objects.append(dict(name='geometry_directory',address=directory,size=24,data=directory_data.hex()))
     stage_layouts=[0,1,2,3,8,4,5,6,7]*2
     rotated=[False]*9+[True]*9
     result=dict(format=1,stages=stage_layouts,rotated=rotated,mazes=records,table_keys=list(KEYS),tables=tables,table_addresses=table_ptrs,
                 directory=directory,pair_table=pair_ptr,dot_values=values_ptr,mirror_table=mirror_ptr,max_dictionary_depth=maxdepth,
                 wall_bytes=sum(map(len,packed_walls))+len(pairs),dot_bytes=sum(map(len,packed_dots))+7,
+                fruit_bytes=sum(map(len,packed_scripts)),
                 allocations=objects,bins=[{k:v for k,v in b.items()if k!='data'}for b in bins])
     return result,bins,art
 
@@ -285,7 +385,8 @@ def generated_sections(result,bins,art,asm=None):
     sections={}
     for b in bins:
         physical=b['start']-0x8000 if b['start']>=0xb000 else b['start']
-        sections[physical]=marked(physical,db(b['data']))
+        constants=f"HYBRID_DIRECTORY EQU ${result['directory']:04X}\n" if physical==0x88c1 else ''
+        sections[physical]=marked(physical,constants+db(b['data']))
     constants=(f"HYBRID_PAIR_TABLE EQU ${result['pair_table']:04X}\n"
                f"HYBRID_DOT_VALUES EQU ${result['dot_values']:04X}\n"
                f"HYBRID_MIRROR_TABLE EQU ${result['mirror_table']:04X}\n")
@@ -330,13 +431,14 @@ def test_support(result):
     for name,values in [('order',[i+1 for i in result['stages']]),('orientation',result['rotated']),('keys',[0x9474,0x9499,0x94b5,0x951c,0x9578,0x87f8,0x8800,0x95df]),('table_addresses',result['table_addresses']),('totals',[m['completion']for m in result['mazes']]),('rotation',result['rotation_table'])]:
         text+='M.'+name+'={'+','.join('true'if v is True else'false'if v is False else str(v)for v in values)+'}\n'
     text+='M.tables={'+','.join('{'+','.join(str(v)for v in t)+'}'for t in result['tables'])+'}\n'
-    text+='function M.layout(n)return M.order[n%18+1]end\nfunction M.rotated(n)return M.orientation[n%18+1]end\nfunction M.power_pointer(n)return M.tables[4][M.layout(n)]end\nM.images={}\nM.tiles={}\n'
+    text+='function M.layout(n)return M.order[n%18+1]end\nfunction M.rotated(n)return M.orientation[n%18+1]end\nfunction M.power_pointer(n)return M.tables[4][M.layout(n)]end\nM.images={}\nM.tiles={}\nM.entrance_waypoints={}\n'
     for i,m in enumerate(result['mazes'],1):
         v=m['video_walls'].copy()
         for a in m['dot_positions']:v[a]=0x10
         for a in m['powers']:v[a-0x4000]=0x14
         text+=f'M.images[{i}]=("'+bytes(v).hex()+' "):gsub("%x%x",function(v)return string.char(tonumber(v,16))end):sub(1,1024)\n'
         text+=f'M.tiles[{i}]={{'+','.join(json.dumps(row)for row in m['tiles'])+'}\n'
+        text+=f'M.entrance_waypoints[{i}]={{'+','.join('{'+','.join('{'+str(x)+','+str(y)+'}'for x,y in rec.get('waypoints',[]))+'}'for rec in m['entrances'])+'}\n'
     return text+'return M\n'
 
 def main():

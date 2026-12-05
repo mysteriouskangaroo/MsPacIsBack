@@ -1,0 +1,10 @@
+{
+  "coordinate_origin": "zero-based maze tile; same coordinates as hybrid-mazes.json",
+  "description": "Visit an outer lane before joining the native house circuit. Choices 0/1 tour the lower right/left; choices 2/3 tour the upper left/right. Exits retain independent native four-way selection.",
+  "mazes": [
+    {"name": "Mixture 1", "entrance_waypoints": [[[26, 26]], [[1, 26]], [[3, 4]], [[24, 4]]]},
+    {"name": "Mixture 2", "entrance_waypoints": [[[26, 26]], [[1, 26]], [[3, 4]], [[24, 4]]]},
+    {"name": "Mixture 3", "entrance_waypoints": [[[26, 26]], [[1, 26]], [[1, 4]], [[26, 4]]]},
+    {"name": "Mixture 4", "entrance_waypoints": [[[26, 26]], [[1, 26]], [[1, 4]], [[26, 4]]]}
+  ]
+}

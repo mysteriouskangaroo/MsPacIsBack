@@ -6,13 +6,17 @@ local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local frame,index,started,waiting=0,0,0,0
 local cases,records,failures,taps={},{},{},{}
 local choice_calls,centers,min_sp,traps=0,0,0x4fc0,0
+local previous_center,before_previous_center,route_steps,continuous_cases=nil,nil,0,0
 local appeared=false
-for n=0,17 do for choice=0,3 do cases[#cases+1]={n=n,choice=choice}end end
+local visited_waypoints,tour_cases={},0
+for n=0,17 do for entry=0,3 do for exit=0,3 do
+ cases[#cases+1]={n=n,entry=entry,exit=exit}
+end end end
 local function check(ok,s)if not ok and #failures<30 then failures[#failures+1]="case"..index..":"..s end end
 local function finish()
  local escaped={};for _,s in ipairs(failures)do escaped[#escaped+1]=string.format("%q",s)end
  local f=assert(io.open("hybrid-fruit-result.json","w"))
- f:write(string.format('{"passed":%s,"frames":%d,"centers":%d,"minimum_sp":%d,"decoder_trap_reads":%d,"cases":[%s],"failures":[%s]}',tostring(#failures==0),frame,centers,min_sp,traps,table.concat(records,","),table.concat(escaped,",")))
+ f:write(string.format('{"passed":%s,"frames":%d,"centers":%d,"route_steps":%d,"continuous_cases":%d,"tour_cases":%d,"minimum_sp":%d,"decoder_trap_reads":%d,"cases":[%s],"failures":[%s]}',tostring(#failures==0),frame,centers,route_steps,continuous_cases,tour_cases,min_sp,traps,table.concat(records,","),table.concat(escaped,",")))
  f:close();manager.machine:exit()
 end
 local function call(code,a)for _,v in ipairs({0xcd,a&255,a>>8})do code[#code+1]=v end end
@@ -29,6 +33,8 @@ end
 local function begin()
  index=index+1;if index>#cases then finish();return end
  local c=cases[index];started=frame;choice_calls=0;appeared=false
+ previous_center=nil;before_previous_center=nil
+ visited_waypoints={}
  for a=0x4c00,0x4eff do mem:write_u8(a,0)end
  mem:write_u8(0x4e00,3);mem:write_u8(0x4e04,3);mem:write_u8(0x4e13,c.n)
  mem:write_u8(0x4e0e,64);mem:write_u8(0x4e0d,1)
@@ -40,7 +46,10 @@ emu.register_frame_done(function()
  if frame==1100 then
   taps[1]=mem:install_read_tap(0x87d4,0x87d4,"hybrid_fruit_choice",function()
    local c=cases[index]
-   if c and cpu.state.PC.value==0x87d4 then cpu.state.AF.value=(c.choice<<8)|(cpu.state.AF.value&255);choice_calls=choice_calls+1 end
+   if c and cpu.state.PC.value==0x87d4 then
+    local choice=choice_calls==0 and c.entry or c.exit
+    cpu.state.AF.value=(choice<<8)|(cpu.state.AF.value&255);choice_calls=choice_calls+1
+   end
   end)
   taps[2]=mem:install_read_tap(0xb7d1,0xb7d1,"hybrid_wall_stack",function()
    if cpu.state.PC.value==0xb7d1 then min_sp=math.min(min_sp,cpu.state.SP.value)end
@@ -57,7 +66,13 @@ emu.register_frame_done(function()
  if active~=0 then appeared=true end
  if appeared and active==0 then
   check(choice_calls==2,"entrance/exit choice count"..choice_calls)
-  records[#records+1]=string.format('{"stage":%d,"maze":%d,"rotated":%s,"choice":%d,"frames":%d}',c.n+1,hybrid.layout(c.n),tostring(hybrid.rotated(c.n)),c.choice,frame-started)
+  local points=hybrid.entrance_waypoints[hybrid.layout(c.n)][c.entry+1]
+  if #points>0 then
+   tour_cases=tour_cases+1
+   for _,p in ipairs(points)do check(visited_waypoints[string.format('%d,%d',p[1],p[2])],"missed entrance tour waypoint "..p[1]..","..p[2])end
+  end
+  if hybrid.layout(c.n)>=5 then continuous_cases=continuous_cases+1 end
+  records[#records+1]=string.format('{"stage":%d,"maze":%d,"rotated":%s,"entry":%d,"exit":%d,"frames":%d}',c.n+1,hybrid.layout(c.n),tostring(hybrid.rotated(c.n)),c.entry,c.exit,frame-started)
   begin();return
  end
  if frame-started>3200 then check(false,"fruit did not exit");finish();return end
@@ -74,6 +89,20 @@ emu.register_frame_done(function()
     check(row:sub(1,1):find('[ .o]')and row:sub(-1):find('[ .o]'),"outside a paired tunnel")
    end
    centers=centers+1
+   if choice_calls==1 then visited_waypoints[string.format('%d,%d',x,y)]=true end
+   -- Inspect the actual native fruit positions across BOTH script handoffs.
+   -- Retain all stock scripts: only generated classic/hybrid paths must be
+   -- reversal-free. Duplicate observations of the same center are harmless.
+   if hybrid.layout(c.n)>=5 and (not previous_center or x~=previous_center.x or y~=previous_center.y) then
+    if previous_center then
+     check(math.abs(x-previous_center.x)+math.abs(y-previous_center.y)==1,"fruit skipped a corridor tile")
+     route_steps=route_steps+1
+    end
+    if before_previous_center then
+     check(x~=before_previous_center.x or y~=before_previous_center.y,"fruit reversed and retraced at "..previous_center.x..","..previous_center.y)
+    end
+    before_previous_center=previous_center;previous_center={x=x,y=y}
+   end
   else check(false,"outside vertical maze bounds")end
  end
  if #failures>0 then finish();return end

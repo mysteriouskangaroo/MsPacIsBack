@@ -34,12 +34,15 @@ def main():
  source=json.loads((hybrid.ASM/'graphics/hybrid-wall-source.json').read_text())['glyphs']
  for g,alias in hybrid.ALIASES.items():assert hybrid.wall_pixels(bytes.fromhex(source[f'{g:02x}']))==pixels[alias]
  runtime=b/('hybrid-installed'if args.installed else'hybrid');runtime.mkdir(exist_ok=True);evidence=runtime/'hybrid-fruit-result.json';evidence.unlink(missing_ok=True)
- cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','5000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/hybrid-fruit.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
- proc=subprocess.run(cmd,cwd=runtime,capture_output=True,text=True,timeout=240);(runtime/'mame.log').write_text(proc.stdout+proc.stderr)
+ cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','20000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/hybrid-fruit.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+ proc=subprocess.run(cmd,cwd=runtime,capture_output=True,text=True,timeout=480);(runtime/'mame.log').write_text(proc.stdout+proc.stderr)
  assert proc.returncode==0 and evidence.exists(),proc.stdout+proc.stderr
  result=json.loads(evidence.read_text());assert result['passed'],result['failures']
- assert len(result['cases'])==72 and result['centers']>3000 and result['minimum_sp']>=0x4f60 and result['decoder_trap_reads']==0,result
+ assert len(result['cases'])==288 and result['centers']>12000 and result['minimum_sp']>=0x4f60 and result['decoder_trap_reads']==0,result
+ assert result['continuous_cases']==160 and result['route_steps']>10000,result
+ assert result['tour_cases']==128,result
+ assert {(c['stage'],c['entry'],c['exit'])for c in result['cases']}=={(stage,entry,exit)for stage in range(1,19)for entry in range(4)for exit in range(4)}
  check();result.update(source_sha256=v['source_sha256'],archive_sha256=info['archive_sha256'],archive=str(archive),clone_overrides=overrides,installed=args.installed,wall_rotation_bitmaps=64,native_alias_bitmaps=4,limits='RAM-call stubs and controlled choice register exhaust paths; actual native motion runs once per test frame. No ROM patches or runtime dependency. Not complete interactive gameplay or physical hardware validation.')
  project.write(b/('hybrid-installed-report.json'if args.installed else'hybrid-report.json'),result)
- print('PASS hybrid:72 actual fruit lifecycles, nine mazes/both orientations/allfour entrance and exit choices;',result['centers'],'corridor centers; bounded stack; no decoder traps;64 exact rotated wall bitmaps; native artwork preserved')
+ print('PASS hybrid:288 actual fruit lifecycles, nine mazes/both orientations/all16 entrance-exit combinations;',result['centers'],'corridor centers;128 authored mashup tours;160 continuous classic/hybrid routes without reversals; bounded stack; no decoder traps;64 exact rotated wall bitmaps; native artwork preserved')
 if __name__=='__main__':main()

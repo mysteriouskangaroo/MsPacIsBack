@@ -49,14 +49,21 @@ RAM, emulator memory or runtime Lua is used by the delivered game.
 
 | Data pool, CPU address | Capacity | Used | Free |
 | --- | ---: | ---: | ---: |
-|U6 88C1-93DB|2843|2843|0|
-|U6 93F9-9469|113|111|2|
-|HIGH6J B9D2-BA4E|125|114|11|
-|HIGH6J BD00-BE4E|335|188|147|
+|U6 88C1-93DB|2843|2842|1|
+|U6 93F9-9469|113|113|0|
+|HIGH6J B9D2-BA4E|125|125|0|
+|HIGH6J BD00-BDBF|192|192|0|
+|U6 8800-8807 (retired exit pointers)|8|8|0|
+|U6 9474-947B (retired wall pointers)|8|8|0|
+|U6 9499-94A0 (retired dot pointers)|8|8|0|
+|U6 94B5-94BC (retired total pointers)|8|8|0|
+|U6 951C-9523 (retired power pointers)|8|8|0|
+|U6 9578-957F (retired scatter pointers)|8|8|0|
+|U6 95DF-95E2 (retired tunnel pointers)|4|4|0|
 
 These pools include geometry tables, dictionaries, native/new fruit scripts,
-scatter and tunnel metadata. Their160 remaining bytes are scattered, not a
-promise that another complete maze fits. HIGH6J B7CB-B909 holds the decoders,
+scatter and tunnel metadata. Only one data byte remains free. BDC0-BE4E is
+reserved for board-configuration helpers, not maze data. HIGH6J B7CB-B909 holds the decoders,
 selector and handoff helper. Existing startup, diagnostics, sound/music,
 Easter egg, decode traps and93DC-93F8 executable island are preserved.
 Physical chip sizes and daughterboard scrambling remain unchanged.
@@ -80,6 +87,85 @@ route selection and29-step house circuit are retained. Original four mazes
 keep their original scripts; hybrids/classic receive graph-checked native
 packed direction scripts for all entrances/exits.
 
+## Continuous fruit routes
+
+The former shortest-path generator joined an entrance, the native29-step
+house circuit, and an exit without checking their headings. On mashups and
+the classic maze, some handoffs therefore reversed along the corridor just
+traversed. The reproduced old-ROM failure was at tile(16,17).
+
+Route search now retains the previous tile as part of its state. It forbids
+immediate retracing and accepts a house-circuit join only when the following
+step also continues without a reversal. Every generated entrance/exit pairing
+is checked as a whole against the source corridor graph. The four native
+Ms. maze scripts and common29-step circuit remain unchanged. Upright and
+rotated stages share these corrected logical routes; no runtime pathfinding,
+new movement instructions, RAM, or hardware writes are added.
+
+Longer scripts fit the existing physical pools by sharing exact byte-aligned
+packed-script fragments, allocating the largest scripts first and filling
+the smallest usable pool. The24-byte geometry directory is reserved first at
+88C1; selector94BD uses generated `HYBRID_DIRECTORY`, replacing its formerly
+hard-coded BDA4 pointer. All eight tables still share the same fixed entry ABI.
+Relative to the preceding build, this fix changes physical6J and encodedU6
+only; graphics/PROMs and all other CPU chips are byte-identical.
+
+`tests/hybrid-fruit.lua` now independently chooses all16 entrance/exit pairs
+for each of18 presentations:288 complete native fruit lifecycles. The initial
+continuity build's built and installed archives passed24,832 corridor-center checks against
+source geometry AND rendered wall tiles. All160 generated classic/mashup
+cases also passed adjacent-step/no-reversal checks, including both script
+handoffs. Source-only tests independently decode the packed ROM scripts and
+the native house circuit. Records are under
+`src/mspac-is-back/build/fruit-route-*` and `hybrid[-installed]-report.json`.
+
+## Scenic mashup entrances
+
+Continuity alone still chose the shortest heading-valid entrance and exit.
+That made the first corrected mashup paths cluster near the house. The four
+entrances now visit authored outer-lane waypoints before reaching the house:
+choices0/1 tour the lower right/left and choices2/3 the upper left/right.
+`asm/fruit-routes.json` owns those destinations separately from the immutable
+maze grids. Shortest-path search connects individual legs; it no longer picks
+the shortest whole entrance. Exits retain independent four-way selection and
+the native29-step house circuit remains unchanged. Stages15-18 rotate the
+same logical tours; native Ms. mazes and classic Pac-Man routes stay intact.
+
+| Mashup stage | Entrance0 | Entrance1 | Entrance2 | Entrance3 |
+| --- | ---: | ---: | ---: | ---: |
+|6|35|44|39|30|
+|7|42|51|39|30|
+|8|63|78|54|39|
+|9|42|51|54|39|
+
+Counts are corridor steps before the house circuit, including the entry from
+outside. Every entrance is at least eight steps longer than the direct
+heading-valid route, and every release must reach its waypoint. The paths
+remain native two-bit scripts, below the signed128-step limit, with no new
+RAM, runtime search, movement code, hardware writes or added per-step work.
+
+Offline exact byte-aligned suffix/prefix overlaps pack all scripts into403
+bytes. Additional space comes from52 superseded pointer-table bytes:94BD
+compares their address low bytes against the generated directory and never
+reads the old contents. The source trace preserves all identifiers/callers,
+8808's circuit and the live cutscene dispatch beginning95E3. A pre-change
+source-built package is retained in `build/scenic-fruit-baseline`; the read
+audit runs cold boot/extended attract, all54 starts/all six scenes, all288
+fruit lifecycles, and service entry/exit. `tools/test_fruit_table_allocation.py`
+records bounded evidence, not proof of every possible runtime state.
+
+The focused motion test additionally requires all128 mashup cases (four
+mazes, two orientations,16 entrance/exit pairs) to visit their authored
+waypoints before exit selection. Every observed center is checked against
+both source corridors and rendered walls, with adjacent steps and no immediate
+retracing across all three route phases. The latest counts and exact archive
+hashes are in `hybrid-report.json` and `hybrid-installed-report.json`.
+Both archives passed288 lifecycles and27,008 corridor-center checks each,
+including128 waypoint tours and160 reversal-free generated routes. The53
+source tests,21 regression commands and two additional attract/help runs
+also passed. `build/scenic-fruit-verification.json` records the exact source
+and archive hashes; `build/scenic-fruit-routes.svg` previews all16 entrances.
+
 ## Post-intermission placement repair
 
 Before the current reorder, rack-skip reproduction exposed three first-cycle
@@ -102,13 +188,13 @@ annotations in `AnnotateMsPacManMazeCycle.java` and no script errors.
 
 Source assembly validates exact capacities, complete coverage, encoding,
 startup checksums, all allocated bytes and fixed entries before packaging.
-MAME tests use the complete merged archive and nine clone-local overrides;
-`--installed` uses the deployed files. Focused checks cover:
+MAME tests use the complete merged archive with shared/root replacements;
+`--installed` uses that exact deployed archive. Focused checks cover:
 
 - All256 level bytes/eight tables;93 renders; independent source-grid collision
   masks; partial dot/energizer save/restore, completion and two-player exchange.
-- All18 presentations;72 actual fruit lifecycles across every entrance/exit
-  choice;5824 corridor centers; no decoder-trap reads; all64 rotated wall
+- All18 presentations;288 actual fruit lifecycles across all16 entrance/exit
+  pairs;27,008 corridor centers; no decoder-trap reads; all64 rotated wall
   bitmaps and four native alias bitmaps.
 - 93 real board starts and all opening intermissions, including rack skipping;
   wall orientation, shadow/buffer/hardware colors, HUD confinement and stack/

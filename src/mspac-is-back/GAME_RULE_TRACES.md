@@ -247,6 +247,29 @@ fruit entrances87F8,exits8800 and early tunnel masks95DF. Each has nine
 entries. Native fruit route selection87CD and common29-step8808 circuit
 remain unchanged. Original four scripts are retained; hybrids/classic scripts
 follow their exact grids. Bonus type/score selection875F/879D remains separate.
+The continuous-route correction retains the native three-phase handoff:
+87CD chooses an entrance descriptor; its count/script at4C40/4C42 runs through
+86EE; 87ED installs the fixed29-step script8808; completion then independently
+chooses an exit through keyed table8800. Source route search now includes the
+incoming direction, preventing immediate retracing both within scripts and
+at their joins to8808. The four native maze scripts and runtime instructions
+remain unchanged. All16 entrance/exit pairs are validated per geometry, with
+actual fruit motion checked against source corridors and rendered wall tiles
+in both orientations. The generator reserves directory88C1 and selector94BD
+loads generated HYBRID_DIRECTORY; longer scripts share exact byte fragments
+inside the existing pools, which stop before live93DC and BDC0 helpers.
+The scenic follow-up authors four outer-lane entrance tours per mashup in
+asm/fruit-routes.json. Choices0/1 visit the lower right/left;2/3 visit the upper
+left/right, then join the same house circuit. Entrances30-78 steps are each
+at least eight steps longer than the direct heading-valid route. Exits still
+choose independently. The entire route is no longer optimized for distance;
+only connecting legs use BFS. Both orientations share the same logical scripts.
+Exact byte-aligned suffix/prefix sharing packs all scripts into403 bytes.
+94BD never reads its old identifier-table contents: U6 8800-07,9474-7B,
+9499-A0,94B5-BC,951C-23,9578-7F,95DF-E2 provide52 additional bytes.
+Preserve8808 and LIVE95E3 cutscene code. Pre-change read audits cover boot,
+attract,54 starts/all scenes,288 fruit paths and service entry/exit. No native
+fruit-movement instructions, new RAM or hardware writes are added.
 Unsigned95C8 gate preserves early-board tunnel policy without indexing beyond
 a two-entry native mask table. No selector writes score, sound or new RAM.
 

@@ -143,6 +143,15 @@ and the native30-byte saved bitmap. No new persistent RAM is allocated.
 
 Data pools are decodedU6 88C1-93DB and93F9-9469 plus HIGH6J B9D2-BA4E and
 BD00-BDBF. BDC0-BE4E holds board-configuration helpers; never allocate maze data there.
+The scenic-fruit update also reuses52 bytes of obsolete native pointer CONTENTS:
+U6 8800-8807,9474-947B,9499-94A0,94B5-94BC,951C-9523,9578-957F,95DF-95E2.
+Selector94BD uses their address low bytes as keys, never their old contents.
+Preserve those identifiers/callers and adjacent code;95E3 begins LIVE cutscene
+dispatch, and8808 is the unchanged common fruit circuit. Source trace and
+pre-change cold-boot/attract/all54-start/all-scene/288-fruit/service read audits
+are recorded by tools/test_fruit_table_allocation.py. Author mashup entrance
+tours in asm/fruit-routes.json; keep their outer-lane waypoints, independent
+exit selection, no U-turns and full wall checks in both orientations.
 Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
 helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
 startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
