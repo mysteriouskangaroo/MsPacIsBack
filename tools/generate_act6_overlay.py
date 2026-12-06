@@ -39,6 +39,6 @@ def main():
     if args.write:emit(asm,data)
     else:
         chips={n:bytes(s)for n,_,s in project.CHIPS};chips['u7']=(output/'chips/u7').read_bytes()
-        assert project.decode(chips)[1][0x3818:0x38dc]==data,'Stale physical U7 Act6 declarations'
-    print('Act6 U7 overlay:196 decoded bytes, exact physical pin order')
+        assert project.decode(chips)[1][0x3818:0x3818+len(data)]==data,'Stale physical U7 Act6 declarations'
+    print('Act6/stage U7 overlay:242 decoded bytes, exact physical pin order')
 if __name__=='__main__':main()

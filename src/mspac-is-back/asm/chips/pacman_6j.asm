@@ -825,9 +825,9 @@ STARRING_MS_PAC_MAN EQU $+$8000
     ASSERT $ == $3641
 ; High mirror only, within the earlier auditedB400..B6A4 allocation.
 HUD_CENTER_SPEED_CAP EQU $+$8000
-    INC L                      ; shared speed renderer left400F; cap is4010.
+    INC L                      ; shared speed renderer left400E; cap is400F.
     LD A,(HL)
-    CP $2C                     ; centered3px partial already has a five-column cap.
+    CP $2B                     ; centered2px partial already has a five-column cap.
     JR Z,HUD_SPEED_CAP_DONE
     LD A,$11
     CALL $21F7                 ; preserve the last bar cell's selected palette.
@@ -855,7 +855,8 @@ HUD_CENTER_FALLBACK:
     POP DE
     POP BC
     POP AF
-    LD (HL),A                  ; retain original cell contract for unknown glyphs.
+HUD_NATIVE_FONT_CELL EQU $+$8000
+    LD (HL),A                  ; direct font writer; stage avoids the seven-glyph lookup.
     SET 2,H
     LD (HL),E
     RES 2,H
@@ -1070,8 +1071,8 @@ BONUS_DRAW_CELL EQU $+$8000
     DS $37CB-$,$00
 ; BEGIN GENERATED HYBRID 37CB
 HYBRID_PAIR_TABLE EQU $BD00
-HYBRID_DOT_VALUES EQU $BD7E
-HYBRID_MIRROR_TABLE EQU $B9DA
+HYBRID_DOT_VALUES EQU $87F8
+HYBRID_MIRROR_TABLE EQU $BD7E
 ; Shared helpers execute ONLY through physical6J HIGH B7CB..B909.
 ; Enabled low37CB is separate U7 text. Native diagnostic390A remains intact.
 ; Fixed six-entry ABI; constants for packed data come from the source generator.
@@ -1343,37 +1344,153 @@ BONUS_CUE_PRIORITY EQU $+$8000
     DS $390A-$,$00
     DB $04,$03,$4D,$45,$4D,$4F,$52,$59,$40
     DB $40,$4F,$4B,$2F,$8F,$2F,$80,$04,$03,$42,$41,$44,$40,$40,$40,$40 ; $3913
-    DB $52,$40,$4D,$2F,$8F,$2F,$80,$08,$03,$31,$40,$43,$4F,$49,$4E,$40 ; $3923
-    DB $40,$31,$40,$43,$52,$45,$44,$49,$54,$40,$2F,$8F,$2F,$80,$08,$03 ; $3933
-    DB $32,$40,$43,$4F,$49,$4E,$53,$40,$31,$40,$43,$52,$45,$44,$49,$54 ; $3943
-    DB $40,$2F,$8F,$2F,$80,$08,$03,$31,$40,$43,$4F,$49,$4E,$40,$40,$32 ; $3953
-    DB $40,$43,$52,$45,$44,$49,$54,$53,$2F,$8F,$2F,$80,$08,$03,$46,$52 ; $3963
-    DB $45,$45,$40,$40,$50,$4C,$41,$59,$40,$40,$40,$40,$40,$40,$40,$2F ; $3973
-    DB $8F,$2F,$80,$0A,$03,$42,$4F,$4E,$55,$53,$40,$40,$4E,$4F,$4E,$45 ; $3983
-    DB $2F,$8F,$2F,$80,$0A,$03,$42,$4F,$4E,$55,$53,$40,$2F,$8F,$2F,$80 ; $3993
-    DB $0C,$03,$50,$55,$43,$4B,$4D,$41,$4E,$2F,$8F,$2F,$80,$0E,$03,$54 ; $39A3
-    DB $41,$42,$4C,$45,$40,$40,$2F,$8F,$2F,$80,$0E,$03,$55,$50,$52,$49 ; $39B3
-    DB $47,$48,$54,$2F,$8F,$2F,$80,$0A,$02,$30,$30,$30,$2F,$8F,$2F
+    DB $52,$40,$4D,$2F,$8F,$2F,$80 ; preserve physical3923-3929 failure text.
+    ASSERT $ == $392A
+; HIGH B92A-B9D1 only: read-audited unused physical6J diagnostic-text copies.
+; LOW392A is independent U7 and stays exact. Preserve390A-3929 failure text.
+; RAM4FCF=count10..0,4FD0=60Hz divider,4FD1=previous start bits, above stack.
+CONTINUE_INIT:
+    CALL $2675
+    CALL $2400
+    CALL $0500                ; show credits in place of the gameplay HUD.
+    LD A,($4E09)
+    ADD A,3
+    LD B,A
+    CALL $2C5E
+    LD B,5
+    CALL $2C5E
+    CALL CONTINUE_SCREEN+$8000
+    LD A,($5040)
+    AND $60
+    LD ($4FD1),A
+    LD HL,$3C0A
+    LD ($4FCF),HL
+    LD A,10
+    JP CONTINUE_DIGITS+$8000
+CONTINUE_TICK:
+    LD A,($4FD0)
+    OR A
+    JP Z,CONTINUE_INIT+$8000   ; one-time screen work gets its own video frame.
+    CALL $2BA1                ; credit display follows accepted coins.
+    LD A,($4FCF)
+    CALL CONTINUE_DIGITS+$8000
+    LD A,($5040)
+    AND $60
+    LD B,A
+    CPL
+    LD C,A
+    LD A,($4FD1)
+    AND C
+    LD C,A
+    LD A,B
+    LD ($4FD1),A
+    LD A,($4E09)
+    OR A
+    LD A,C
+    JR Z,CONTINUE_P1
+    RRCA
+CONTINUE_P1:
+    AND $20
+    JR Z,CONTINUE_CLOCK
+    LD A,($4E6B)
+    OR A
+    JR Z,CONTINUE_ACCEPT
+    LD A,($4E6E)
+    OR A
+    JR Z,CONTINUE_CLOCK
+    ADD A,$99
+    DAA
+    LD ($4E6E),A
+CONTINUE_ACCEPT:
+    XOR A
+    LD ($4FCF),A
+    LD A,($4E6F)
+    LD ($4E14),A
+    DEC A
+    LD ($4E15),A
+    LD A,9
+    LD ($4E04),A
+    RET
+CONTINUE_CLOCK:
+    LD HL,$4FD0
+    DEC (HL)
+    RET NZ
+    LD (HL),60
+    DEC HL
+    DEC (HL)
+    RET NZ
+    JP $092B
+    ASSERT $ <= $39D2
+    DS $39D2-$,0
 ; BEGIN GENERATED HYBRID 39D2
-    DB $65,$40,$7C,$40,$85,$43,$9C,$43,$C1,$C0,$C3,$C2,$C5,$C4,$C7,$C6
-    DB $C8,$C9,$CA,$CB,$CD,$CC,$CF,$CE,$D1,$D0,$D3,$D2,$D5,$D4,$D7,$D6
-    DB $D9,$D8,$DB,$DA,$DD,$DC,$DF,$DE,$E1,$E0,$E3,$E2,$E5,$E4,$E7,$E6
-    DB $E9,$E8,$EB,$EA,$ED,$EC,$EF,$EE,$F1,$F0,$F3,$F2,$F5,$F4,$F7,$F6
-    DB $F9,$F8,$FB,$FA,$FD,$FC,$FF,$FE,$55,$15,$50,$01,$00,$55,$55,$01
-    DB $80,$AA,$0A,$00,$80,$AA,$7F,$FD,$D5,$5F,$FD,$FF,$FF,$AF,$FE,$AA
-    DB $2A,$A0,$02,$00,$00,$A0,$AA,$02,$EA,$FF,$57,$D5,$5F,$FD,$15,$50
-    DB $01,$50,$55,$15,$A0,$2A,$00,$54,$05,$00,$00,$55,$FD
+    DB $7C,$67,$D4,$47,$54,$4A,$77,$54,$FC,$67,$6A,$D4,$71,$4B,$54,$4A
+    DB $77,$54,$7D,$4B,$50,$E7,$D2,$48,$78,$44,$48,$E7,$6A,$48,$63,$4B
+    DB $41,$15,$5A,$C0,$C0,$4E,$4B,$56,$51,$63,$50,$50,$5A,$C0,$C0,$4E
+    DB $4B,$62,$72,$6D,$45,$68,$57,$5F,$09,$45,$65,$69,$7E,$51,$79,$45
+    DB $56,$5B,$56,$55,$64,$FB,$58,$7A,$4D,$62,$59,$4D,$6D,$5F,$05,$5A
+    DB $E4,$0B,$53,$53,$4B,$50,$7A,$50,$74,$75,$66,$66,$4B,$45,$7B,$45
+    DB $5E,$4D,$6E,$45,$4B,$7F,$45,$F0,$4A,$71,$65,$4B,$56,$E8,$5B,$CE
+    DB $60,$6F,$6F,$DC,$00,$02,$40,$55,$7F,$55,$15,$50,$05
 ; END GENERATED HYBRID 39D2
-    DB $01,$01,$03,$01
-    DB $01,$01,$03,$02,$02,$02,$01,$01,$01,$01,$02,$04,$04,$04,$06,$02 ; $3A53
-    DB $02,$02,$02,$04,$02,$04,$04,$04,$06,$02,$02,$02,$02,$01,$01,$01 ; $3A63
-    DB $01,$02,$04,$04,$04,$06,$02,$02,$02,$02,$06,$04,$05,$01,$01,$03 ; $3A73
-    DB $01,$01,$01,$04,$01,$01,$01,$03,$01,$01,$04,$01,$01,$01,$6C,$05 ; $3A83
-    DB $01,$01,$01,$18,$04,$04,$18,$05,$01,$01,$01,$17,$02,$03,$04,$16 ; $3A93
-    DB $04,$03,$01,$01,$01,$76,$01,$01,$01,$01,$03,$01,$01,$01,$02,$04 ; $3AA3
-    DB $02,$04,$0E,$02,$04,$02,$04,$02,$04,$0B,$01,$01,$01,$02,$04,$02 ; $3AB3
-    DB $01,$01,$01,$01,$02,$02,$02,$0E,$02,$04,$02,$04,$02,$01,$02,$01 ; $3AC3
-    DB $0A,$01,$01,$01,$01,$03,$01,$01,$01,$03,$01,$01,$03,$04,$00 ; $3AD3
+    ASSERT $ == $3A4F
+; HIGH BA4F-BAE1 only: audited retired physical6J pellet-data copy. The live
+; Easter egg uses independent U7 LOW3A4F. Preserve stack table3AE2-3AF3 and
+; renderer3AF4-3B07. Both helpers avoid all decoder traps.
+CONTINUE_SCREEN:
+    LD HL,$4294
+    LD DE,CONTINUE_TEXT+$8000
+    CALL CONTINUE_PRINT+$8000
+    LD HL,$42B9
+    LD DE,CONTINUE_COIN_TEXT+$8000
+    CALL CONTINUE_PRINT+$8000
+    LD HL,$42BB
+    LD DE,CONTINUE_START_TEXT+$8000
+    JP CONTINUE_PRINT+$8000
+CONTINUE_DIGITS:
+    CALL $2C44
+    LD C,A
+    RRCA
+    RRCA
+    RRCA
+    RRCA
+    AND $0F
+    LD HL,$4236
+    CALL $B7BD
+    LD A,C
+    AND $0F
+    JP $B7BD
+CONTINUE_COIN:
+    LD A,($4E00)
+    CP 3
+    JR NZ,CONTINUE_COIN_DONE
+    LD A,($4E04)
+    CP 5
+    JR NZ,CONTINUE_COIN_DONE
+    LD A,($4FCF)
+    OR A
+    JR Z,CONTINUE_COIN_DONE
+    LD A,10
+    LD ($4FCF),A
+    LD A,60
+    LD ($4FD0),A
+CONTINUE_COIN_DONE:
+    LD A,($4E6B)
+    RET
+CONTINUE_PRINT:
+    LD A,(DE)
+    OR A
+    RET Z
+    INC DE
+    CALL $B7BD
+    JR CONTINUE_PRINT
+CONTINUE_TEXT:
+    DB "CONTINUE",$26,0
+CONTINUE_COIN_TEXT:
+    DB "INSERT",$40,"COIN",0
+CONTINUE_START_TEXT:
+    DB "PRESS",$40,"START",0
+    ASSERT $ <= $3AE2
+    DS $3AE2-$,0
     DB $02 ; $3AE2 | reference: 40				; #4002
     DB $40 ; $3AE3
     DB $01 ; $3AE4 | reference: 3E				; #3E01
@@ -1630,18 +1747,18 @@ ACT6_AWARD EQU $+$8000
     JP $2A65                   ; native score, high score and extra-life processing.
     DS $3D00-$,$00
 ; BEGIN GENERATED HYBRID 3D00
-    DB $DE,$E4,$E8,$E8,$FC,$DA,$D2,$D2,$41,$02,$EA,$02,$EB,$02,$43,$02
-    DB $E9,$E9,$FC,$FC,$DC,$48,$E6,$42,$E7,$47,$E4,$02,$44,$44,$E6,$46
-    DB $E8,$46,$E7,$49,$41,$05,$DC,$4A,$42,$46,$45,$4C,$49,$47,$F5,$4E
-    DB $4D,$52,$E9,$47,$F4,$4E,$DE,$F3,$D3,$D3,$43,$05,$DE,$C0,$4C,$51
-    DB $45,$50,$54,$48,$4F,$44,$DC,$FC,$4A,$48,$DE,$F2,$53,$45,$41,$08
-    DB $E9,$58,$5C,$57,$4C,$5B,$DC,$43,$4D,$45,$4D,$50,$51,$45,$EC,$5D
-    DB $70,$D3,$EE,$02,$FC,$D0,$4F,$D4,$43,$08,$45,$52,$64,$FA,$5F,$4E
-    DB $41,$06,$54,$4A,$D2,$D4,$D2,$47,$77,$55,$FB,$57,$E7,$5A,$01,$03
-    DB $04,$07,$06,$00,$0C,$80,$0A,$54,$55,$55,$FD,$15,$50,$80,$AA,$FF
-    DB $FF,$AB,$FF,$FF,$FF,$57,$7F,$55,$05,$00,$00,$54,$05,$54,$7F,$F5
-    DB $0B,$EA,$AF,$FE,$2A,$A8,$AA,$80,$AA,$AA,$BF,$AA,$2A,$A0,$EA,$FF
-    DB $FF,$D5,$7F,$55,$55,$15,$40,$15,$EA,$FF,$FF,$EA,$BF,$0A,$A0,$0A
+    DB $DE,$E4,$E8,$E8,$FC,$DA,$D2,$D2,$41,$02,$EA,$02,$43,$02,$EB,$02
+    DB $E9,$E9,$FC,$FC,$DC,$47,$E6,$42,$E7,$48,$E4,$02,$44,$44,$E6,$46
+    DB $42,$46,$E7,$49,$41,$05,$DC,$4A,$E8,$46,$45,$4C,$E9,$48,$49,$48
+    DB $F5,$4E,$DE,$C0,$F4,$4E,$D3,$D3,$DE,$F3,$54,$47,$DC,$43,$4A,$47
+    DB $DE,$F2,$4D,$52,$4C,$55,$DC,$FC,$53,$45,$45,$50,$D0,$4F,$45,$52
+    DB $41,$08,$44,$D2,$4D,$50,$61,$51,$5D,$58,$45,$4D,$4C,$5B,$D8,$4F
+    DB $43,$05,$E9,$59,$EC,$5C,$73,$D3,$EE,$02,$4C,$51,$FC,$47,$E7,$4F
+    DB $E6,$55,$5A,$4E,$E7,$57,$40,$FC,$43,$08,$64,$FA,$41,$06,$C1,$C0
+    DB $C3,$C2,$C5,$C4,$C7,$C6,$C8,$C9,$CA,$CB,$CD,$CC,$CF,$CE,$D1,$D0
+    DB $D3,$D2,$D5,$D4,$D7,$D6,$D9,$D8,$DB,$DA,$DD,$DC,$DF,$DE,$E1,$E0
+    DB $E3,$E2,$E5,$E4,$E7,$E6,$E9,$E8,$EB,$EA,$ED,$EC,$EF,$EE,$F1,$F0
+    DB $F3,$F2,$F5,$F4,$F7,$F6,$F9,$F8,$FB,$FA,$FD,$FC,$FF,$FE,$00,$00
 ; END GENERATED HYBRID 3D00
 ; Source-owned BDC0-BE4E helpers. The generator is bounded below BDC0;
 ; its final live object ends BDBC. Execute ONLY the HIGH6J mirror, avoiding
@@ -1710,19 +1827,19 @@ ACT6_ZERO_LIVES EQU $+$8000
     ASSERT $ == $3E24
     DS $3E24-$,0
 BOARD_SPEED_HUD EQU $+$8000
-; User-approved approximate meter steps:5/8/11/13 for+33/+50/+60/+70%.
+; User-approved approximate meter steps:8/13/18/21 for+33/+50/+60/+70%.
 ; Cached constants reuse the existing glyphs;70% is full. No new art or RAM.
     LD A,($4E13)
-    LD C,5 ; +33%, low tier
+    LD C,8 ; +33%, low tier
     CP 5
     JR C,BOARD_SPEED_HUD_READY
-    LD C,8 ; +50%
+    LD C,13 ; +50%
     CP 18
     JR C,BOARD_SPEED_HUD_READY
-    LD C,11 ; +60%
+    LD C,18 ; +60%
     CP 36
     JR C,BOARD_SPEED_HUD_READY
-    LD C,13 ; +70%, full
+    LD C,21 ; +70%, full
 BOARD_SPEED_HUD_READY:
     JP $2110
     ASSERT $ <= $3E40
@@ -1739,8 +1856,13 @@ ACT6_ZERO_DISPLAY_LIVES EQU $+$8000
     JP $0456
     ASSERT $ == $3E4F
     DS $3E4F-$,0
-    DB $0C,$03,$50,$41,$43
-    DB $3B,$4D,$41,$4E,$2F,$8F,$2F,$80 ; $3E54
+; HIGH BE4F-BE5B only: obsolete physical6J Pac-Man text, after the preceding
+; JP and before helper ABI BE5C. Read-audited in the source-built baseline.
+; Enabled LOW3E4F is independent U7 diagnostic code and is NOT changed.
+    ASSERT $ == $3E4F
+; BEGIN GENERATED HYBRID 3E4F
+    DB $00,$50,$FD,$55,$F5,$D5,$57,$55,$7F,$55,$D5,$0F,$00
+; END GENERATED HYBRID 3E4F
     ASSERT $ == $3E5C
 ; Source-built 6J mirror at BE5C. Raw 3E5C-3FF9 was unused zero padding.
 ; No ORG/DISP or hidden binary patching: callable symbols explicitly add 8000.
@@ -1776,7 +1898,7 @@ WALL_STREAM_LOOP:
 BONUS_NEW_GAME EQU $+$8000
     XOR A
     LD HL,$4FC3
-    LD B,12                    ; includes4FCE, the one-byte final-cutscene owner.
+    LD B,15                    ; include4FCE finale and4FCF-4FD1 continue state.
     RST $08                    ; clear timers/latch/format/sound ownership; keep cadence.
     RST $28
     DB $00,$00                 ; original0674 full-screen clear.
@@ -1999,7 +2121,7 @@ PLAYER_ANIMATION_NORMAL:
 HUD_ENERGIZER_UNITS EQU $+$8000
     LD HL,($4DBD)
     LD C,0
-    LD DE,45 ;720 full board1 units /16 track pixels
+    LD DE,30 ;720 full board1 units /24 track pixels
 HUD_ENERGIZER_COUNT:
     OR A
     SBC HL,DE

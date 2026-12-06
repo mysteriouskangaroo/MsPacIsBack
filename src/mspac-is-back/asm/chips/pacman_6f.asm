@@ -702,7 +702,7 @@ GHOST_BLINK_DONE:
 ; Board setup only, entered by22FD after native history. Native task070E's
 ; final history call already clobbers AF/BC/DE/HL; IX/IY stay untouched.
 HUD_SPEED_SELECT:
-    JP $BE24 ; cached approximate5/8/11/13 pixels for+33/+50/+60/+70%; max70%.
+    JP $BE24 ; cached approximate8/13/18/21 pixels for+33/+50/+60/+70%; max70%.
     ASSERT $ == $1670
 ; Enabled U5 overlay2D62 routes music selection here. Only the final owner
 ; selects Chase index2 regardless of the board; all other music stays native.
@@ -719,7 +719,7 @@ ACT6_MUSIC_SELECT:
     ASSERT $ == $1680
     DS $1680-$,0
 HUD_ENERGY_DRAW:
-    LD HL,$400F ; second horizontal meter, upright(112,272)
+    LD HL,$400E ; second horizontal meter, upright(120,272)
     JP $21CA
     ASSERT $ <= $1687
     DS $1687-$,0
@@ -1144,7 +1144,7 @@ FRUIT_THEN_TUNNEL_GATE:
     DB $3A,$9D,$4D ; $1A6A | reference: ld      a,(#4d9d)	; load A with dot just eaten
     DB $FE,$06 ; $1A6D | reference: cp      #06		; was it an energizer?
     DB $C0 ; $1A6F | reference: ret     nz		; no, return
-    DB $2A,$BD,$4D ; $1A70
+    CALL $38D6 ; energizer-only HUD refresh; returns original HL=(4DBD).
     DB $22,$CB,$4D ; $1A73 | reference: ld      (#4dcb),hl	; store into counter used while ghosts are blue
     DB $3E,$01 ; $1A76 | reference: ld      a,#01		; A := #01
     DB $32,$A6,$4D ; $1A78 | reference: ld      (#4da6),a	; set power pill to active
@@ -1161,10 +1161,24 @@ FRUIT_THEN_TUNNEL_GATE:
     DB $32,$C8,$4D ; $1A97 | reference: ld      (#4dc8),a	; clear counter used to change ghost colors under big pill effects
     DB $32,$D0,$4D ; $1A9A | reference: ld      (#4dd0),a	; clear current number of killed ghosts (used for scoring)
     DB $DD,$21,$00,$4C ; $1A9D | reference: ld      ix,#4c00	; load IX with start of sprites address
-    DB $DD,$36,$02,$1C ; $1AA1 | reference: ld      (ix+#02),#1c	; set red ghost sprite to edible
-    DB $DD,$36,$04,$1C ; $1AA5 | reference: ld      (ix+#04),#1c	; set pink ghost sprite to edible
-    DB $DD,$36,$06,$1C ; $1AA9 | reference: ld      (ix+#06),#1c	; set inky sprite to edible
-    DB $DD,$36,$08,$1C ; $1AAD | reference: ld      (ix+#08),#1c	; set orange ghost sprite to edible
+; An energizer may be followed by post-player contact1047 in the SAME slice.
+; While that score popup is active1509 skips the ordinary ghost-frame refresh,
+; but returning ghosts keep moving. Unconditionally writing frightened1C here
+; therefore made existing eyes look like hollow ghosts for the entire popup.
+; Select frames through the existing state-aware renderer immediately: alive
+; ghosts become frightened, returning states retain directional20..27 eyes.
+; Preserve BC/DE like the displaced four stores; keep native palette writes
+; below and the final0BD6 eyes-color pass. Cabinet art stays native/upright.
+ENERGIZER_GHOST_FRAMES:
+    PUSH BC
+    PUSH DE
+    CALL $BE7D                 ; native cabinet artwork orientation in A.
+    LD B,A
+    CALL $154B                 ; ignores score-popup skip, honors4DAC..4DAF.
+    POP DE
+    POP BC
+    DS $1AB1-$,$00             ; reuse only the existing16-byte sprite reset.
+    ASSERT $ == $1AB1
     DB $DD,$36,$03,$11 ; $1AB1 | reference: ld      (ix+#03),#11	; set red ghost color to blue
     DB $DD,$36,$05,$11 ; $1AB5 | reference: ld      (ix+#05),#11	; set pink ghost color to blue
     DB $DD,$36,$07,$11 ; $1AB9 | reference: ld      (ix+#07),#11	; set inky color to blue

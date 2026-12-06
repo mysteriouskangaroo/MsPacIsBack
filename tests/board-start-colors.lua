@@ -85,7 +85,7 @@ emu.register_frame_done(function()
                 local code=mem:read_u8(a)
                 if (code>=0x60 and code<=0x6d) or (code>=0x70 and code<=0x76) then failures[#failures+1]="instruction artwork escaped into gameplay at"..a end
                 local hud=(a>=0x4002 and a<=0x400b) or (a>=0x4022 and a<=0x402b)
-                local meter=(a>=0x400d and a<=0x4012) or (a>=0x402d and a<=0x4032)
+                local meter=(a>=0x400b and a<=0x4012) or (a>=0x402b and a<=0x4032)
                 local centered=(code>=0x28 and code<=0x2e) or (code>=0x8c and code<=0x8e) or (code>=0xac and code<=0xaf)
                 if centered and not meter then failures[#failures+1]="centered meter glyph escaped fixed stats at"..a end
                 if code==0x11 or code==0x15 or code==0x1f or code==0x24 or code==0x2f or code==0x77 or code==0x8f then failures[#failures+1]="old uncentered meter glyph in gameplay at"..a end
@@ -93,7 +93,7 @@ emu.register_frame_done(function()
                     failures[#failures+1]=string.format("board%d HUD glyph%02X outside history at%04X",n+1,code,a)
                 end
             end
-            if mem:read_u8(0x4012)~=0x29 or mem:read_u8(0x400f)~=0x2a or mem:read_u8(0x4032)~=0x8d or mem:read_u8(0x402f)~=0x8e then failures[#failures+1]="board "..(n+1).." centered meters missing" end
+            if mem:read_u8(0x4012)~=0x29 or mem:read_u8(0x400e)~=0x2a or mem:read_u8(0x4032)~=0x8d or mem:read_u8(0x402e)~=0x8e then failures[#failures+1]="board "..(n+1).." centered meters missing" end
             -- Check the real queued draw, including post-cutscene flag lifetime.
             local expected=hybrid.images[hybrid.layout(n)]
             for offset=0x40,0x3bf do

@@ -239,7 +239,7 @@
     "overlay": {
       "source": "act6-overlay.asm",
       "start": 14360,
-      "size": 196
+      "size": 242
     },
     "animation": {
       "period_frames": 64,
@@ -350,6 +350,38 @@
       8,
       10
     ],
-    "rgb_indices": [4, 8, 10]
+    "rgb_indices": [
+      4,
+      8,
+      10
+    ]
+  },
+  "stage_hud": {
+    "fruit_slots": 1,
+    "stage_label": "STAGE",
+    "meter_cells": 4,
+    "speed_track_pixels": 21,
+    "energy_track_pixels": 24,
+    "overlay_start": 14550,
+    "overlay_end": 14602
+  },
+  "continue_screen": {
+    "seconds": 10,
+    "frames_per_second": 60,
+    "init": 47402,
+    "tick": 47447,
+    "coin": 47744,
+    "ram_start": 20431,
+    "ram_end": 20434,
+    "high_spans": [
+      [
+        47402,
+        47570
+      ],
+      [
+        47695,
+        47842
+      ]
+    ]
   }
 }

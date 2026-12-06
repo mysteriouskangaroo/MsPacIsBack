@@ -8,17 +8,17 @@ local coin=manager.machine.ioport.ports[":IN0"].fields["Coin 1"]
 local start=manager.machine.ioport.ports[":IN1"].fields[players==2 and "2 Players Start" or "1 Player Start"]
 local frame,phase,credit_drawn,returned,ready_frames,clear_writes=0,0,0,0,0,0
 local failures,taps,allowed={},{},{}
-for row=0,1 do for a=0x400d+row*32,0x4012+row*32 do allowed[a]=0x40;allowed[a+0x400]=0 end end
+for row=0,1 do for a=0x4002+row*32,0x4012+row*32 do allowed[a]=0x40;allowed[a+0x400]=0 end end
 local function check(ok,s)if not ok and #failures<20 then failures[#failures+1]=s.." at frame"..frame end end
 local function hidden()
  for address,value in pairs(allowed) do check(mem:read_u8(address)==value,"meter not cleared before credits") end
 end
 local function visible()
- for address,glyph in pairs({[0x4012]=0x29,[0x400f]=0x2a,[0x4032]=0x8d,[0x402f]=0x8e}) do check(mem:read_u8(address)==glyph,"centered meter not restored on restart READY") end
+ for address,glyph in pairs({[0x4012]=0x29,[0x400e]=0x2a,[0x4032]=0x8d,[0x402e]=0x8e}) do check(mem:read_u8(address)==glyph,"centered meter not restored on restart READY") end
 end
 local function finish()
  check(credit_drawn>0,"game-over credit writer not reached")
- check(clear_writes==24,"expected exactly24 video/color clear writes")
+ check(clear_writes==136,"expected68 writes for offer and68 for final credits")
  check(returned>credit_drawn,"game did not return to attract/credit selection")
  check(ready_frames>=30,"restart READY pause missing")
  local errors={};for _,s in ipairs(failures) do errors[#errors+1]=string.format("%q",s) end

@@ -25,7 +25,10 @@ def main():
  for g,rows in expected.items():
   assert pixels[g]==tuple(tuple(3 if mask&(128>>x)else 0 for x in range(8))for mask in rows),hex(g)
  # Retain the separate native tunnel-curl correction.
- for mi,x in [(5,2),(7,0)]:
+ definitions=json.loads((hybrid.ASM/'hybrid-mazes.json').read_text())['mazes']
+ for mi,definition in enumerate(definitions,4):
+  if definition['bottom']!=4:continue
+  x=2 if definition['top']==1 else 0
   tiles=r['mazes'][mi]['video_walls']
   assert tiles[hybrid.address(x,15)]==0xea
   assert tiles[hybrid.address(27-x,15)]==0xeb

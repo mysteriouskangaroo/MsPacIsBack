@@ -29,21 +29,22 @@ def main():
     for c in r['cases']:
         if not c['snapshot']:continue
         w,h,rows=png(runtime/'snap'/c['snapshot']);assert (w,h)==(224,288)
-        assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in range(109,115)), 'missing six-pixel gap between meters'
-        assert all(rows[y][x]==(0,0,0) for y in (*range(272,276),*range(284,288)) for x in range(88,136)), 'meters need equal four-pixel vertical padding'
-        # Five full16px life slots end at80; five fruit slots start at144.
-        assert 88-5*16 == 224-5*16-(88+48) == 8
-        assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in (*range(80,88),*range(136,144))), 'missing equal outer padding around centered meters'
-        for x,y,icon,fill,palette in ((88,276,'1f',c['speed_pixels'],1),(112,276,'24',c['energy_pixels'],5)):
+        assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in range(117,123)), 'missing six-pixel gap between meters'
+        assert all(rows[y][x]==(0,0,0) for y in (*range(272,276),*range(284,288)) for x in range(88,152)), 'meters need equal four-pixel vertical padding'
+        # Five full16px life slots end at80; the single fruit starts at160.
+        assert 88-5*16 == 160-(88+64) == 8
+        assert all(rows[y][x]==(0,0,0) for y in range(272,288) for x in (*range(80,88),*range(152,160))), 'missing equal outer padding around centered meters'
+        for x,y,icon,fill,palette in ((88,276,'1f',c['speed_pixels'],1),(120,276,'24',c['energy_pixels'],5)):
             cells=[(icon,palette)]
-            for i in range(2):
-                amount=min(fill,8);cells.append(({2:'2f',3:'77',5:'8f'}.get(amount,'15'),palette if amount else 0x19));fill=max(0,fill-8)
-            partial_cap=icon=='1f' and c['speed_pixels']==11
+            for i in range(3):
+                amount=min(fill,8);cells.append(({2:'2f',3:'77',4:'77',5:'8f'}.get(amount,'15'),palette if amount else 0x19));fill=max(0,fill-8)
+            partial_cap=icon=='1f' and c['speed_pixels']==18
             if icon=='1f' and not partial_cap:cells[-1]=('11',cells[-1][1])
             for i,(glyph,pal) in enumerate(cells):
                 grid=art[glyph]
-                if partial_cap and i==2:
-                    grid=['........','11111...','333.....','333.....','333.....','333.....','11111...','........']
+                if glyph=='77':grid=['........','11111111','3333....','3333....','3333....','3333....','11111111','........']
+                if partial_cap and i==3:
+                    grid=['........','11111...','33......','33......','33......','33......','11111...','........']
                 for dy,row in enumerate(grid):
                     for dx,pen in enumerate(row):
                         color=((0,0,0) if pal==0x19 else (0,255,255) if pal==5 else colors['3']) if pen=='3' else colors[pen]
@@ -51,8 +52,8 @@ def main():
                         checks+=1
         # Independent filled-column count catches a visually full end cap that
         # a tile-only assertion would miss. Both rails and gap stay in bounds.
-        speed_fill=sum(rows[278][x]==(255,0,0) for x in range(96,109))
-        energy_fill=sum(rows[278][x]==(0,255,255) for x in range(120,136))
+        speed_fill=sum(rows[278][x]==(255,0,0) for x in range(96,117))
+        energy_fill=sum(rows[278][x]==(0,255,255) for x in range(128,152))
         assert speed_fill==c['speed_pixels'] and energy_fill==c['energy_pixels'],(c['board'],speed_fill,energy_fill)
     # No RAM seeds: actual coin/start must draw correct stats throughout initial READY.
     startup=[]
@@ -89,7 +90,7 @@ def main():
     allowed.update(range(0x260,0x270)) # Guarded retired quote -> challenge question mark.
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
-        initial_ready=startup,game_over=endings,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=5,meter_group_bounds=[88,135],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board/final-life/remaining-credit seeds; real opening/restart READY and native game-over cleanup. Exact displayed HUD pixels and previous source-built introduction comparison. Not complete gameplay or physical timing.')
+        initial_ready=startup,game_over=endings,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=1,meter_group_bounds=[88,151],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board/final-life/remaining-credit seeds; real opening/restart READY and native game-over cleanup. Exact displayed HUD pixels and previous source-built introduction comparison. Not complete gameplay or physical timing.')
     (out/('hud-meters-installed-report.json' if args.installed else 'hud-meters-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;2 introduction rasters and10000 attract frames with glyph writes limited to exact help-meter cells; no gameplay RAM writes or decoder traps')
 if __name__=='__main__':main()

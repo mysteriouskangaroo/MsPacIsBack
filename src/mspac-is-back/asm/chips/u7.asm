@@ -246,7 +246,22 @@ CHIP_U7_START:
     U7_DECODED_BYTE $5F ; Act6 CPU 3875; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $03 ; Act6 CPU 3876; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $54 ; Act6 CPU 3877; decoded source act6-overlay.asm.
-    DB $A8,$01,$43,$45,$4B,$4D,$6E,$43,$94,$D2,$10,$10,$5E,$56,$6E,$4F ; $B840
+    U7_DECODED_BYTE $CD ; Act6 CPU 3900; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $68 ; Act6 CPU 3901; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $B6 ; Act6 CPU 3902; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $15 ; Act6 CPU 3903; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $20 ; Act6 CPU 3904; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $F8 ; Act6 CPU 3905; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $C3 ; Act6 CPU 3906; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $B0 ; Act6 CPU 3907; decoded source act6-overlay.asm.
+    DB $94
+    DB $D2
+    DB $10
+    DB $10
+    DB $5E
+    DB $56
+    DB $6E
+    DB $4F
     DB $10,$10,$10,$94,$10,$5A,$6E,$4F,$52,$5C,$10,$10,$A2,$10,$16,$94 ; $B850
     DB $01,$40,$06,$A4,$10,$16,$5E,$52,$18,$52,$98,$10,$6E,$4F,$6E,$01 ; $B860
     DB $10,$10,$A4,$10,$16,$94,$1A,$18,$06,$1C,$94,$1A,$1A,$10,$10,$90 ; $B870
@@ -393,9 +408,24 @@ CHIP_U7_START:
     U7_DECODED_BYTE $B3 ; Act6 CPU 38D3; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $AF ; Act6 CPU 38D4; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $C9 ; Act6 CPU 38D5; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $00 ; Act6 CPU 38D6; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $00 ; Act6 CPU 38D7; decoded source act6-overlay.asm.
-    DB $00,$00,$6C,$01,$0D,$47,$4B,$4D,$10,$10,$6E,$89,$6E,$81,$A4,$01 ; $BA30
+    U7_DECODED_BYTE $C5 ; Act6 CPU 38D6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $EF ; Act6 CPU 38D7; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $4E ; Act6 CPU 38E0; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $FE ; Act6 CPU 38E1; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $09 ; Act6 CPU 38E2; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $DA ; Act6 CPU 38E3; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3E ; Act6 CPU 38E4; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $80 ; Act6 CPU 38E5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3D ; Act6 CPU 38E6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $E6 ; Act6 CPU 38E7; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $17 ; Act6 CPU 38F0; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $7E ; Act6 CPU 38F1; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $16 ; Act6 CPU 38F2; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $7F ; Act6 CPU 38F3; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $09 ; Act6 CPU 38F4; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $21 ; Act6 CPU 38F5; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $06 ; Act6 CPU 38F6; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $40 ; Act6 CPU 38F7; decoded source act6-overlay.asm.
     DB $10,$10,$6E,$4F,$6E,$01,$44,$06,$5E,$5C,$1A,$6E,$4F,$6E,$01,$44 ; $BA40
     DB $4F,$6E,$01,$48,$06,$90,$9A,$16,$4C,$06,$98,$12,$14,$58,$1A,$10 ; $BA50
     DB $90,$94,$52,$1E,$50,$98,$6E,$4F,$4F,$6E,$01,$76,$02,$2C,$12,$5E ; $BA60
@@ -577,7 +607,22 @@ CHIP_U7_START:
     U7_DECODED_BYTE $59 ; Act6 CPU 387D; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $4F ; Act6 CPU 387E; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $55 ; Act6 CPU 387F; decoded source act6-overlay.asm.
-    DB $6E,$81,$08,$06,$5A,$1A,$5A,$5E,$6E,$01,$08,$06,$14,$12,$18,$10 ; $BC40
+    U7_DECODED_BYTE $81 ; Act6 CPU 3908; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $00 ; Act6 CPU 3909; decoded source act6-overlay.asm.
+    DB $08
+    DB $06
+    DB $5A
+    DB $1A
+    DB $5A
+    DB $5E
+    DB $6E
+    DB $01
+    DB $08
+    DB $06
+    DB $14
+    DB $12
+    DB $18
+    DB $10
     DB $6E,$01,$40,$06,$A2,$10,$16,$5E,$1A,$18,$52,$98,$10,$6E,$4F,$6E ; $BC50
     DB $5C,$96,$10,$A2,$10,$16,$94,$1A,$40,$06,$A2,$10,$16,$5E,$52,$5C ; $BC60
     DB $52,$98,$96,$6E,$4F,$6E,$01,$40,$58,$12,$D2,$10,$10,$10,$10,$10 ; $BC70
@@ -715,15 +760,30 @@ CHIP_U7_START:
     U7_DECODED_BYTE $00 ; Act6 CPU 38CD; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $CD ; Act6 CPU 38CE; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $62 ; Act6 CPU 38CF; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $00 ; Act6 CPU 38D8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $1B ; Act6 CPU 38D8; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $00 ; Act6 CPU 38D9; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $00 ; Act6 CPU 38DA; decoded source act6-overlay.asm.
-    U7_DECODED_BYTE $00 ; Act6 CPU 38DB; decoded source act6-overlay.asm.
-    DB $6E
-    DB $01
-    DB $6E
-    DB $81
-    DB $6E,$4F,$6E,$81,$A0,$01,$10,$10,$43,$45,$4B,$4D,$6E,$43,$6E,$81 ; $BE30
+    U7_DECODED_BYTE $C1 ; Act6 CPU 38DA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $C3 ; Act6 CPU 38DB; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $E8 ; Act6 CPU 38DC; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $81 ; Act6 CPU 38DD; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3A ; Act6 CPU 38DE; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $13 ; Act6 CPU 38DF; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $03 ; Act6 CPU 38E8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $11 ; Act6 CPU 38E9; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $ED ; Act6 CPU 38EA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $38 ; Act6 CPU 38EB; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $C9 ; Act6 CPU 38EC; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $7C ; Act6 CPU 38ED; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $14 ; Act6 CPU 38EE; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $7D ; Act6 CPU 38EF; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $01 ; Act6 CPU 38F8; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $E9 ; Act6 CPU 38F9; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $3C ; Act6 CPU 38FA; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $11 ; Act6 CPU 38FB; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $0F ; Act6 CPU 38FC; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $05 ; Act6 CPU 38FD; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $0A ; Act6 CPU 38FE; decoded source act6-overlay.asm.
+    U7_DECODED_BYTE $03 ; Act6 CPU 38FF; decoded source act6-overlay.asm.
     DB $14,$5E,$5C,$9A,$96,$10,$10,$5C,$06,$14,$5E,$5C,$9A,$96,$10,$6E ; $BE40
     DB $56,$5A,$12,$5C,$6E,$4F,$6E,$01,$10,$6E,$4F,$6E,$01,$4C,$06,$9A ; $BE50
     DB $6E,$01,$44,$04,$A0,$A0,$A0,$6E,$96,$9A,$56,$1A,$2C,$6E,$0B,$6E ; $BE60

@@ -1,4 +1,4 @@
-"""Exact-package checks of Galaxian bonuses,7650 awards and energizer risk/reward and rolling HUD history."""
+"""Exact-package checks of Galaxian bonuses,7650 awards and energizer risk/reward and single next-bonus HUD."""
 from pathlib import Path
 import argparse,array,hashlib,json,subprocess
 import project
@@ -39,10 +39,13 @@ def main():
             assert bcd(c['p1'] if c['player']==0 else c['p2'])==awards[fruit],c
             assert bcd(c['p2'] if c['player']==0 else c['p1'])==0,c
         elif c['kind']=='history':
-            count=c['level']+1;pairs=[history[i] if i<9 else cycle[(i-9)%4] for i in range(max(0,count-5),count)];pairs+= [(0x40,0)]*(5-len(pairs))
-            tiles=''.join((bytes(({0x7c:0xa0,0x7d:0xa4,0x7e:0xa8,0x7f:0x78}[code],code,{0x7c:0xa2,0x7d:0xa6,0x7e:0xaa,0x7f:0x7a}[code],{0x7c:0xa3,0x7d:0xa7,0x7e:0xab,0x7f:0x7b}[code])).hex() if 0x7c<=code<0x80 else bytes(range(code,code+4)).hex()) if code!=0x40 else '40404040' for code,color in pairs)
-            colors=''.join((bytes((9,19,9,9)) if code==0x7f else bytes([color])*4).hex() for code,color in pairs)
-            assert c['tiles']==tiles and c['colors']==colors,c
+            n=c['level'];index=(n if n<7 else n-1) if n<9 else ((n-1)&3)+4
+            code,color=[(0x90,20),(0x94,15),(0x98,21),(0x9c,7),(0xa0,20),(0xa4,23),(0xa8,22),(0x78,9)][index]
+            tiles=list(range(code,code+4));colors=[color]*4
+            if n>=9:
+                tiles[1]=0x7c+((n-9)&3)
+                if index==7:colors[1]=0x13
+            assert c['tiles']==bytes(tiles).hex() and c['colors']==bytes(colors).hex(),c
             assert c['lives']=='5a'*20,c
     assert seen==set(range(9,256)) and masks==set(range(16))
     reference=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/galaxian-pixels.json').read_text())
@@ -93,6 +96,6 @@ def main():
     check()
     report={'passed':True,'installed':args.installed,'source_sha256':v['source_sha256'],'archive_sha256':v['archive_sha256'],'archive':str(archive),'clone_overrides':overrides,'cases':len(r['cases']),'risk_levels':sorted(seen),'all_16_energizer_masks':True,'art_checked':art,'main_loop_cases':live_result['cases'],'limits':'Seeded source-code calls and physical-graphics pixels; not complete gameplay or physical-board timing validation.'}
     (out/('galaxian-installed-report.json' if args.installed else 'galaxian-report.json')).write_text(json.dumps(report,indent=2)+'\n')
-    print(f"PASS Galaxian: {len(r['cases'])} source-code scenarios, all247 later boards, all16 energizer masks, both players'7650 award, rolling HUD and ten bitmap checks;62 main-loop bonus/high-score/extra-life/popup-timer cases")
+    print(f"PASS Galaxian: {len(r['cases'])} source-code scenarios, all247 later boards, all16 energizer masks, both players'7650 award, single-bonus HUD and ten bitmap checks;62 main-loop bonus/high-score/extra-life/popup-timer cases")
     return 0
 if __name__=='__main__':raise SystemExit(main())

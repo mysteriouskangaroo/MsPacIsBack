@@ -297,7 +297,7 @@ RESET:
     DB $78 ; $02DA | reference: ld      a,b		; copy to A
     DB $32,$69,$4E ; $02DB | reference: ld      (#4e69),a	; store into coin counter
     DB $C9 ; $02DE | reference: ret     		; return
-    DB $3A,$6B,$4E ; $02DF | reference: ld      a,(#4e6b)	; load A with #coins per #credits
+    CALL $BA80                 ; debounced accepted coin resets continue, then A=(4E6B).
     DB $21,$6C,$4E ; $02E2 | reference: ld      hl,#4e6c	; load HL with # of leftover coins
     DB $34 ; $02E5 | reference: inc     (hl)		; add 1
     DB $96 ; $02E6 | reference: sub     (hl)		; subract this value from A
@@ -607,12 +607,12 @@ ACT6_END_GATE:
     JP $BE1E                   ; clear lives, then native0940; no board55 initialization.
     ASSERT $ == $0500
     DS $0500-$,$00
-; Native0940 confirmed that BOTH players are out before0952 calls this.
-; Clear only the two meter rows, then draw CREDIT/FREE PLAY through2BA1.
-; One-time final-game cleanup, never the per-frame attract/credit writer.
+; Continue B92A and final-game-over0952 call this once per screen entry.
+; Clear bonus/stage/meters, then draw native CREDIT/FREE PLAY through2BA1.
+; The continue tick refreshes only2BA1; it never repeats this full cleanup.
 HUD_GAME_OVER_CREDITS:
-    LD HL,$400D
-    LD B,6
+    LD HL,$4002
+    LD B,17
 HUD_GAME_OVER_CLEAR_CELL:
     LD (HL),$40
     SET 2,H
@@ -852,7 +852,11 @@ ACT6_FRAME:
     DB $34 ; $06BC | reference: inc     (hl)		; inc game mode.  game mode is now 3 = game is just now starting
     DB $C9 ; $06BD | reference: ret     		; return
     CALL $B713                 ; once per video frame; return native A=4E04.
-    DB $E7,$79,$08,$99,$08,$0C,$00,$CD,$08,$0D,$09,$0C,$00 ; $06BE
+    DB $E7                    ; native RST20 dispatch on the overall gameplay state.
+    DW $0879,$0899,$000C,$08CD,$090D
+    ASSERT $ == $06CC
+CONTINUE_TICK_VECTOR:
+    DW $B957                  ; state5 offers a continue; nonlast deaths skip to6.
     DB $40,$09,$0C,$00,$72,$09,$88,$09,$0C,$00,$D2,$09,$D8,$09,$0C,$00 ; $06CE
     DB $E8,$09,$0C,$00,$FE,$09,$0C,$00,$02,$0A,$0C,$00,$04,$0A,$0C,$00 ; $06DE
     DB $06,$0A,$0C,$00,$08,$0A,$0C,$00,$0A,$0A,$0C,$00,$0C,$0A,$0C,$00 ; $06EE
@@ -1116,27 +1120,30 @@ ACT6_FRAME:
     DB $CD,$87,$24 ; $0912 | reference: call    #2487		; save pellet info to memory
     DB $21,$04,$4E ; $0915 | reference: ld      hl,#4e04	; load HL with main subroutine number
     DB $34 ; $0918 | reference: inc     (hl)		; increase it
-    DB $3A,$14,$4E ; $0919 | reference: ld      a,(#4e14)	; load A with number of lives left
-    DB $A7 ; $091C | reference: and     a		; == #00 ?
-    DB $20,$1F ; $091D | reference: jr      nz,#093e        ; no, skip ahead
-    DB $3A,$70,$4E ; $091F | reference: ld      a,(#4e70)	; else game over.  load A with number of players (0=1 player, 1=2 players)
-    DB $A7 ; $0922 | reference: and     a		; is this a one player game?
-    DB $28,$19 ; $0923 | reference: jr      z,#093e         ; yes, skip ahead
-    DB $3A,$42,$4E ; $0925 | reference: ld      a,(#4e42)	; else load A with game state
-    DB $A7 ; $0928 | reference: and     a		; is this the demo mode ?
-    DB $28,$13 ; $0929 | reference: jr      z,#093e         ; yes, skip ahead
-    DB $3A,$09,$4E ; $092B | reference: ld      a,(#4e09)	; else load A with current player number:  0=P1, 1=P2
-    DB $C6,$03 ; $092E | reference: add     a,#03		; add #03, result is either #03 or #04
-    DB $4F ; $0930 | reference: ld      c,a		; store into C for call below
-    DB $06,$1C ; $0931 | reference: ld      b,#1c		; load B with #1C for task call below
-    DB $CD,$42,$00 ; $0933 | reference: call    #0042		; insert task to draw to screen either "PLAYER ONE" or "PLAYER TWO"
-    DB $EF ; $0936 | reference: rst     #28		; insert task to draw "GAME OVER"
-    DB $1C ; $0937 | reference: 05
-    DB $05 ; $0938
-    DB $F7 ; $0939 | reference: rst     #30		; set timed task to increase the main subroutine number (#4E04)
-    DB $54 ; $093A | reference: 00 00				; task timer=#54, task=0, param=0
-    DB $00,$00 ; $093B
-    DB $C9 ; $093D | reference: ret     		; return
+    ASSERT $ == $0919
+; Native0912 saved this player's dots. Offer only after a real last-life
+; death; demo and ordinary life loss retain093E/0940. Victory bypasses here.
+CONTINUE_DEATH_GATE:
+    LD A,($4E00)
+    CP 3
+    JP NZ,$093E
+    LD A,($4E14)
+    OR A
+    JP NZ,$093E
+    JP CONTINUE_REQUEST
+    ASSERT $ == $092B
+CONTINUE_TIMEOUT:
+    CALL $2400                ; remove offer before native player/game handoff.
+    LD A,6
+    LD ($4E04),A
+    RET
+    ASSERT $ == $0934
+CONTINUE_REQUEST:
+    CALL $2675                ; retire actors before the next frame draws the offer.
+    XOR A
+    LD ($4FD0),A              ; draw on NEXT IRQ, after the expensive native dot save.
+    RET
+    DS $093E-$,0
     DB $34 ; $093E | reference: inc     (hl)		; increase game state
     DB $C9 ; $093F | reference: ret     		; return
     DB $3A,$70,$4E ; $0940 | reference: ld      a,(#4e70)	; load A with number of players
@@ -1957,10 +1964,10 @@ DIRECTION_DONE:
     RET
     ASSERT $ == $0FF1
 ; Former zero padding, outside all overlays/traps. The final risk-stage
-; history pair now ends at8079 after insertion of a second fixed banana.
+; marked Galaxian palette is38F4; preserve adjacent live Act6 tile data.
 RISK_HISTORY_COLOR_CORNER:
     LD A,E
-    CP $79
+    CP $F4
     RET NZ
     JP $817A
     ASSERT $ <= $0FFE

@@ -24,10 +24,13 @@ Based on the original `mspacmnf` speedup-chip version.
   timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
 - Repeat eighteen presentations: native Ms. mazes1-4, original Pac-Man,
   four hybrid mazes, then those same nine geometries rotated180 degrees.
+  The hybrids are Ms.1 top/Ms.4 bottom, Ms.4 top/Ms.2 bottom,
+  Ms.2 top/Ms.3 bottom, and Ms.3 top/Pac-Man bottom. The third hybrid's
+  original difficult layout remains unchanged. The second hybrid has two tunnels.
 - Maze colors change each board through palettes1D,16,14,07,10,18.
   Palette progression uses the overall board independently of maze geometry.
 - Boards1-9 of each eighteen-board cycle are upright;10-18 are rotated.
-  Scores stay at the top; fruit history
+  Scores stay at the top; current bonus/stage display
   and remaining-life icons stay at the bottom, all upright. Moving fruit and
   actor positions rotate; artwork stays upright and faces travel. Controls stay
   screen-relative. The maze keeps its original center and READY sits above the
@@ -44,8 +47,13 @@ Based on the original `mspacmnf` speedup-chip version.
   bonuses cycle apple, pear, banana, Galaxian. Each eaten energizer lowers the
   next release by one rank; remaining pellets are sampled separately at each
   appearance. Original fruit paths, awards and popup expiry remain.
-- Bottom history scrolls the last five stage icons. Each later stage has its
-  own question-mark/maximum-fruit icon, independent of the bonus actually earned.
+- Bottom HUD shows one full-size stage-bonus icon and STAGE01-54. The icon
+  retains question-mark apple/pear/banana/Galaxian maxima from stage10, regardless
+  of energizers remaining; active moving fruit keeps its sampled award.
+- Each player's ordinary last-life death offers a10-second continue. An accepted
+  coin resets it to10; a fresh press of that player's Start spends one credit
+  (free in free play), restores configured lives and resumes the same saved
+  stage/score/maze. Timeout hands off normally. Stage54 victory stays final.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression
@@ -85,11 +93,11 @@ Based on the original `mspacmnf` speedup-chip version.
   level ends. Energizer effects pause the countdown; their immediate reversals
   do not restart it or draw another interval. Eye warnings follow the actual
   paused schedule and begin three game seconds before each timed reversal.
-- HUD speed fills are5/8/11/13 of13 pixels for the33/50/60/70% tiers.
+- HUD speed fills are8/13/18/21 of21 pixels for the33/50/60/70% tiers.
   These are user-approved approximate cached steps, reusing the existing art.
   The70% boost fills the meter;
   board1 remains visibly filled. Blinky's extra low-dot boost is not the meter input.
-  Energizer fill is floor(duration*16/6) pixels, with6 seconds equal100%;
+  Energizer fill is floor(duration*24/6) pixels, with6 seconds equal100%;
   it reads the full board duration, not its remaining countdown.
 - Completing board54 awards100,000 extra points and plays ACT6 YOU WIN.
   After the celebration, clear the screen to GAME OVER, FINAL SCORE with its

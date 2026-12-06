@@ -264,7 +264,7 @@ left/right, then join the same house circuit. Entrances30-78 steps are each
 at least eight steps longer than the direct heading-valid route. Exits still
 choose independently. The entire route is no longer optimized for distance;
 only connecting legs use BFS. Both orientations share the same logical scripts.
-Exact byte-aligned suffix/prefix sharing packs all scripts into403 bytes.
+That initial scenic set used403 bytes of byte-aligned shared scripts.
 94BD never reads its old identifier-table contents: U6 8800-07,9474-7B,
 9499-A0,94B5-BC,951C-23,9578-7F,95DF-E2 provide52 additional bytes.
 Preserve8808 and LIVE95E3 cutscene code. Pre-change read audits cover boot,
@@ -278,6 +278,36 @@ Source-only generator inputs and allocation ownership are documented in
 sprite/Chase code between U6 data pools. HIGH6J helpers must not be confused
 with enabled lowU7; all trap addresses/startup/diagnostics/music remain intact.
 Normal physical U5/U6 encoding and startup compensation still apply.
+
+The revised hybrid set uses Ms.1 top/Ms.4 bottom(split16), Ms.4 top/Ms.2
+bottom(split16), Ms.2 top/Ms.3 bottom(split16), and Ms.3 top/Pac-Man bottom
+(split15). The difficult mixture3 and approved mixture4 retain their grids,
+wall glyphs, pellets, energizers and full fruit tours. Mixture1 is the former
+mixture2. New mixture2 combines the native upper/lower tunnels at rows13/23.
+Opening four cells at x1/26, y14/15 connects the Ms.2 outer loops to the upper
+tunnel without dead ends; six house-approach dots become empty corridors to
+fit the native240-dot bitmap. The existing caller chain and runtime
+instructions stay intact. Its seam uses native wall glyphs; graphics bytes
+and the approved mixture3/4 artwork remain unchanged.
+
+Fruit tours are NOT shortened. Source waypoints and the original leg search
+remain authoritative; the four entrance counts for mixtures1..4 are
+42/51/39/30,35/40/54/51,63/78/54/39,67/70/52/47. Script packing now shares
+unexecuted upper bits of partial final bytes. Native8720 decrements the count,
+shifts it twice to select a byte through4C42, and masks its selected two-bit
+command; bits above count are never executed. Independent source tests decode
+every actual direction, including native counts/positions. Packed scripts
+occupy441 bytes, with no mover/house-circuit change or added runtime work.
+
+Reserve all native-word tables and four-choice descriptors before allocating
+smaller objects. Exact spans in existing data can supply one-byte totals or
+the empty tunnel mask. Three extra pools hold29 bytes: entrance-table contents
+87F8-87FF (the key address still goes to94BD), unused greeting tail97F8-97FF
+(AFTER the97F0-97F7 decode trap), and HIGH BE4F-BE5B obsolete physical6J text
+(after the BE4C JP and before ABI BE5C). U7's independent LOW3E4F text/diagnostics
+stay exact. BDC0-BE4E remains exclusively board helpers. The pre-change
+source-built read audit and bounded evidence are in
+build/distinctive-maze-allocation-report.json; no original CPU images are used.
 
 The real transition regression found upright mazes paired with rotated actors
 on6/14/18 after intermissions. First queued wall drawing occurred before253D
@@ -928,3 +958,78 @@ pre-finale64-byte guard. tools/test_startup_grid.py checks native cold and
 service-exit drawing, video/color RAM and every224x288 raster pixel. The saved
 broken source-built image differs by34,272 pixels on each grid; repaired
 packaged/installed output differs by zero. No runtime CPU/RAM patch is used.
+
+
+## Single stage bonus and overall stage HUD
+
+Native task1B/difficulty070E ->22FD ->2BEA ->enabled2BF4/8793 ->8150
+selects fixed pairs8060 on1-9 or marked maxima38ED on10+ through38DE.
+The marked cycle is apple/pear/banana/Galaxian, regardless of energizers.
+80F0 replaces the native quartet corner;0FF1 recognizes palette38F4 and
+817A makes the Galaxian question mark white. HUD drawing changes no RAM.2BFD draws only one quartet at4008,
+and2C13 JP38F5 draws STAGE from existing3CE9 plus4E13+1 through native
+BCD2C44. Direct cell B668 avoids the meter lookup on the font path.
+
+Native energizer setup1A6A retains its CP06/RET NZ;1A70 CALL38D6 preserves
+BC, queues existing1B/00, then81E8 performs displaced LD HL,(4DBD) before
+1A73 stores the original full blue counter. Release875F refreshes the current
+snapshot and uses8033/8128 for the actual released bonus, without changing active fruit values,
+route choice, awards, sound or expiry. The new code38D6..3909 follows the
+unchanged Act6 RET38D5 and stops before live390A diagnostics.
+
+Meter group is64px atx88..151 with8px outer gaps and6px visible internal
+separation. Speed uses8/13/18/21 of21px; energy24px uses4DBD/30. Original
+instruction art stays intact; only already-owned centered2B/AC and2C/AD
+change.2C2E still hides the entire HUD through each cutscene;0500 clears
+all17 columns of bonus/stage/meters on final game over, leaving life cells.
+See ../../docs/STAGE_HUD.md for source ownership, audit and verification.
+
+## Per-player continues
+
+Death090D/0912 saves dots/energizers before0919 gates real last-life deaths.
+0934 hides actors and sets divider4FD0=0; state5 word06CC points HIGH B957.
+The following IRQ initializes the prompt at B92A, keeping screen drawing
+separate from existing dot-save2487/BEF1. Count4FCF=10 and divider4FD0=60;
+4FD1 snapshots Start bits. Native02DF calls guarded BA80 before its displaced
+LD A,(4E6B): each debounced accepted coin, including a partial coin, resets
+count/divider. A held coin has no repeated conversions.
+
+B957 detects active-low Start press edges, selects bit5/6 from current4E09,
+and spends exactly one BCD credit with ADD99/DAA unless free-play4E6B=0.
+Restore4E6F lives into4E14 and count-1 into4E15, clear4FCF and set state9.
+Native0988 redraws this same player's saved maze; scores, board, extra-life
+earned flag, stage timer and opponent remain. Timeout clears middle/state6
+and retains0940's original player swap/final game-over. Stage54 finale
+0456 enters0940 directly and never offers a continue. New-game BE9B clears
+15 bytes through4FD1. All new RAM is above the downward-growing4FC0 stack.
+
+HIGH6J B92A-B9D1/BA4F-BAE1 replaces audited inactive physical data copies,
+with independent LOW U7 diagnostics/Easter-egg data unchanged. Failure text
+390A-3929, stack table3AE2-3AF3 and renderer3AF4-3B07 remain. Only CPU6E/6J
+change; artwork/maze/fruit data stay exact. See ../../docs/CONTINUES.md and
+AnnotateMsPacManContinue.java for allocation, source and validation limits.
+
+## Energizers while eyes are already returning
+
+1A6A sets frightened flags and originally overwrote all four ghost sprites
+with1C at1AA1, including nonzero4DAC..4DAF returning states. Post-player
+contact1047 can eat another ghost immediately after that pickup.4DA4 then
+makes1509 skip154B throughout the native score popup, although1094..10B4
+still advance returning eyes toward/into the house.0BD6 correctly restores
+palette19, exposing a hollow frightened body instead of directional eyes.
+The reported post-continue artifact is reproducible through this path.
+
+It also reproduces without1047 in the retained pre-contact-fix variation
+and in source-built speedup-originals, each with27 body frames in the
+controlled case. Native08EB/08EE calls1017 twice before sprite refresh;
+second-slice1039/103C contact can pause after a first-slice energizer.
+Thus the visual edge case predates the continue and collision changes.
+
+The same16-byte reset1AA1..1AB0 now saves BC/DE, obtains native cabinet
+art orientation through BE7D intoB, calls154B directly and restores BC/DE.
+154B honors returning states, blue flags, direction and native foot phase;
+4DA6 already suppresses the reversal-warning artwork. Native1AB1 palette
+stores and0900->0BD6 still run. No movement/house state, scores, timers,
+additional RAM, graphics or maze data change. Only physical6F/checksum
+lanes differ from the retained source-built pre-fix package. See
+test_returning_eyes.py and ../../docs/CONTINUES.md for regression limits.

@@ -1,3 +1,9 @@
+# Current layout
+
+The one-fruit/stage layout and wider meters supersede the historical dimensions
+below. See [STAGE_HUD.md](STAGE_HUD.md) for the current source flow, layout,
+21/24-pixel tracks and verification.
+
 # Board-stat meters
 
 Current board-table progression: speed fills5/8/11/13 of13 pixels for boosts

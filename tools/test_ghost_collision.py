@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse,hashlib,json,os,subprocess,tempfile
 import project
+from continue_test_support import continue_offsets
 
 
 def ghost_collision_changes(name):
@@ -24,11 +25,15 @@ def main():
             assert hashlib.sha256(path.read_bytes()).hexdigest()==e['sha256']
     verify();changed={}
     if not args.reproduce_only:
+        # The retained continue predecessor already contains the independently
+        # source-guarded ghost checkpoint. Prove this feature changes no ghost
+        # movement/contact code rather than allow unrelated historical edits.
+        comparison=out/'continue-baseline'if(out/'continue-baseline').exists()else baseline
         for name,_,size in project.CHIPS:
-            old=(baseline/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes();differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            assert len(old)==len(new)==size and differences<=ghost_collision_changes(name),(name,sorted(differences))
+            old=(comparison/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes();differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
+            assert len(old)==len(new)==size and differences<=(continue_offsets(name)if comparison!=baseline else ghost_collision_changes(name)),(name,sorted(differences))
             changed[name]=len(differences)
-        for name,_ in project.ASSETS:assert(baseline/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
+        for name,_ in project.ASSETS:assert(comparison/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
     suffix='reproduction'if args.reproduce_only else'installed'if args.installed else'built'
     tag=('-gameplay'if args.gameplay else'')+('-control'if args.lifecycle_control else'')+('-small'if args.small else'')
     script='ghost-collision-gameplay'if args.gameplay else'ghost-collision'

@@ -1,5 +1,9 @@
 # Act6 YOU WIN
 
+The current decoded module also includes the independent stage-HUD helpers
+after the unchanged finale RET38D5, extending to3909 (242 bytes total).
+See [STAGE_HUD.md](STAGE_HUD.md); the finale behavior below stays unchanged.
+
 After the celebration, the final game-over screen contains only GAME OVER,
 FINAL SCORE with the winner's six-digit score, and the native credits. The
 congratulations, bonus announcement, closing messages, all six sprites and

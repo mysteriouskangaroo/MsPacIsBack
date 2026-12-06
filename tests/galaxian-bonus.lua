@@ -106,6 +106,7 @@ local function begin()
   byte(code,0x3a,0xc1,0x4c,0x47);call(code,0x2a5a)
  elseif c.kind=="history" then
   mem:write_u8(0x4e13,c.level)
+  energizers(c.level,15)
   for a=0x4014,0x401d do mem:write_u8(a,0x5a);mem:write_u8(a+0x20,0x5a) end
   call(code,0x2bea)
  elseif c.kind=="art" then
@@ -117,7 +118,7 @@ local function begin()
    local codes={['icon-galaxian']=0x78,['icon-risk-apple']=0x7c,['icon-risk-pear']=0x7d,['icon-risk-banana']=0x7e,['icon-risk-galaxian']=0x7f,['icon-native-apple']=0xa0,['icon-native-pear']=0xa4,['icon-native-banana']=0xa8}
    byte(code,0x21,4,0x40,0x3e,codes[c.name]);call(code,0x80f0)
    local palettes={['icon-galaxian']=9,['icon-risk-apple']=0x14,['icon-risk-pear']=0x17,['icon-risk-banana']=0x16,['icon-risk-galaxian']=9,['icon-native-apple']=0x14,['icon-native-pear']=0x17,['icon-native-banana']=0x16}
-   byte(code,0x11,c.name=='icon-risk-galaxian' and 0x79 or 0x73,0x80,0x21,4,0x44,0x3e,palettes[c.name]);call(code,0x8108)
+   byte(code,0x11,c.name=='icon-risk-galaxian' and 0xf4 or 0xee,0x38,0x21,4,0x44,0x3e,palettes[c.name]);call(code,0x8108)
   end
  end
  run(code)
@@ -137,7 +138,7 @@ emu.register_frame_done(function()
   results[#results+1]=string.format('{"kind":"collect","player":%d,"fruit":%d,"popup":%d,"color":%d,"active":%d,"queue":"%s","p1":"%s","p2":"%s","high":"%s","bank_reads":%d}',c.player,c.fruit,mem:read_u8(0x4c0c),mem:read_u8(0x4c0d),mem:read_u8(0x4dd4),hex(0x4cc0,2),hex(0x4e80,3),hex(0x4e84,3),hex(0x4e88,3),bank_reads)
  elseif c.kind=="history" then
   local tiles,colors={},{}
-  for slot=0,4 do local a=0x4002+slot*2;tiles[#tiles+1]=hex(a,2)..hex(a+0x20,2);colors[#colors+1]=hex(a+0x400,2)..hex(a+0x420,2) end
+  for slot=0,0 do local a=0x4008+slot*2;tiles[#tiles+1]=hex(a,2)..hex(a+0x20,2);colors[#colors+1]=hex(a+0x400,2)..hex(a+0x420,2) end
   results[#results+1]=string.format('{"kind":"history","level":%d,"tiles":"%s","colors":"%s","lives":"%s","bank_reads":%d}',c.level,table.concat(tiles),table.concat(colors),hex(0x4014,10)..hex(0x4034,10),bank_reads)
   if c.level>=7 and c.level<=15 then pixels("history-board-"..(c.level+1)) end
  elseif c.kind=="art" then pixels(c.name) end

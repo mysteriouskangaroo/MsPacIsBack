@@ -126,8 +126,10 @@ Returning eyes and house movement are explicitly excluded by the user.
 Maze progression now repeats EIGHTEEN single-board presentations from a new game:
 1-4 native Ms. mazes1-4;5 original Pac-Man;6-9 mixtures1-4.
 10-18 repeat those same nine mazes in the same order, rotated180 degrees.
-Mixtures are1top/3bottom(split18),1top/4bottom(split16),2top/3bottom(split16),
-2top/4bottom(split16), using exact28x31 grids in asm/hybrid-mazes.json.
+Mixtures are Ms.1 top/Ms.4 bottom(split16), Ms.4 top/Ms.2 bottom(split16),
+Ms.2 top/Ms.3 bottom(split16), Ms.3 top/Pac-Man bottom(split15), using exact
+28x31 grids in asm/hybrid-mazes.json. Mixture2 has two tunnels at zero-based
+rows13/23. Preserve mixture3's difficult layout and the approved mixture4.
 Keep overall4E13 authoritative for difficulty, bonuses, speed tiers, colors and
 intermissions; modulo18 changes geometry/orientation only. U6 source is decoded
 8800-97FF, U5 decoded8000-87FF; preserve reviewed physical-chip encoding.
@@ -157,7 +159,15 @@ helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
 startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
 3B30-3CDF, physical6J fruit repair at HIGH BCE0-BCF8, diagnostic3E4F and all decode traps.
 
-Keep scores, fruit history, lives and meters fixed/upright. Actor positions and
+The distinctive set additionally reclaims U5 entrance-pointer contents87F8-87FF,
+unused greeting tail97F8-97FF AFTER the97F0-97F7 trap, and HIGH6J legacy text
+BE4F-BE5B AFTER the reserved board helpers and BEFORE the fixed BE5C entry table.
+Enabled LOW3E4F belongs to separate U7 and must stay intact. The saved source-built
+baseline/read audit is tools/test_fruit_table_allocation.py --distinctive.
+Share only unexecuted padding bits when packing fruit scripts; preserve every
+executed direction, count and starting position. Do not shorten the fruit tours.
+
+Keep scores, the single bonus/stage display, lives and meters fixed/upright. Actor positions and
 moving fruit rotate, artwork stays upright and controls stay screen-relative.
 Occupied maze rows1..31 share the original center, row0 remains blank. READY
 uses the clear corridor above the rotated house(offset024E). Never implement
@@ -306,15 +316,13 @@ that whole set except the six earlier rotated copiesC2-C7. Emit full4096-byte
 5E/5F outputs; run emitted-glyph and wall-bitmap regressions.
 Primary7F and sound PROMs stay unchanged;4A includes palette02 and13 patches.
 
-History uses the last five board-stage icons, showing maximum bonus via four
-question-mark/fruit icons, independent of actual earned fruit.8033 uses raw
-zero-based4E13, including board256.8060 has nine fixed pairs then four
-periodic pairs8072..79;2C13 CALL80B0 wraps DE807A->8072 and advances HL by2.
-2C03 CALL80F0 draws native A0/A4/A8/78 then substitutes only top-left7C..7F.
-2C0C CALL8108 paints native colors;8079 alone selects palette13 for the risk
-Galaxian corner. Preserve HL/BC/DE; the corner dispatcher may clobber A/flags.
-Never draw a sixth history icon into the meter area. HUD2B8F order is top-right,top-left,
-bottom-right,bottom-left. Keep HUD fixed/upright during maze rotation.
+The HUD shows one full-sized stage bonus and overall STAGE01-54. See
+docs/STAGE_HUD.md.8150 calls38DE: fixed8060 pairs on1-9; question-mark
+apple/pear/banana/Galaxian maximum pairs38ED..38F4 on10+, independent of
+remaining energizers.80F0 preserves full-size fruit artwork;0FF1 recognizes
+palette pointer38F4 and817A colors only the Galaxian question corner white.
+Drawing changes no gameplay RAM. Actual release875F calls9504 then8033/8128
+for the energizer-dependent fruit award. Keep HUD quadrant order/upright art.
 
 Helper8030/8170 maps score-index to popup without changing queued award.
 Risk/history helpers use only reviewed U5 padding8030-8047,8060-807F,
@@ -444,89 +452,46 @@ fixed opening/phase onset, all8 recurring choices, paused/wrap/warning checks, a
 per life on two lives of nine boards including tier-changing completions.
 Also run eye/death/intermission/bonus/rotation/maze/color/speed regressions.
 
-## Fixed board-stat meters
+## Fixed board-stat meters and stage HUD
 
-The user chose normal board ghost speed (exclude Blinky boosts/blue/eyes) and
-approved FIVE fruit-history icons to make room. Preserve all five full-sized
-life icons/counts; shift origin401A->401C and colors4412->4414, x0..79.
-History origin4004->4002, latest5 with n-4/B5/C5, x144..223. Meters sit SIDE
-BY SIDE at4012..4010 (speed,x88..111) and400F..400D (energy,x112..135),
-y276..283. Center the48px group inside x80..143, with8px padding to both the
-fifth life slot and the leftmost of five fruit slots; keep this position fixed
-when fewer lives/fruits show. Both rows400D..4012/402D..4032 draw the8px art
-four pixels down, leaving4px above/below in the16px HUD. Padding402C/4033
-stays blank during play. HUD stays upright when rotated.
-User approved narrower bars for spacing. Speed now has a13px track and
-5/8/11/13 filled pixels for boosts33/50/60/70. The user explicitly approved
-approximate cached steps rather than exact proportional pixel math;70% is full.
-Keep these fixed constants and reuse the existing art, with no new ROM/RAM allocation.
-This is presentation only; actual movement rules stay unchanged. Centered
-glyphs2C/AD form the3px partial five-column cap for60%; native instruction77
-stays intact. B641 preserves that partial cap instead of overwriting it full.
-After shared drawing,211A JP B641 replaces final speed cell4010/4030
-with both halves of the five-column end cap, preserving its red/empty palette. Last three
-columns x109..111 plus energizer padding x112..114 form SIX black gap columns.
-Energy keeps its16px bar. Keep all five life and five fruit slots. Ghost1F
-speed trails curl upward at their left tips. Energy reads full4DBD,
-not countdown: floor(duration/45) clamped16; native6/5/4/3/2/1/0sec shows
-16/13/10/8/5/2/0px, no-blue value1 is empty. Ghost1F has three-pixel speed
-trails, palette01; plain white energizer24 uses05, empty white rails use19.
-0792->22FD retains its original history/mode gate. Mode>=2 then JP2C2E:
-states1F..23 use native2C19 with C9/HL4002 to clear fruit/meters (18 cells per
-bottom row, video and color); other states draw normal meters. State24
-restores them even with stale4F00, so never gate restoration solely on that
-flag. Keep the mode0/1 attract/service instruction path exact; adding a
-state check before its return changed attract raster timing.2C2E..2C43 is
-bypassed native seven-fruit tail: enabled2BF4->8793->8033 selects our five-icon
-history and enters2BFD directly. Preserve scoring2C44 and decoder traps.
-Initial READY is mode2
-BEFORE070E initializes difficulty. Task1B vector23DE->22FD draws initial
-board1 speed5/13 and energy16/16 without stale4DBD.0676 changes initial task00
-parameter1->0: full-screen clear23F3 removes credit units4033, then native
-score/history/life tasks redraw. Real one/two-player coin/start tests must
-require both meters from FIRST READY frame continuously until active play.
-No new RAM, gameplay writes or frame work. Helpers use prior padding166D,
-1680,2110,2128,216B,21CA,21F7,228A and mirroredBFE9. Preserve live1687/2195/
-2297/230B,2120 trap and2130 reversal code. Execute BFE9 HIGH mirror, never
-low3FF0 trap.
-Source graphics/hud-meters.asm emits112 bytes in CI; local build merges into
-full5E at15/1F/24/2F/77/8F/11. Guard duplicate15==native14 and duplicate11==
-native10 plus five blank slots.11 is an audited unused dot alias: native2463
-writes10;10000 attract frames and93 real transitions/all intermissions wrote
-11 zero times before allocation (build/hud-endcap-allocation-audit.json). Native energizers use14/color flashing; never alter live blankB3,
-6E/6F, wall/fillerC0-FF or sprites. Extended attract+93-board audit found zero
-allocated glyph writes before this patch. Keep meter glyphs strictly inside
-stats and risk icons strictly inside five history slots on real board starts.
-Current gameplay uses14 split tiles28..2E/8C..8E/AC..AF from
-graphics/hud-centered.asm (224 source-built bytes); original7 remain intact
-for instruction art. All14 had zero writes in the recorded10000-frame
-attract+93-board baseline histogram. Guard their original legacy-logo/point/
-key-art bytes before merging.21F7 ->B650 uses a bounded7-entry glyph map,
-preserving AF/BC/DE and the horizontal advance. Both rows use identical colors.
-High-mirror helper/cap/mapB641..B6A4 remains in audited6J space, preserving
-36A5 text pointers, native sound/service data, decoder traps and startup sums.
+The user replaced the five-fruit history with ONE stage-bonus icon
+and STAGE01-54, and approved widening both meters by8px while retaining space.
+Five full16x16 lives remain atx0..79; left gap80..87; meter group88..151;
+right gap152..159; fruit160..175; gap176..183; STAGE184..223 upper row;
+number192..207 lower row. Meter art stays centered aty276..283. Speed has21
+track pixels and cached8/13/18/21 fills for33/50/60/70%; energy has24 track
+pixels, floor(full4DBD/30). Six black columns117..122 separate visible art.
+No movement, frightened-duration, life, award or fruit-tour rules change.
 
-Final-player game over0952 CALL0500 clears only400D..4012/402D..4032 and
-their colors before tail-jumping native2BA1 for CREDIT/FREE PLAY. Do not hook
-the per-frame credit writer or alter22FD's mode0/1 return timing. One/two-player
-endings with0/2/FF credits must keep meters hidden through return to credit
-selection and restore both halves from the next first READY. Preserve life,
-fruit, credit digits and all other HUD cells.
-Run tools/test_hud_meters.py and --installed (540 cases, including both
-players at states1E..24) plus existing intermission,
-bonus, rotation, maze, board-start-color, border, death/eye/reversal and speed
-regressions. Native death bitmap/state comparisons remain exact; raster
-comparison excludes only the requested bottom16px HUD and checks224x272.
-Changed physical chips6E/6F/6H/6J/U5/5E. No PROM/U6/U7/5F change. Full capacities,
-startup sums and daughterboard scrambling remain required. See docs/HUD_METERS.md
-for exact helper ownership, baseline evidence and physical hardware limits.
+Initial task1B/difficulty070E still use22FD, retaining the original attract
+path. One-icon selector8150/38DE indexes8060 or marked38ED and enters2BFD
+with HL4008. Preserve all four question-mark maxima from stage10.2C13 jumps
+38F5; the label reuses STAGE at3CE9 and native BCD2C44. Direct font entryB668
+avoids lookup work and must show the complete HUD from the first READY frame.
+38DE selects only the stage icon and never changes gameplay state.1A70 CALL38D6 queues task1B once per energizer, preserves BC,
+and returns through81E8's displaced LD HL,(4DBD). Keep active fruit awards
+fixed; the icon represents the stage maximum with its question mark. No per-frame polling or new RAM.
 
-Intermission HUD invariant: hide fruit history and both meters during all five
-cutscenes, including closing pauses; restore through normal next-board setup.
-Do not remove native difficulty loading or change animation scripts, sound,
-score/life behavior, graphics or palettes to do this. Exact-package intermission
-tests check every active/closing frame's36 HUD color cells, black bottom-HUD
-rasters and all five next-board restores, alongside original script timing.
+The decoded U7 module now spans3818..3909 (242 bytes). New code starts38D6,
+after Act6's unchanged RET38D5, and stops BEFORE native diagnostics390A.
+Reproduce the source-built predecessor read audit with
+`python tools/test_fruit_table_allocation.py --stage-hud`; preserve the complete
+baseline in build/stage-hud-baseline. Physical6E/6F/6H/6J/U5/U7 and four
+already-owned centered-meter5E tiles change; U6, other art and PROMs stay exact.
+Keep original instruction-meter glyphs and all native fonts/walls/sprites.
+
+The existing2C2E intermission gate clears both full HUD rows and state24
+restores them.0500 final game-over cleanup clears4002..4012/4022..4032 and
+matching colors (68 writes), then native2BA1 credits. Never touch life cells
+4014 onward. Preserve first READY for initial/restarted one/two-player games,
+normal/rotated boards, all intermission closing frames and final-game cleanup.
+
+Run tools/test_stage_hud.py and tools/test_hud_meters.py normally/--installed,
+board starts normally/--rack-skip/--installed, rotation, bonuses, intermissions,
+speed and startup-grid checks. Keep source-only CI, exact merged packaging,
+startup checks and physical scrambling. See docs/STAGE_HUD.md for layout,
+allocation evidence and physical limitations; docs/HUD_METERS.md retains the
+historical five-fruit implementation notes.
 
 ## Attract title
 
@@ -719,3 +684,42 @@ source-built pre-finale complete package. --reproduce-only retains the faulty
 source-built package and demonstrates the original34,272 wrong pixels/grid.
 MAME Service Mode is a toggle: pulse/release to enter and pulse/release again
 to exit. Merely releasing it does not exercise the service-exit grid.
+
+## Per-player continues
+
+Ordinary last-life0919 now requests a continue through0934/state5. State5
+dispatch06CC points HIGH B957; first-divider0 initializes B92A on the next
+IRQ, separate from expensive native dot-save2487. Restore configured lives,
+retain stage/score/extra-life flag/saved dots and energizers/stopwatch/opponent,
+and set state9 without swapping the current player when accepting. Timeout
+092B/state6 retains0940's native handoff. Stage54 victory bypasses0919 and
+never offers a continue. No continue after an ordinary nonfinal life/demo.
+
+Count4FCF=10/divider4FD0=60/previous Start4FD1 are above the4FC0 stack.
+Native coin conversion02DF calls BA80: mode3/state5/active offer only, reset
+10/60 for each debounced accepted coin (including partial coin ratios),
+restore displaced A=(4E6B), preserve BC/DE/HL. Held coins do not loop-reset.
+Match fresh active-low Start bits5/6 to4E09; spend ONE BCD credit or free play.
+New-game BE9B clears15 bytes4FC3..4FD1. Keep both player states intact.
+
+Allocate only audited inactive physical6J HIGH B92A-B9D1 and BA4F-BAE1.
+Independent LOW U7392A diagnostics and3A4F Easter-egg data remain exact;
+preserve physical390A-3929 failure text,3AE2-3AF3 stack table and3AF4-3B07
+renderer. Audit retained source-built build/continue-baseline with
+tools/test_continue_allocation.py. No graphics/PROM/maze/fruit-route changes.
+
+Run test_continue_screen.py normally and --installed, plus source-only build,
+HUD/question marks, real natural/rack board starts, rotated saved dots, finale,
+intermission, ghost/bonus and attract regressions. Compare new continue IRQs
+(<50688 cycles) separately from unchanged native pellet-save overruns; retain
+predecessor timing evidence. Do not report all death IRQs as fitting a frame.
+See docs/CONTINUES.md; refresh variation-only AnnotateMsPacManContinue.java.
+
+Energizer1AA1..1AB0 must refresh through state-aware154B (preserve BC/DE,
+native BE7D cabinet art inB), rather than blindly writing frightened1C.
+Post-player1047 can start another score popup in the same slice, making
+1509 skip the normal renderer while existing eyes still move home. Preserve
+returning20..27 artwork and native0BD6 palette19 throughout that pause.
+Run test_returning_eyes.py normally and --installed after energizer, contact,
+ghost-render or continue changes; --quick --reproduce-only uses retained
+source-built ghost-eyes-baseline to prove the old hollow-body defect.

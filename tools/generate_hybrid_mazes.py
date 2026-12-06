@@ -148,6 +148,64 @@ def new_routes(tiles,entrance_waypoints=None):
             assert all(a!=c for a,c in zip(route,route[2:])),route
     return entry,exit
 
+
+def pack_fruit_scripts(records):
+    """Share native script bytes, including bits the count never executes.
+
+    The mover reads two-bit commands backwards, from count-1 to zero. Only
+    the low 2*(count%4) bits of a partial final byte are meaningful. Matching
+    those bits permits more byte-aligned sharing without changing pointers,
+    counts, directions, positions, or the runtime decoder. No byte outside a
+    script's original length is fetched. Native source descriptions stay exact.
+    """
+    def compatible(a,b):
+        return all(not((av^bv)&am&bm)for(av,am),(bv,bm)in zip(a,b))
+    def combine(a,b):
+        return tuple(((av&am)|(bv&bm),am|bm)for(av,am),(bv,bm)in zip(a,b))
+    scripts=[]
+    for maze in records:
+        for label in ('entrances','exits'):
+            for record in maze[label]:
+                raw=bytes.fromhex(record['script'])
+                assert len(raw)==(record['count']+3)//4
+                masks=[255]*len(raw)
+                if record['count']%4:masks[-1]=(1<<(2*(record['count']%4)))-1
+                scripts.append((record,tuple(zip(raw,masks))))
+    def absorb(parts):
+        result=[]
+        for script in sorted(parts,key=lambda s:(-len(s),s)):
+            for i,part in enumerate(result):
+                offset=next((k for k in range(len(part)-len(script)+1)
+                             if compatible(part[k:k+len(script)],script)),None)
+                if offset is not None:
+                    result[i]=part[:offset]+combine(part[offset:offset+len(script)],script)+part[offset+len(script):]
+                    break
+            else:result.append(script)
+        return result
+    parts=absorb(sorted(set(script for _,script in scripts)))
+    while True:
+        best=None
+        for i,a in enumerate(parts):
+            for j,b in enumerate(parts):
+                if i==j:continue
+                overlap=next((n for n in range(min(len(a),len(b)),0,-1)
+                              if compatible(a[-n:],b[:n])),0)
+                if overlap and(best is None or overlap>best[0]):best=overlap,i,j
+        if best is None:break
+        overlap,i,j=best
+        joined=parts[i][:-overlap]+combine(parts[i][-overlap:],parts[j][:overlap])+parts[j][overlap:]
+        parts=absorb([part for k,part in enumerate(parts)if k not in(i,j)]+[joined])
+    packed=sorted((bytes(v for v,mask in part)for part in parts),key=lambda s:(-len(s),s))
+    for record,script in scripts:
+        for part in packed:
+            offset=next((k for k in range(len(part)-len(script)+1)
+                         if all(not((part[k+n]^v)&mask)for n,(v,mask)in enumerate(script))),None)
+            if offset is not None:
+                record['script']=part[offset:offset+len(script)].hex()
+                break
+        else:raise AssertionError('Packed fruit directions were lost')
+    return packed
+
 def encode_walls(v):
     out=[];last=0
     for p in range(0x40,0x200):
@@ -255,7 +313,20 @@ def generate(asm=None):
                     dirs=''.join(d for d,dx,dy in [('N',0,-1),('S',0,1),('E',1,0),('W',-1,0)]if 0<=x+dx<28 and 0<=y+dy<31 and tiles[y+dy][x+dx]=='|')
                     dirs=''.join(sorted(dirs,key='NSEW'.index))
                     normalized=''.join(d for d in 'NSEW'if d in dirs)
-                    v[a]=thin[normalized]
+                    # Pac-Man top / Ms.2 bottom has a two-cell-thick wall
+                    # below an open tunnel. Its top edge stays straight even
+                    # where the lower diagonal becomes a corridor: use the
+                    # native DE/DF upper outline, not a one-cell T junction.
+                    if key in ((2,2,2,1,1,1,2,1,1),(2,2,2,1,1,1,1,1,2)):
+                        v[a]=0xde
+                    # Ms.4 top / Pac-Man bottom joins a thick upper wall to
+                    # the outside of Pac-Man's lower half. Retain native
+                    # bottom and vertical outer outlines at that junction.
+                    elif normalized=='NEW'and key[:6]==(1,1,1,1,1,1)and key[7]==0:
+                        v[a]=0xe4
+                    elif key==(1,1,2,1,1,2,0,1,2):v[a]=0xd3
+                    elif key==(2,1,1,2,1,1,2,1,0):v[a]=0xd2
+                    else:v[a]=thin[normalized]
                 changes.append([x,y,v[a]])
         # Outer tunnel mouths need the native curl, not a centered seam cap.
         # Outside '_' cells stay non-walkable, so these visual returns do not
@@ -283,7 +354,8 @@ def generate(asm=None):
     packed_walls,pairs,maxdepth=compress_walls(walls)
     common=[v for v,n in collections.Counter(v for m in records for v in m['dot_deltas']).most_common(7)]
     packed_dots=[pack_dots(bytes(m['dot_deltas']),common)for m in records]
-    # BDC0-BE4E is reserved for board-rule helpers; maze allocation ends BDBF.
+    # BDC0-BE4E stays reserved for board-rule helpers; the separate BE4F pool
+    # begins AFTER that range and stops before the BE5C helper entry table.
     bins=[dict(start=0x88c1,end=0x93dc),dict(start=0x93f9,end=0x946a),dict(start=0xb9d2,end=0xba4f),dict(start=0xbd00,end=0xbdc0)]
     # 94BD compares the caller's table ADDRESS low byte; it never reads the
     # obsolete four-word table contents. Retire those seven U6 tables only.
@@ -293,19 +365,30 @@ def generate(asm=None):
     # Tunnel table95DF has TWO words only: preserve live code from95E3.
     bins += [dict(start=p,end=p+8)for p in(0x8800,0x9474,0x9499,0x94b5,0x951c,0x9578)]
     bins.append(dict(start=0x95df,end=0x95e3))
+    # The pre-change source-built package has no reads of these spans across
+    # cold boot/extended attract, all54 starts/scenes,288 fruit paths and service.
+    # 87F8 is only an identifier passed to94BD, like the retired exit words.
+    # HIGH BE4F-BE5B is obsolete physical6J Pac-Man text, after the JP atBE4C
+    # and before helper ABI BE5C. Enabled LOW3E4F diagnostics are independent
+    # U7 and stay intact. See test_fruit_table_allocation.py --distinctive.
+    # The final eight bytes of the unused greeting are safely AFTER the
+    # 97F0-97F7 decode trap; retain those trap bytes and never allocate them.
+    bins += [dict(start=0x87f8,end=0x8800),dict(start=0x97f8,end=0x9800),dict(start=0xbe4f,end=0xbe5c)]
     for b in bins:b['cursor']=b['start'];b['data']=bytearray(b['end']-b['start'])
-    # Reserve the24-byte pointer directory while a contiguous span is free.
-    # Its contents are resolved after allocation; do not intern placeholders.
-    directory=bins[0]['start'];bins[0]['cursor']+=24
-    objects=[];intern={};fruit_scripts={}
+    # Reserve the24-byte directory, eight18-byte tables and eighteen20-byte
+    # fruit descriptor arrays before small
+    # objects fragment the pools. Resolve their contents after allocation;
+    # never intern placeholders. All tables remain contiguous native words.
+    directory=bins[0]['start'];bins[0]['cursor']+=24+8*18+18*20
+    objects=[];intern={}
     def alloc(name,data,bitstream=False):
         data=bytes(data)
         if data in intern:return intern[data]
-        if '_script_' in name:
-            # Counts are independent of pointers. An EXACT byte-aligned
-            # fragment of an existing packed script can use that ROM span.
-            # Never share partial two-bit commands or cross a data pool.
-            for prior,p in fruit_scripts.items():
+        # Reuse complete byte spans already owned by another object. Small
+        # totals and the empty tunnel mask often occur in packed data; each
+        # alias stays wholly inside that object's reviewed physical pool.
+        if not bitstream:
+            for prior,p in intern.items():
                 offset=prior.find(data)
                 if offset>=0:
                     intern[data]=p+offset
@@ -317,7 +400,6 @@ def generate(asm=None):
             if b['cursor']+len(data)<=b['end']:
                 p=b['cursor'];b['data'][p-b['start']:p-b['start']+len(data)]=data;b['cursor']+=len(data)
                 intern[data]=p
-                if '_script_' in name:fruit_scripts[data]=p
                 objects.append(dict(name=name,address=p,size=len(data),data=data.hex()));return p
         raise ValueError('Physical source data pools exhausted: '+name+' '+str(len(data)))
     dot_ptrs=[alloc('packed_dots_'+str(i),s,True)for i,s in enumerate(packed_dots)]
@@ -329,10 +411,7 @@ def generate(asm=None):
     wall_ptrs=[alloc('packed_walls_'+str(i),s)for i,s in enumerate(packed_walls)]
     # Largest scripts first expose reusable fragments and avoid extending any
     # physical data pool into the reserved executable islands/board helpers.
-    scripts=[(f'{label}_script_{i}_{k}',bytes.fromhex(rec['script']))
-             for i,m in enumerate(records)for label in ('entrances','exits')
-             for k,rec in enumerate(m[label])]
-    packed_scripts=pack_script_fragments([data for name,data in scripts])
+    packed_scripts=pack_fruit_scripts(records)
     for i,data in enumerate(packed_scripts):alloc('fruit_script_pack_'+str(i),data)
     tables=[wall_ptrs,[((p-0x8000)*8)&0xffff for p in dot_ptrs],[],[],[],[],[],[]]
     for i,m in enumerate(records):
@@ -344,9 +423,16 @@ def generate(asm=None):
             for k,rec in enumerate(m[label]):
                 p=alloc(f'{label}_script_{i}_{k}',bytes.fromhex(rec['script']))
                 desc.extend(struct.pack('<HBH',p,rec['count'],rec['position']))
-            tables[j].append(alloc(label+'_'+str(i),desc))
+            offset=24+8*18+(i*2+j-5)*20;p=directory+offset
+            bins[0]['data'][offset:offset+20]=desc;tables[j].append(p)
+            objects.append(dict(name=label+'_'+str(i),address=p,size=20,data=desc.hex()))
         tables[7].append(alloc('tunnel_'+str(i),bytes.fromhex(m['tunnel_mask'])))
-    table_ptrs=[alloc('geometry_table_'+str(i),b''.join(struct.pack('<H',p)for p in table))for i,table in enumerate(tables)]
+    table_ptrs=[]
+    for i,table in enumerate(tables):
+        data=b''.join(struct.pack('<H',p)for p in table)
+        offset=24+i*18;p=directory+offset
+        bins[0]['data'][offset:offset+18]=data;table_ptrs.append(p)
+        objects.append(dict(name='geometry_table_'+str(i),address=p,size=18,data=data.hex()))
     directory_data=b''.join(bytes([key])+struct.pack('<H',p)for key,p in zip(KEYS,table_ptrs))
     bins[0]['data'][:24]=directory_data
     objects.append(dict(name='geometry_directory',address=directory,size=24,data=directory_data.hex()))
@@ -403,7 +489,7 @@ def emit(result,bins,art,write,asm=None,root=None,check_tests=True):
     root=Path(root)if root is not None else ROOT
     result['rotation_table']=rotated_art(art,asm)
     for start,body in generated_sections(result,bins,art,asm).items():
-        chip='u6'if start>=0x8000 else 'pacman_6h'if start==0x2fba else'pacman_6j'
+        chip='u5'if start==0x87f8 else'u6'if start>=0x8800 else'pacman_6h'if start==0x2fba else'pacman_6j'
         path=asm/'chips'/(chip+'.asm');text=path.read_text()
         pattern=rf'; BEGIN GENERATED HYBRID {start:04X}\n.*?; END GENERATED HYBRID {start:04X}\n'
         assert re.search(pattern,text,re.S),'Missing reviewed generation block '+hex(start)

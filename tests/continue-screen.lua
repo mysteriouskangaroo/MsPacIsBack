@@ -1,0 +1,181 @@
+-- Real IRQ/main-loop and input tests. Seeds set board, final life and credits;
+-- no CPU patch or test code participates in the delivered game.
+local root=debug.getinfo(1,'S').source:sub(2):gsub('\\','/'):match('^(.*)/tests/[^/]+$')
+local hybrid=dofile(root..'/tests/hybrid-maze-support.lua')
+local reference_power=tonumber(os.getenv('MSPAC_EYES_POWER_POINTER')or'')
+if reference_power then hybrid.power_pointer=function()return reference_power end end
+local cpu=manager.machine.devices[':maincpu'];local mem=cpu.spaces.program
+local screen=manager.machine.screens[':screen']
+local baseline=os.getenv('MSPAC_CONTINUE_BASELINE')=='1'
+local action=os.getenv('MSPAC_CONTINUE_ACTION')or'resume'
+local player=tonumber(os.getenv('MSPAC_CONTINUE_PLAYER')or'0')
+local level=tonumber(os.getenv('MSPAC_CONTINUE_LEVEL')or'0')
+local credits=tonumber(os.getenv('MSPAC_CONTINUE_CREDITS')or'1')
+local two=player==1 or (action=='other-player'or action=='both-players')
+local coin=manager.machine.ioport.ports[':IN0'].fields['Coin 1']
+local start1=manager.machine.ioport.ports[':IN1'].fields['1 Player Start']
+local start2=manager.machine.ioport.ports[':IN1'].fields['2 Players Start']
+local matching=player==0 and start1 or start2
+local wrong=player==0 and start2 or start1
+local service=manager.machine.ioport.ports[':IN1'].fields['Service Mode']
+local frame,phase,offer,seeded,resume,finish_frame=0,'boot',0,0,0,0
+local failures,taps,counts,dots={},{},{},{}
+local score,other,clock='','',0
+local last_count,timeout_frame,coin_frame,coin_resets=0,0,0,0
+local irq_start,max_irq,min_sp=nil,0,0x4fc0
+local irq_detail=""
+local service_seen=false;local active_since=nil
+local resumes=0
+local max_continue_irq,irq_continue=0,false
+local max_eyes_irq,irq_eyes=0,false
+local eyes=nil
+local function check(ok,s)if not ok and #failures<20 then failures[#failures+1]=s..' at frame'..frame end end
+local function bytes(a,n)local s={};for i=0,n-1 do s[#s+1]=string.char(mem:read_u8(a+i))end;return table.concat(s)end
+local function finish()
+ check(max_continue_irq<50688,'continue IRQ exceeded one video frame '..irq_detail)
+ check(max_eyes_irq<50688,'energizer/eyes IRQ exceeded one video frame')
+ check(min_sp>=0x4f60,'stack crossed native animation guard')
+ local f=assert(io.open('continue-screen-result.json','w'))
+ f:write(string.format('{"passed":%s,"action":%q,"player":%d,"level":%d,"offer_frame":%d,"timeout_frame":%d,"resume_frame":%d,"resumes":%d,"coin_resets":%d,"max_irq_cycles":%d,"max_continue_irq_cycles":%d,"min_sp":%d,"countdown":[%s],"failures":[',tostring(#failures==0),action,player,level,offer,timeout_frame,resume,resumes,coin_resets,max_irq,max_continue_irq,min_sp,table.concat(counts,',')))
+ for i,s in ipairs(failures)do f:write((i>1 and','or'')..string.format('%q',s))end
+ f:write('],"max_eyes_irq_cycles":'..max_eyes_irq..',"eyes":'..(eyes and eyes.json()or'null')..'}');f:close();manager.machine:exit();phase='done'
+end
+local function text(a,s)
+ for i=1,#s do check(mem:read_u8(a-32*(i-1))==s:byte(i),'continue text '..s)end
+end
+emu.register_frame_done(function()
+ frame=frame+1
+ if frame==1 then
+  taps[#taps+1]=mem:install_write_tap(0x5000,0x5000,'continue_irq_bound',function(_,v)
+   if phase=='boot'then return end
+   local now=emu.time()*3072000
+   if v==0 then irq_start=now;irq_continue=mem:read_u8(0x4e00)==3 and mem:read_u8(0x4e04)==5;irq_eyes=phase=='ghost-eyes'and mem:read_u8(0x4e04)==3 elseif v==1 and irq_start then local cycles=math.floor(now-irq_start+0.5);if irq_continue then max_continue_irq=math.max(max_continue_irq,cycles)end;if irq_eyes then max_eyes_irq=math.max(max_eyes_irq,cycles)end;if cycles>max_irq then max_irq=cycles;irq_detail=phase..":"..frame..":"..mem:read_u8(0x4e04)end;irq_start=nil end
+  end)
+  taps[#taps+1]=mem:install_write_tap(0x4f00,0x4fbf,'continue_stack_bound',function()
+   local sp=cpu.state.SP.value;if phase~='boot'and sp>=0x4c00 and sp<=0x4fc0 then min_sp=math.min(min_sp,sp)end
+  end)
+ end
+ if frame==760 or(two and frame==775)then coin:set_value(1)
+ elseif frame==764 or(two and frame==779)then coin:set_value(0)
+ elseif frame==800 then(two and start2 or start1):set_value(1)
+ elseif frame==804 then start1:set_value(0);start2:set_value(0)end
+ local mode,state=mem:read_u8(0x4e00),mem:read_u8(0x4e04)
+ if phase=='boot'and mode==3 and state==3 then
+  -- Redraw the selected native/hybrid/rotated board through native state09.
+  mem:write_u8(0x4e13,level);mem:write_u8(0x4e09,player);mem:write_u8(0x4e04,9)
+  phase='redraw';seeded=frame
+ elseif phase=='redraw'and frame>seeded+10 and mode==3 and state==3 then
+  if not active_since then active_since=frame end
+  if frame-active_since<6 then return end
+  dots={}
+  for a=0x4040,0x43bf do
+   local glyph=mem:read_u8(a)
+   if glyph==0x10 or glyph==0x14 then dots[a]=glyph end
+  end
+  local removed=0
+  for a,glyph in pairs(dots)do if glyph==0x10 and removed<7 then mem:write_u8(a,0x40);dots[a]=0x40;removed=removed+1 end end
+  local power=mem:read_u16(hybrid.power_pointer(level));if hybrid.rotated(level)then power=0x8400-power end
+  mem:write_u8(power,0x40);dots[power]=0x40
+  mem:write_u8(0x4e0e,8)
+  score=bytes(0x4e80,12);other=bytes(0x4e38,46)
+  clock=mem:read_u16(0x4fc3+2*player)
+  mem:write_u8(0x4e6e,credits)
+  if action=='freeplay'then mem:write_u8(0x4e6b,0)end
+  if action=='two-coins'then mem:write_u8(0x4e6b,2);mem:write_u8(0x4e6c,0)end
+  if action=='eyes-control'then
+   eyes=dofile(root..'/tests/returning-eyes-support.lua').new(mem,hybrid,level,tonumber(os.getenv('MSPAC_EYES_GHOST')or'0'),check,screen)
+   eyes.begin(frame);phase='ghost-eyes';return
+  end
+  mem:write_u8(0x4e14,action=='nonlast'and 2 or action=='real-death'and 1 or 0);mem:write_u8(0x4e15,action=='nonlast'and 1 or 0)
+  if action=='held-start'then matching:set_value(1)end
+  if action=='demo'then mem:write_u8(0x4e00,1)end
+  if action=='real-death'then mem:write_u8(0x4da5,1);mem:write_u16(0x4dc5,0)else mem:write_u8(0x4e04,4)end;seeded=frame;phase='death'
+ elseif phase=='death'then
+  if baseline then
+   if frame>seeded+15 then finish()end
+  elseif action=='nonlast'or action=='demo'then
+   check(mem:read_u8(0x4fcf)==0,'continue offered outside last-life gameplay')
+   if frame>seeded+12 then check(offer==0,'unexpected offer');finish()end
+  elseif mode==3 and state==5 and mem:read_u8(0x4fcf)==10 then
+   if action=='real-death'then check(frame-seeded>100,'native death animation skipped')end
+   offer=frame;phase='offer';last_count=10;counts[#counts+1]=10
+   check(bytes(0x4e80,12)==score,'scores changed on offer')
+   screen:snapshot('continue-10.png')
+  end
+ elseif phase=='offer'then
+  local elapsed=frame-offer;local n=mem:read_u8(0x4fcf)
+  if mode==3 and state==5 then
+   text(0x4294,'CONTINUE');check(mem:read_u8(0x4194)==0x26,'missing question mark')
+   text(0x42b9,'INSERT@COIN');text(0x42bb,'PRESS@START')
+   check(bytes(0x4e80,12)==score,'scores changed while waiting')
+   check(bytes(0x4e38,46)==other,'opponent changed while waiting')
+   check(mem:read_u16(0x4fc3+2*player)==clock,'stage stopwatch advanced while waiting')
+   if n~=last_count then
+    counts[#counts+1]=n
+    if n==10 and last_count<10 then coin_resets=coin_resets+1;coin_frame=frame end
+    last_count=n
+   end
+   if action=='resume'or action=='returning-eyes'or action=='real-death'or action=='freeplay'or action=='repeat'or(action=='both-players'and player==1)then
+    if elapsed==90 then matching:set_value(1)elseif elapsed==94 then matching:set_value(0)end
+   elseif action=='wrong-start'then
+    if elapsed==60 then wrong:set_value(1)elseif elapsed==64 then wrong:set_value(0)end
+    if elapsed==90 then check(mem:read_u8(0x4e6e)==credits,'wrong start spent credit')end
+    if elapsed==150 then matching:set_value(1)elseif elapsed==154 then matching:set_value(0)end
+   elseif action=='coin-reset'or action=='two-coins'then
+    if elapsed==210 then coin:set_value(1)elseif elapsed==280 then coin:set_value(0)end
+    if elapsed==290 then check(coin_resets==1,'held coin repeatedly reset countdown')end
+    if action=='two-coins'then
+     if elapsed==330 then coin:set_value(1)elseif elapsed==334 then coin:set_value(0)end
+     if elapsed==400 then matching:set_value(1)elseif elapsed==404 then matching:set_value(0)end
+    elseif elapsed==400 then matching:set_value(1)elseif elapsed==404 then matching:set_value(0)end
+   elseif action=='service'and elapsed==100 then service:set_value(1);phase='service';seeded=frame
+   elseif action=='no-credit'then
+    if elapsed==90 then matching:set_value(1)elseif elapsed==94 then matching:set_value(0)end
+   end
+   if elapsed==305 then screen:snapshot('continue-later.png')end
+  else
+   matching:set_value(0);wrong:set_value(0);coin:set_value(0)
+   if n==0 and state==6 then
+    timeout_frame=frame;check(frame-offer==600,'countdown did not last600 video ticks');phase='timeout'
+   elseif n==0 and state==9 then
+    resume=frame;resumes=resumes+1;phase='resume'
+    check(bytes(0x4e80,12)==score,'scores changed on continue')
+    check(bytes(0x4e38,46)==other,'opponent changed on continue')
+    check(mem:read_u8(0x4e14)==mem:read_u8(0x4e6f),'configured lives not restored')
+    local expected=(action=='freeplay'and credits)or(action=='coin-reset'or action=='two-coins')and 0 or credits==0x10 and 9 or credits-1
+    check(mem:read_u8(0x4e6e)==expected,'continue did not spend exactly one BCD credit')
+   else check(false,'unexpected offer exit');finish()end
+  end
+ elseif phase=='resume'then
+  if mode==3 and state==3 then
+   check(mem:read_u8(0x4e13)==level and mem:read_u8(0x4e09)==player,'stage/player changed on continue')
+   for a,glyph in pairs(dots)do check(mem:read_u8(a)==glyph,'maze progress changed at'..string.format('%04x',a))end
+   check(mem:read_u8(0x4006)==string.byte('S'),'stage HUD not restored')
+   screen:snapshot('continued-maze.png')
+   if action=='repeat'and resumes==1 then
+    credits=mem:read_u8(0x4e6e);phase='redraw';seeded=frame;active_since=nil
+   elseif action=='returning-eyes'then
+    eyes=dofile(root..'/tests/returning-eyes-support.lua').new(mem,hybrid,level,tonumber(os.getenv('MSPAC_EYES_GHOST')or'0'),check,screen)
+    eyes.begin(frame);phase='ghost-eyes'
+   else finish()end
+  end
+ elseif phase=='ghost-eyes'then
+  if eyes.tick(frame)then finish()end
+ elseif phase=='timeout'then
+  if action=='other-player'or action=='both-players'then
+   if mode==3 and state==3 and mem:read_u8(0x4e09)~=player then
+    if action=='both-players'then player=1;matching=start2;wrong=start1;phase='redraw';seeded=frame;active_since=nil
+    else finish()end
+   end
+  elseif mode==1 or mode==2 then
+   check(mem:read_u8(0x4e6e)==credits,'timeout consumed credits');finish()
+  end
+ elseif phase=='service'then
+  local elapsed=frame-seeded
+  if elapsed>100 and mode==0 then service_seen=true end
+  if elapsed==500 then service:set_value(0)end
+  if elapsed==600 then service:set_value(1)elseif elapsed==604 then service:set_value(0)end
+  if elapsed>1200 and mode~=0 then check(service_seen,'service mode not reached');check(mem:read_u8(0x4fcf)==0,'continue state survived service exit');finish()end
+ end
+ if frame>6000 and phase~='done'then check(false,'scenario timeout phase '..phase);finish()end
+end,'frame')
