@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import project
 from stage_hud_test_support import stage_hud_offsets
+from continue_test_support import continue_offsets
 from test_fruit_collision import collision_changes
 
 
@@ -143,7 +144,7 @@ def main():
         for address in collision_changes(name):adjusted[address]=after[address]
         before=bytes(adjusted)
         differences=[i for i,(x,y) in enumerate(zip(before,after)) if x!=y]
-        differences=[i for i in differences if i not in stage_hud_offsets(name)]
+        differences=[i for i in differences if i not in stage_hud_offsets(name)|continue_offsets(name)]
         if name=='pacman.6f':
             assert all(any(a<=i<b for a,b in [(0x317,0x318),(0x31f,0x320),(0x327,0x328),(0x34c,0x34d),(0x5b4,0x5bd),(0x5e6,0x600),(0x608,0x687),(0x47,0x53),(0x257,0x25f),(0x2d7,0x2df),(0x41f,0x427),(0x490,0x498),(0x4fe,0x501),(0x510,0x513),(0x52e,0x531),(0x56f,0x572),(0x584,0x587),(0x599,0x59c),(0x5ae,0x5b1),(0x87d,0x880),(0x883,0x886),(0x8bf,0x8c2),(0x8c5,0x8c8),(0xf9a,0x1000)]) for i in differences)
             assert before[0x80b]==after[0x80b]==1

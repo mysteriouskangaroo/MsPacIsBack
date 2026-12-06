@@ -18,7 +18,7 @@ local function visible()
 end
 local function finish()
  check(credit_drawn>0,"game-over credit writer not reached")
- check(clear_writes==68,"expected exactly68 video/color clear writes")
+ check(clear_writes==136,"expected68 writes for offer and68 for final credits")
  check(returned>credit_drawn,"game did not return to attract/credit selection")
  check(ready_frames>=30,"restart READY pause missing")
  local errors={};for _,s in ipairs(failures) do errors[#errors+1]=string.format("%q",s) end

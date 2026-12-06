@@ -1344,17 +1344,84 @@ BONUS_CUE_PRIORITY EQU $+$8000
     DS $390A-$,$00
     DB $04,$03,$4D,$45,$4D,$4F,$52,$59,$40
     DB $40,$4F,$4B,$2F,$8F,$2F,$80,$04,$03,$42,$41,$44,$40,$40,$40,$40 ; $3913
-    DB $52,$40,$4D,$2F,$8F,$2F,$80,$08,$03,$31,$40,$43,$4F,$49,$4E,$40 ; $3923
-    DB $40,$31,$40,$43,$52,$45,$44,$49,$54,$40,$2F,$8F,$2F,$80,$08,$03 ; $3933
-    DB $32,$40,$43,$4F,$49,$4E,$53,$40,$31,$40,$43,$52,$45,$44,$49,$54 ; $3943
-    DB $40,$2F,$8F,$2F,$80,$08,$03,$31,$40,$43,$4F,$49,$4E,$40,$40,$32 ; $3953
-    DB $40,$43,$52,$45,$44,$49,$54,$53,$2F,$8F,$2F,$80,$08,$03,$46,$52 ; $3963
-    DB $45,$45,$40,$40,$50,$4C,$41,$59,$40,$40,$40,$40,$40,$40,$40,$2F ; $3973
-    DB $8F,$2F,$80,$0A,$03,$42,$4F,$4E,$55,$53,$40,$40,$4E,$4F,$4E,$45 ; $3983
-    DB $2F,$8F,$2F,$80,$0A,$03,$42,$4F,$4E,$55,$53,$40,$2F,$8F,$2F,$80 ; $3993
-    DB $0C,$03,$50,$55,$43,$4B,$4D,$41,$4E,$2F,$8F,$2F,$80,$0E,$03,$54 ; $39A3
-    DB $41,$42,$4C,$45,$40,$40,$2F,$8F,$2F,$80,$0E,$03,$55,$50,$52,$49 ; $39B3
-    DB $47,$48,$54,$2F,$8F,$2F,$80,$0A,$02,$30,$30,$30,$2F,$8F,$2F
+    DB $52,$40,$4D,$2F,$8F,$2F,$80 ; preserve physical3923-3929 failure text.
+    ASSERT $ == $392A
+; HIGH B92A-B9D1 only: read-audited unused physical6J diagnostic-text copies.
+; LOW392A is independent U7 and stays exact. Preserve390A-3929 failure text.
+; RAM4FCF=count10..0,4FD0=60Hz divider,4FD1=previous start bits, above stack.
+CONTINUE_INIT:
+    CALL $2675
+    CALL $2400
+    CALL $0500                ; show credits in place of the gameplay HUD.
+    LD A,($4E09)
+    ADD A,3
+    LD B,A
+    CALL $2C5E
+    LD B,5
+    CALL $2C5E
+    CALL CONTINUE_SCREEN+$8000
+    LD A,($5040)
+    AND $60
+    LD ($4FD1),A
+    LD HL,$3C0A
+    LD ($4FCF),HL
+    LD A,10
+    JP CONTINUE_DIGITS+$8000
+CONTINUE_TICK:
+    LD A,($4FD0)
+    OR A
+    JP Z,CONTINUE_INIT+$8000   ; one-time screen work gets its own video frame.
+    CALL $2BA1                ; credit display follows accepted coins.
+    LD A,($4FCF)
+    CALL CONTINUE_DIGITS+$8000
+    LD A,($5040)
+    AND $60
+    LD B,A
+    CPL
+    LD C,A
+    LD A,($4FD1)
+    AND C
+    LD C,A
+    LD A,B
+    LD ($4FD1),A
+    LD A,($4E09)
+    OR A
+    LD A,C
+    JR Z,CONTINUE_P1
+    RRCA
+CONTINUE_P1:
+    AND $20
+    JR Z,CONTINUE_CLOCK
+    LD A,($4E6B)
+    OR A
+    JR Z,CONTINUE_ACCEPT
+    LD A,($4E6E)
+    OR A
+    JR Z,CONTINUE_CLOCK
+    ADD A,$99
+    DAA
+    LD ($4E6E),A
+CONTINUE_ACCEPT:
+    XOR A
+    LD ($4FCF),A
+    LD A,($4E6F)
+    LD ($4E14),A
+    DEC A
+    LD ($4E15),A
+    LD A,9
+    LD ($4E04),A
+    RET
+CONTINUE_CLOCK:
+    LD HL,$4FD0
+    DEC (HL)
+    RET NZ
+    LD (HL),60
+    DEC HL
+    DEC (HL)
+    RET NZ
+    JP $092B
+    ASSERT $ <= $39D2
+    DS $39D2-$,0
 ; BEGIN GENERATED HYBRID 39D2
     DB $7C,$67,$D4,$47,$54,$4A,$77,$54,$FC,$67,$6A,$D4,$71,$4B,$54,$4A
     DB $77,$54,$7D,$4B,$50,$E7,$D2,$48,$78,$44,$48,$E7,$6A,$48,$63,$4B
@@ -1365,16 +1432,65 @@ BONUS_CUE_PRIORITY EQU $+$8000
     DB $5E,$4D,$6E,$45,$4B,$7F,$45,$F0,$4A,$71,$65,$4B,$56,$E8,$5B,$CE
     DB $60,$6F,$6F,$DC,$00,$02,$40,$55,$7F,$55,$15,$50,$05
 ; END GENERATED HYBRID 39D2
-    DB $01,$01,$03,$01
-    DB $01,$01,$03,$02,$02,$02,$01,$01,$01,$01,$02,$04,$04,$04,$06,$02 ; $3A53
-    DB $02,$02,$02,$04,$02,$04,$04,$04,$06,$02,$02,$02,$02,$01,$01,$01 ; $3A63
-    DB $01,$02,$04,$04,$04,$06,$02,$02,$02,$02,$06,$04,$05,$01,$01,$03 ; $3A73
-    DB $01,$01,$01,$04,$01,$01,$01,$03,$01,$01,$04,$01,$01,$01,$6C,$05 ; $3A83
-    DB $01,$01,$01,$18,$04,$04,$18,$05,$01,$01,$01,$17,$02,$03,$04,$16 ; $3A93
-    DB $04,$03,$01,$01,$01,$76,$01,$01,$01,$01,$03,$01,$01,$01,$02,$04 ; $3AA3
-    DB $02,$04,$0E,$02,$04,$02,$04,$02,$04,$0B,$01,$01,$01,$02,$04,$02 ; $3AB3
-    DB $01,$01,$01,$01,$02,$02,$02,$0E,$02,$04,$02,$04,$02,$01,$02,$01 ; $3AC3
-    DB $0A,$01,$01,$01,$01,$03,$01,$01,$01,$03,$01,$01,$03,$04,$00 ; $3AD3
+    ASSERT $ == $3A4F
+; HIGH BA4F-BAE1 only: audited retired physical6J pellet-data copy. The live
+; Easter egg uses independent U7 LOW3A4F. Preserve stack table3AE2-3AF3 and
+; renderer3AF4-3B07. Both helpers avoid all decoder traps.
+CONTINUE_SCREEN:
+    LD HL,$4294
+    LD DE,CONTINUE_TEXT+$8000
+    CALL CONTINUE_PRINT+$8000
+    LD HL,$42B9
+    LD DE,CONTINUE_COIN_TEXT+$8000
+    CALL CONTINUE_PRINT+$8000
+    LD HL,$42BB
+    LD DE,CONTINUE_START_TEXT+$8000
+    JP CONTINUE_PRINT+$8000
+CONTINUE_DIGITS:
+    CALL $2C44
+    LD C,A
+    RRCA
+    RRCA
+    RRCA
+    RRCA
+    AND $0F
+    LD HL,$4236
+    CALL $B7BD
+    LD A,C
+    AND $0F
+    JP $B7BD
+CONTINUE_COIN:
+    LD A,($4E00)
+    CP 3
+    JR NZ,CONTINUE_COIN_DONE
+    LD A,($4E04)
+    CP 5
+    JR NZ,CONTINUE_COIN_DONE
+    LD A,($4FCF)
+    OR A
+    JR Z,CONTINUE_COIN_DONE
+    LD A,10
+    LD ($4FCF),A
+    LD A,60
+    LD ($4FD0),A
+CONTINUE_COIN_DONE:
+    LD A,($4E6B)
+    RET
+CONTINUE_PRINT:
+    LD A,(DE)
+    OR A
+    RET Z
+    INC DE
+    CALL $B7BD
+    JR CONTINUE_PRINT
+CONTINUE_TEXT:
+    DB "CONTINUE",$26,0
+CONTINUE_COIN_TEXT:
+    DB "INSERT",$40,"COIN",0
+CONTINUE_START_TEXT:
+    DB "PRESS",$40,"START",0
+    ASSERT $ <= $3AE2
+    DS $3AE2-$,0
     DB $02 ; $3AE2 | reference: 40				; #4002
     DB $40 ; $3AE3
     DB $01 ; $3AE4 | reference: 3E				; #3E01
@@ -1782,7 +1898,7 @@ WALL_STREAM_LOOP:
 BONUS_NEW_GAME EQU $+$8000
     XOR A
     LD HL,$4FC3
-    LD B,12                    ; includes4FCE, the one-byte final-cutscene owner.
+    LD B,15                    ; include4FCE finale and4FCF-4FD1 continue state.
     RST $08                    ; clear timers/latch/format/sound ownership; keep cadence.
     RST $28
     DB $00,$00                 ; original0674 full-screen clear.

@@ -11,6 +11,7 @@ from test_fruit_collision import collision_changes
 from test_ghost_collision import ghost_collision_changes
 from maze_test_support import maze_data_offsets
 from stage_hud_test_support import stage_hud_offsets
+from continue_test_support import continue_offsets
 
 
 def main():
@@ -65,7 +66,7 @@ def main():
             # LD DE's directory operand at94BF/C0; the opcode/selector stay exact.
             allowed.update(project.bitswap(a-0x9000,(3,7,9,10,8,6,5,4,2,1,0))for a in (0x94bf,0x94c0))
         allowed.update(maze_data_offsets(name))
-        allowed.update(stage_hud_offsets(name)) # Independently checked counter/bonus and wider meter spans.
+        allowed.update(stage_hud_offsets(name)|continue_offsets(name)) # Independently checked counter/bonus and wider meter spans.
         if name=='pacman.6f':allowed.update((0x63d,0xffe,0xfff)) # Independently pixel/timer-checked six-pulse warning.
         allowed.update(collision_changes(name)) # Separately verified pickup instructions/overlay/constants.
         allowed.update(ghost_collision_changes(name)) # Independently checked post-player contact guard.

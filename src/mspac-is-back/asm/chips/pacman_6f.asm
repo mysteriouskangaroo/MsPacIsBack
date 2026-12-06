@@ -1161,10 +1161,24 @@ FRUIT_THEN_TUNNEL_GATE:
     DB $32,$C8,$4D ; $1A97 | reference: ld      (#4dc8),a	; clear counter used to change ghost colors under big pill effects
     DB $32,$D0,$4D ; $1A9A | reference: ld      (#4dd0),a	; clear current number of killed ghosts (used for scoring)
     DB $DD,$21,$00,$4C ; $1A9D | reference: ld      ix,#4c00	; load IX with start of sprites address
-    DB $DD,$36,$02,$1C ; $1AA1 | reference: ld      (ix+#02),#1c	; set red ghost sprite to edible
-    DB $DD,$36,$04,$1C ; $1AA5 | reference: ld      (ix+#04),#1c	; set pink ghost sprite to edible
-    DB $DD,$36,$06,$1C ; $1AA9 | reference: ld      (ix+#06),#1c	; set inky sprite to edible
-    DB $DD,$36,$08,$1C ; $1AAD | reference: ld      (ix+#08),#1c	; set orange ghost sprite to edible
+; An energizer may be followed by post-player contact1047 in the SAME slice.
+; While that score popup is active1509 skips the ordinary ghost-frame refresh,
+; but returning ghosts keep moving. Unconditionally writing frightened1C here
+; therefore made existing eyes look like hollow ghosts for the entire popup.
+; Select frames through the existing state-aware renderer immediately: alive
+; ghosts become frightened, returning states retain directional20..27 eyes.
+; Preserve BC/DE like the displaced four stores; keep native palette writes
+; below and the final0BD6 eyes-color pass. Cabinet art stays native/upright.
+ENERGIZER_GHOST_FRAMES:
+    PUSH BC
+    PUSH DE
+    CALL $BE7D                 ; native cabinet artwork orientation in A.
+    LD B,A
+    CALL $154B                 ; ignores score-popup skip, honors4DAC..4DAF.
+    POP DE
+    POP BC
+    DS $1AB1-$,$00             ; reuse only the existing16-byte sprite reset.
+    ASSERT $ == $1AB1
     DB $DD,$36,$03,$11 ; $1AB1 | reference: ld      (ix+#03),#11	; set red ghost color to blue
     DB $DD,$36,$05,$11 ; $1AB5 | reference: ld      (ix+#05),#11	; set pink ghost color to blue
     DB $DD,$36,$07,$11 ; $1AB9 | reference: ld      (ix+#07),#11	; set inky color to blue

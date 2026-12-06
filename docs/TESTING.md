@@ -20,7 +20,7 @@ does not guarantee that every gameplay or hardware regression is excluded.
 python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The current suite has 42 tests covering chip sizes and encoding, checksum
+The current suite has 54 tests covering chip sizes and encoding, checksum
 failures/bypasses, source/layout restrictions, graphics allocation guards,
 the ghost collision checkpoint, missing inputs, stale-output rejection,
 backup preservation and rollback after a failed deployment. Real assembly
@@ -55,6 +55,8 @@ Never substitute original CPU ROMs for a missing source-built baseline.
 | Maze geometry, routes, rotation, saved dots, board progression | `test_maze_cycle.py --installed`, `test_hybrid_mazes.py --installed`, `test_playfield_rotation.py --installed` |
 | Palettes, board starts, rack skips, HUD, wall/artwork pixels | `test_board_start_colors.py --installed`, `test_board_start_colors.py --installed --rack-skip`, `test_maze_palette.py --installed`, `test_hud_meters.py --installed`, `test_hud_border.py --installed` |
 | All intermissions, finale, player endings, music command timing | `test_missy_intermission.py --installed`, `test_act6.py --installed` |
+| Per-player continues,10-second timer, coins, credits, preserved maze/opponent | `test_continue_screen.py`, `test_continue_screen.py --installed` |
+| Returning eyes across energizer/ghost contact, score popup, home entry and regeneration | `test_returning_eyes.py`, `test_returning_eyes.py --installed`; `--quick --reproduce-only` checks the retained source-built pre-fix package; `--reference` proves the same bug in the unchanged source-built speedup game |
 | Attract messages, timing, coin/start/service interruptions | `test_attract_instructions.py --installed`, `test_attract_challenge.py --installed` |
 
 Prefix a command with `python tools/`, for example:

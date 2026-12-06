@@ -4,6 +4,7 @@ import argparse,hashlib,json,os,subprocess,tempfile
 import project
 from test_ghost_collision import ghost_collision_changes
 from stage_hud_test_support import stage_hud_offsets
+from continue_test_support import continue_offsets
 
 
 def collision_changes(name):
@@ -38,7 +39,7 @@ def main():
         for name,_,size in project.CHIPS:
             old=(audit_baseline/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            allowed=collision_changes(name)|ghost_collision_changes(name)|stage_hud_offsets(name)
+            allowed=collision_changes(name)|ghost_collision_changes(name)|stage_hud_offsets(name)|continue_offsets(name)
             assert len(old)==len(new)==size and differences<=allowed,(name,sorted(differences-allowed))
             changed[name]=len(differences)
         for name,_ in project.ASSETS:

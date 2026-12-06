@@ -684,3 +684,42 @@ source-built pre-finale complete package. --reproduce-only retains the faulty
 source-built package and demonstrates the original34,272 wrong pixels/grid.
 MAME Service Mode is a toggle: pulse/release to enter and pulse/release again
 to exit. Merely releasing it does not exercise the service-exit grid.
+
+## Per-player continues
+
+Ordinary last-life0919 now requests a continue through0934/state5. State5
+dispatch06CC points HIGH B957; first-divider0 initializes B92A on the next
+IRQ, separate from expensive native dot-save2487. Restore configured lives,
+retain stage/score/extra-life flag/saved dots and energizers/stopwatch/opponent,
+and set state9 without swapping the current player when accepting. Timeout
+092B/state6 retains0940's native handoff. Stage54 victory bypasses0919 and
+never offers a continue. No continue after an ordinary nonfinal life/demo.
+
+Count4FCF=10/divider4FD0=60/previous Start4FD1 are above the4FC0 stack.
+Native coin conversion02DF calls BA80: mode3/state5/active offer only, reset
+10/60 for each debounced accepted coin (including partial coin ratios),
+restore displaced A=(4E6B), preserve BC/DE/HL. Held coins do not loop-reset.
+Match fresh active-low Start bits5/6 to4E09; spend ONE BCD credit or free play.
+New-game BE9B clears15 bytes4FC3..4FD1. Keep both player states intact.
+
+Allocate only audited inactive physical6J HIGH B92A-B9D1 and BA4F-BAE1.
+Independent LOW U7392A diagnostics and3A4F Easter-egg data remain exact;
+preserve physical390A-3929 failure text,3AE2-3AF3 stack table and3AF4-3B07
+renderer. Audit retained source-built build/continue-baseline with
+tools/test_continue_allocation.py. No graphics/PROM/maze/fruit-route changes.
+
+Run test_continue_screen.py normally and --installed, plus source-only build,
+HUD/question marks, real natural/rack board starts, rotated saved dots, finale,
+intermission, ghost/bonus and attract regressions. Compare new continue IRQs
+(<50688 cycles) separately from unchanged native pellet-save overruns; retain
+predecessor timing evidence. Do not report all death IRQs as fitting a frame.
+See docs/CONTINUES.md; refresh variation-only AnnotateMsPacManContinue.java.
+
+Energizer1AA1..1AB0 must refresh through state-aware154B (preserve BC/DE,
+native BE7D cabinet art inB), rather than blindly writing frightened1C.
+Post-player1047 can start another score popup in the same slice, making
+1509 skip the normal renderer while existing eyes still move home. Preserve
+returning20..27 artwork and native0BD6 palette19 throughout that pause.
+Run test_returning_eyes.py normally and --installed after energizer, contact,
+ghost-render or continue changes; --quick --reproduce-only uses retained
+source-built ghost-eyes-baseline to prove the old hollow-body defect.

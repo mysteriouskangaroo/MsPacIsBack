@@ -68,5 +68,7 @@ fractional roaming cadence and `4FC2` as the preceding overall board.
 The clearing bonus owns `4FC3-4FC6` for two player clocks, `4FC7` for its
 natural-clear latch, `4FC8-4FCC` for formatting scratch and `4FCD` for sound
 ownership. These remain above the downward-growing stack.
+The continue screen allocates `4FCF-4FD1` for countdown, divider and prior
+Start bits, also above the stack; see `GAME_RULE_TRACES.md`.
 It leaves `4FF0+` sprite RAM untouched. Detailed cadence and
 movement evidence belongs in `GAME_RULE_TRACES.md` and assembly comments.

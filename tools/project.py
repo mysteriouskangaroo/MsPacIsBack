@@ -1037,10 +1037,20 @@ def build(args):
             for address,value in ((0x2170,3),(0x228b,24),(0xb644,0x2b),(0xbe28,8),(0xbe2e,13),(0xbe34,18),(0xbe3a,21),(0xbfef,30)):
                 if enabled[address]!=value:raise ValueError(f'Wider meter constant mismatch at{address:04X}')
             checks.append('Stage HUD:one full-size stage bonus with question-mark maxima from10 atx160..175;STAGE01-54 atx184..223/two rows;overall4E13;energizer38D6 queues existing1B and81E8 restores native HL duration;38DE selects fixed8060 or marked38ED pairs without touching gameplay RAM;no new RAM or per-frame polling;21/24px tracks atx88..151 with8px outer/6px internal gaps;live390A diagnostics and all decoder traps retained')
+        if manifest.get('continue_screen'):
+            expected={'seconds':10,'frames_per_second':60,'init':0xb92a,'tick':0xb957,'coin':0xba80,'ram_start':0x4fcf,'ram_end':0x4fd2,'high_spans':[[0xb92a,0xb9d2],[0xba4f,0xbae2]]}
+            if manifest['continue_screen']!=expected:raise ValueError('Continue metadata differs from the reviewed physical allocation')
+            for address,value in ((0x02df,'cd80ba'),(0x06cc,'57b9'),(0x0919,'3a004efe03c23e093a144eb7c23e09c33409cd00243e0632044ec9cd7526af32d04fc90000'),(0xb92a,'cd7526cd0024cd00053a094ec60347cd5e2c0605cd5e2ccd4fba3a4050e66032d14f210a3c22cf4f3e0ac36aba'),(0xb957,'3ad04fb7ca2ab9cda12b'),(0xba6a,'cd442c4f0f0f0f0fe60f213642cdbdb779e60fc3bdb7'),(0xba80,'3a004efe0320173a044efe0520103acf4fb7280a3e0a32cf4f3e3c32d04f3a6b4ec9')):
+                raw=bytes.fromhex(value)
+                if enabled[address:address+len(raw)]!=raw:raise ValueError(f'Continue helper mismatch at{address:04X}')
+            checks.append('Continue: real last-life0919 gate; next-frame screen via state5/B957;10x60 video ticks; accepted debounced coin02DF resets count/divider only during offer; matching Start press edge spends one native BCD credit or free play; configured lives restored/current-player state9 redraw; scores/stage/saved dots/opponent retained; stage54 victory bypasses gate; three RAM bytes4FCF-D1 above stack; audited HIGH6J B92A-B9D1/BA4F-BAE1 only, LOW U7 diagnostics/Easter egg and physical startup stack table unchanged')
+            if enabled[0x1aa1:0x1ab1]!=bytes.fromhex('c5d5cd7dbe47cd4b15d1c10000000000') or disabled[0x1aa1:0x1ab1]!=enabled[0x1aa1:0x1ab1]:
+                raise ValueError('Energizers must refresh state-aware ghost frames before same-slice contact can pause rendering; preserve BC/DE, cabinet art and native palettes')
+            checks.append('Returning eyes:1AA1-1AB0 reuses native154B state-aware frames during energizer pickup before1047 contact; existing returning ghosts retain20..27 instead of frightened1C during another ghost score popup; BC/DE preserved, no new ROM/RAM/assets, native0BD6 eye palette and house/speed paths retained')
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
-            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060ccfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
+            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060fcfef0000c9'if manifest.get('continue_screen')else'af21c34f060ccfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
             if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e01') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=8 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or not screen_clear:
                 raise ValueError('HUD meters must keep five lives at left and one current bonus at right')
             if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210e40'):
@@ -1054,7 +1064,7 @@ def build(args):
             for address,expected in ((0x06be,'cd13b7'),(0x08e5,'cd19b7'),(0x09e8,'0e020601cd16b7'),(0x09d9,'42'),(0x09f0,'45'),(0x24f3,'cd2004'),(0x0a90,'cdb0be'),(0x2d2e,'cde9b8'),(0xb8ff,'3a9c4ee6013dc83acd4fc9'),(0xbcf9,'110050c3652a'),(0xbb88,'4204030600030c00'),(0xbba0,'4120ff86fe1c0fff'),(0xb8bb,'211815'),(0xb8cc,'111b00190e36')):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):
                     raise ValueError(f'Clearing bonus hook/data mismatch at {address:04X}')
-            if enabled[0xbe9b:0xbebc]!=bytes.fromhex('af21c34f060ccfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
+            if enabled[0xbe9b:0xbebc]!=bytes.fromhex(('af21c34f060f'if manifest.get('continue_screen')else'af21c34f060c')+'cfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
                 raise ValueError('Clearing bonus must reset both players at a new game and only the clearing player on the next board')
             checks.append('Clearing bonus: 60Hz once/frame hook06BE, excluding4DA4 ghost-eaten pause/4DA5 death and non-active states; P1/P2 saturated16-bit clocks4FC3-6; natural-clear latch4FC7; scratch4FC8-CC/sound owner4FCD above downward4FC0 stack; nearest10 from5000 to0 at5400 ticks; native BCD/high-score/extra-life path; two upright rows with lowercase sec/pts!,240-tick flash hold; positive=three complete ORIGINAL Pac-Man dot sweeps via high BB8D repeat count3, zero=ORIGINAL Pac-Man death via preserved HIGH6J BB80; clear-only B8FF selector gives the original extra-life jingle priority over the clearing cue; ordinary Ms. Pac-Man sounds retained')
             checks.append('Clearing bonus allocations: high physical6J B713-B7CA audited duplicated text, B54E-B57F/B8BB-B909/BE9B-BEBD prior padding; BCF9-BCFF Act6 native5000 award in audited post-fruit padding; low6E051F-057B retired Pac-Man attract code; generated maze engine ends38BB; native U7 text, raw36A5 pointer table, diagnostics, sound streams and decoder traps retained')

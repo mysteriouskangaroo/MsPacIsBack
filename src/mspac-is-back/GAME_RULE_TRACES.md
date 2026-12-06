@@ -983,3 +983,53 @@ instruction art stays intact; only already-owned centered2B/AC and2C/AD
 change.2C2E still hides the entire HUD through each cutscene;0500 clears
 all17 columns of bonus/stage/meters on final game over, leaving life cells.
 See ../../docs/STAGE_HUD.md for source ownership, audit and verification.
+
+## Per-player continues
+
+Death090D/0912 saves dots/energizers before0919 gates real last-life deaths.
+0934 hides actors and sets divider4FD0=0; state5 word06CC points HIGH B957.
+The following IRQ initializes the prompt at B92A, keeping screen drawing
+separate from existing dot-save2487/BEF1. Count4FCF=10 and divider4FD0=60;
+4FD1 snapshots Start bits. Native02DF calls guarded BA80 before its displaced
+LD A,(4E6B): each debounced accepted coin, including a partial coin, resets
+count/divider. A held coin has no repeated conversions.
+
+B957 detects active-low Start press edges, selects bit5/6 from current4E09,
+and spends exactly one BCD credit with ADD99/DAA unless free-play4E6B=0.
+Restore4E6F lives into4E14 and count-1 into4E15, clear4FCF and set state9.
+Native0988 redraws this same player's saved maze; scores, board, extra-life
+earned flag, stage timer and opponent remain. Timeout clears middle/state6
+and retains0940's original player swap/final game-over. Stage54 finale
+0456 enters0940 directly and never offers a continue. New-game BE9B clears
+15 bytes through4FD1. All new RAM is above the downward-growing4FC0 stack.
+
+HIGH6J B92A-B9D1/BA4F-BAE1 replaces audited inactive physical data copies,
+with independent LOW U7 diagnostics/Easter-egg data unchanged. Failure text
+390A-3929, stack table3AE2-3AF3 and renderer3AF4-3B07 remain. Only CPU6E/6J
+change; artwork/maze/fruit data stay exact. See ../../docs/CONTINUES.md and
+AnnotateMsPacManContinue.java for allocation, source and validation limits.
+
+## Energizers while eyes are already returning
+
+1A6A sets frightened flags and originally overwrote all four ghost sprites
+with1C at1AA1, including nonzero4DAC..4DAF returning states. Post-player
+contact1047 can eat another ghost immediately after that pickup.4DA4 then
+makes1509 skip154B throughout the native score popup, although1094..10B4
+still advance returning eyes toward/into the house.0BD6 correctly restores
+palette19, exposing a hollow frightened body instead of directional eyes.
+The reported post-continue artifact is reproducible through this path.
+
+It also reproduces without1047 in the retained pre-contact-fix variation
+and in source-built speedup-originals, each with27 body frames in the
+controlled case. Native08EB/08EE calls1017 twice before sprite refresh;
+second-slice1039/103C contact can pause after a first-slice energizer.
+Thus the visual edge case predates the continue and collision changes.
+
+The same16-byte reset1AA1..1AB0 now saves BC/DE, obtains native cabinet
+art orientation through BE7D intoB, calls154B directly and restores BC/DE.
+154B honors returning states, blue flags, direction and native foot phase;
+4DA6 already suppresses the reversal-warning artwork. Native1AB1 palette
+stores and0900->0BD6 still run. No movement/house state, scores, timers,
+additional RAM, graphics or maze data change. Only physical6F/checksum
+lanes differ from the retained source-built pre-fix package. See
+test_returning_eyes.py and ../../docs/CONTINUES.md for regression limits.
