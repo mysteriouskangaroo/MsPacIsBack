@@ -5,6 +5,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -Raw).Trim()
+if ($version -notmatch '^\d+\.\d+\.\d+$') {
+    throw 'VERSION must contain a numeric major.minor.patch release number.'
+}
 if (-not $Date) {
     $eastern = [TimeZoneInfo]::FindSystemTimeZoneById('Eastern Standard Time')
     $Date = [TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow, $eastern).ToString('yyyyMMdd')
@@ -72,4 +76,4 @@ foreach ($image in $images) {
     }
 }
 
-Write-Host "Release: releases/$Date/ (11 verified physical chip images only)"
+Write-Host "Release v${version}: releases/$Date/ (11 verified physical chip images only)"

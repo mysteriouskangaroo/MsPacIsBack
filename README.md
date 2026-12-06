@@ -3,6 +3,9 @@
 Ms. Pac-Man arcade reconstruction and rule changes, with canonical references,
 reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 
+Current release: **[v2.0.0 — December 6, 2026](releases/20261206/)**.
+The release number is recorded in [VERSION](VERSION).
+
 The current variation uses **mspacmnf**, the original speedup-chip version.
 The attract-screen title reads **MS. PAC IS BACK!!!** in the native uppercase
 font. See [title implementation and validation](docs/ATTRACT_TITLE.md).
@@ -50,8 +53,10 @@ See [intermission implementation and checks](docs/MISSY_INTERMISSION.md).
 
 After **banana on boards7-8**, **Galaxian on board9** is worth **7,650 points**.
 From board10, maximum bonuses cycle apple, pear, banana, Galaxian. Each eaten
-energizer lowers each newly appearing bonus by one step. The bottom history
-scrolls the last five boards, using distinct question-mark/fruit icons. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md).
+energizer lowers each newly appearing bonus by one step. The bottom display
+shows one stage-bonus icon beside the overall stage number, retaining the
+question-mark fruit icons on later stages. See [bonus behavior and checks](docs/GALAXIAN_BONUS.md)
+and [stage display](docs/STAGE_HUD.md).
 
 Energizers last6 seconds on board1,5 on2-3,4 on4-5,3 on6-9,2 on10-18,
 and give no blue time from19. Each life/board starts pursuit and blinking
@@ -95,10 +100,11 @@ Run from the project root:
 ```powershell
 .\release.ps1
 # Or choose the release date:
-.\release.ps1 -Date 20261202
+.\release.ps1 -Date 20261206
 ```
 
-The script builds, validates and runs the normal MAME startup checks, then
+Update `VERSION` for a new numbered release. The script reads that version,
+builds, validates and runs the normal MAME startup checks, then
 copies only the 11 complete physical chip images into `releases/YYYYMMDD/`.
 Each image must match the validated build exactly. The complete `mspacman.7z`
 stays local for MAME testing/deployment and must never be included in releases.

@@ -4,6 +4,17 @@ Each dated folder contains the eleven physical chip `.bin` images only.
 Never include `mspacman.7z` or another complete ROM archive in a release.
 The MAME package stays in the local build and installed MAME directories.
 
+## Release history
+
+| Version | Date | Physical chip images |
+| --- | --- | --- |
+| **2.0.0** | December 6, 2026 | [20261206](20261206/) |
+| Earlier snapshot | December 2, 2026 | [20261202](20261202/) |
+
+Version 2.0.0 includes the revised four hybrid mazes and full fruit tours,
+the single stage-bonus icon and stage number, per-player continues with
+preserved stage progress/timers, and the returning-ghost eyes fix.
+
 ## Chips needed
 
 For an original Pac-Man main board with the Ms. Pac-Man daughterboard,
