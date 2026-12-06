@@ -1,4 +1,4 @@
-; Act6 decoded U7 overlay. Replaces only unused legacy Pac-Man text3818-38DB.
+; Act6 decoded U7 overlay. Act6 plus stage HUD occupy reviewed legacy text/padding3818-3909.
 ; Source-built before-change audits: no reads through real attract,54 boards,
 ; all six scenes,fruit lifecycle and service. Native Ms.Pac-Man text is3Dxx.
 ; tools/generate_act6_overlay.py emits equivalent physical-byte declarations.
@@ -63,5 +63,43 @@ ACT6_GAME_OVER:
     CALL $B3DA               ; copy actual winning player's final six score glyphs.
     XOR A
     RET
-    ASSERT $ <= $38DC
-    DS $38DC-$,$00
+    ASSERT $ == $38D6
+; Decoded U7: six unused finale-padding bytes followed by retired Pac-Man
+; text. No fall-through from the finale RET at38D5. Preserve diagnostics390A.
+; Source-built predecessor audit: tools/test_fruit_table_allocation.py --stage-hud.
+    ASSERT $ == $38D6
+HUD_ENERGIZER_REFRESH:
+    PUSH BC
+    RST $28
+    DB $1B,0                  ; refresh the fixed HUD once after an energizer.
+    POP BC
+    JP $81E8                  ; displaced LD HL,(4DBD), RET; native power setup resumes.
+    ASSERT $ == $38DE
+HUD_STAGE_ICON_INDEX:
+; Keep the original stage identity: first nine fixed icons, then marked
+; apple/pear/banana/Galaxian maxima. Energizers affect release, not this icon.
+; DE starts at8060. Both tables stay within one address page.
+    LD A,($4E13)
+    CP 9
+    JP C,$803E                ; shared fixed-stage index adjustment, returns to8150.
+    DEC A
+    AND 3
+    LD DE,HUD_QUESTION_PAIRS
+    RET
+    ASSERT $ == $38ED
+HUD_QUESTION_PAIRS:
+    DB $7C,$14,$7D,$17,$7E,$16,$7F,$09
+    ASSERT $ == $38F5
+HUD_STAGE_LABEL:
+    LD HL,$4006               ; STAGE at x184..223,y272; fruit is x160..175.
+    LD BC,$3CE9               ; reuse STAGE within the existing ALL54STAGES? record.
+    LD DE,$050F               ; five native letters, neutral white palette0F.
+HUD_STAGE_LETTER:
+    LD A,(BC)
+    INC BC
+    CALL $B668                ; direct native font cell; no meter lookup or register saves.
+    DEC D
+    JR NZ,HUD_STAGE_LETTER
+    JP $81B0                  ; native binary->BCD; two digits below the heading.
+    ASSERT $ <= $390A
+    DS $390A-$,0

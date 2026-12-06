@@ -13,19 +13,23 @@ CHIP_U5_DECODED_START:
 BONUS_POINTS_FRAME:
     JP BONUS_POINTS_FRAME_BODY
 RISK_HISTORY:
-    LD A,($4E13)               ; zero-based overall board, including board256.
-    CP $05
-    JP NC,HISTORY_LAST_FIVE
-    INC A
-    LD B,A                     ; opening boards1-5 draw that many icons.
-    XOR A                      ; first fixed-stage pair.
-HISTORY_POINTER:
-    LD DE,GALAXIAN_HISTORY_TABLE
-    ADD A,A                    ; index at most11; low-byte addition cannot carry.
-    ADD A,E
-    LD E,A
-    JP $2BFD                   ; stock bounded draw/clear loop.
-    DS $8048-$,$FF
+; Return the actual next bonus index0..7. The first nine stages are fixed;
+; release875F first refreshes the current-player snapshot with9504.
+    LD A,($4E13)
+    CP 9
+    JR C,HUD_FIXED_BONUS
+    CALL SELECT_ENERGIZER_BONUS
+    RET
+HUD_FIXED_BONUS:
+    CP 7
+    RET C
+    DEC A
+    RET
+    ASSERT $ == $8043
+HUD_STAGE_ONES:
+    AND $0F
+    JP $B668
+    ASSERT $ == $8048
     DB $4E,$36,$00,$3E,$36,$11,$59,$01 ; death overlay1348: use original36, free3E for7650.
     DB $3A,$2C,$4D,$CD,$61,$95,$CD,$66 ; $8050
 ; Overlay at 2448: draw the current player's dot map.
@@ -34,13 +38,16 @@ HISTORY_POINTER:
     ASSERT $ == $8060
 GALAXIAN_HISTORY_TABLE:
     DB $90,$14,$94,$0F,$98,$15,$9C,$07
-    DB $A0,$14,$A4,$17,$A8,$16,$A8,$16 ; banana on BOTH boards7 and8.
-    DB $78,$09                  ; fixed Galaxian moves to board9.
-RISK_HISTORY_PAIRS:
-    DB $7C,$14,$7D,$17,$7E,$16,$7F,$09 ; ?apple,?pear,?banana,?Galaxian.
+    DB $A0,$14,$A4,$17,$A8,$16,$78,$09
+    ASSERT $ == $8070
+HUD_STAGE_DIGITS:
+    CALL $B668
+    LD A,C
+    JP HUD_STAGE_ONES
+    DS $807A-$,$00
     ASSERT $ == $807A
 RISK_ICON_LOOKUP:
-    JP $BE40                   ; make room for the ninth fixed history pair.
+    JP $BE40                   ; instruction-sheet question-icon lookup; separate from the live HUD.
     DS $8080-$,$FF
     DB $00,$40 ; $8080
 ; Overlay at 248A: save the current player's remaining dots.
@@ -57,17 +64,14 @@ RISK_ICON_LOOKUP:
     LD ($4D9D),A
     JP $19D2
     ASSERT $ == $80B0
-HISTORY_NEXT_PAIR:
-    INC DE
-    LD A,E
-    CP $7A                     ; after the fourth risk-stage pair, wrap the cycle.
-    JR NZ,HISTORY_PAIR_READY
-    LD E,$72
-HISTORY_PAIR_READY:
-    INC HL
-    INC HL
+RISK_ICON_NATIVE:
+    CALL $2B8F
+    INC L
+    LD (HL),C
+    DEC L
+    POP BC
     RET
-    ASSERT $ == $80BB
+    DS $80BB-$,$00
 RISK_ICON_INDEX_READ:
     RST $10                    ; native quartet base A0/A4/A8/78.
     POP HL
@@ -97,33 +101,33 @@ RISK_HISTORY_COLOR:
     DB $44,$C3,$24,$95,$20,$02,$3E,$00 ; original8120-8127 overlay storage.
     ASSERT $ == $8128
 SELECT_ENERGIZER_BONUS:
-    CALL $9504                 ; refresh current-player4E34..37 from live mapped tiles.
+; Shared arithmetic after9504: count glyph14, then native board phase.
     LD HL,$4E34
     LD BC,$0400
 COUNT_LIVE_ENERGIZERS:
     LD A,(HL)
-    CP $14                     ; blinking changes color only; glyph14 remains present.
+    CP $14
     JR NZ,ENERGIZER_ABSENT
     INC C
 ENERGIZER_ABSENT:
     INC HL
     DJNZ COUNT_LIVE_ENERGIZERS
     LD A,($4E13)
-    DEC A                      ; risk cycle begins at overall board10.
-    JR RISK_BONUS_INDEX
-    DS $8140-$,$FF
+    DEC A
+    AND 3
+    ADD A,C
+    RET
+    DS $8140-$,$00
     DB $34,$4E,$C3,$EC,$94,$ED,$A0,$11,$C3,$6F,$36,$00,$02,$C9,$AF,$02 ; $8140
     ASSERT $ == $8150
-RISK_BONUS_INDEX:
-    AND $03                    ; board10 phase0, then1,2,3, repeating.
-    ADD A,C                    ; index = phase + live remaining0..4.
-    JP BONUS_INDEX_READY
-    ASSERT $ == $8156
-RISK_ICON_NATIVE:
-    CALL $2B8F                 ; draw exact full-sized native quartet.
-    INC L                      ; bounded HUD low byte02..0C -> top-left.
-    JP RISK_ICON_CORNER
-    DS $8160-$,$FF
+HISTORY_SINGLE_POINTER:
+    LD DE,GALAXIAN_HISTORY_TABLE
+    CALL $38DE                ; stage icon: fixed1-9, question-mark maximum10+.
+    ADD A,A
+    ADD A,E
+    LD E,A
+    JP $2BFD
+    DS $8160-$,$00
     DB $73,$02                 ; original2D60 store finishes here.
     JP $1670                   ; overlay2D62: Act6 selects Chase; ordinary364E unchanged.
     DB $0C,$DD,$35,$A7,$ED,$52,$C0,$AF,$00,$3C,$32
@@ -149,26 +153,24 @@ RISK_COLOR_WHITE:
     JP CHASE_DOUBLE_STEP       ; $21A1: only Act II uses two script ticks/frame.
     DB $41,$E7,$C2,$21,$CD,$00,$10,$18,$07,$1C,$CD,$42 ; $81A4
     ASSERT $ == $81B0
-HISTORY_LAST_FIVE:
-    SUB $04                    ; oldest of five visible stages, never count wrap.
-    CP $09
-    JR C,HISTORY_START_READY
-    DEC A                      ; subtract9 modulo4, without a larger helper.
-    AND $03
-    ADD A,$09                  ; periodic section at table pair9..12.
-HISTORY_START_READY:
-    LD B,$05
-    JP HISTORY_POINTER
-    DS $81C0-$,$FF
+HUD_STAGE_NUMBER:
+    LD A,($4E13)
+    INC A                     ; actual game ends after54; use the overall stage.
+    CALL $2C44                ; original binary-to-packed-BCD converter.
+    LD C,A
+    RRCA
+    RRCA
+    RRCA
+    RRCA
+    JP HUD_STAGE_TENS
+    DS $81C0-$,$00
     DB $1A,$C3,$C3,$95,$06,$06,$DD,$21,$08,$4D,$C3,$D9,$86,$C9,$38,$05 ; $81C0
     DB $3A,$13,$4E,$3C,$C3,$93,$87,$2E,$4E,$C3,$A1,$94,$00 ; $81D0
     CALL $B719                 ; enabled08E5 natural clear; latch and return HL4E04.
     DB $32,$96,$4E,$21,$8D,$96,$DD,$21 ; original81E0-81E7 overlay storage.
     ASSERT $ == $81E8
-RISK_ICON_CORNER:
-    LD (HL),C                  ; replace just top-left; fruit pixels stay exact.
-    DEC L
-    POP BC
+HUD_POWER_DURATION:
+    LD HL,($4DBD)             ; displaced1A70 load, after the queued HUD refresh.
     RET
 RISK_NATIVE_BASES:
     DB $A0,$A4,$A8,$78
@@ -270,13 +272,14 @@ RISK_NATIVE_BASES:
     DB $B0,$C0,$21,$0D,$4E,$C3,$5B,$87,$21,$0C,$4E,$7E,$A7,$C0,$34 ;8750-875E.
     ASSERT $ == $875F
 SELECT_STAGE_BONUS:
-    LD A,($4E13)               ; overall board, never cycling maze index.
-    CP $09
-    JP NC,SELECT_ENERGIZER_BONUS
-    CP $07
-    JR C,BONUS_INDEX_READY
-    DEC A                      ; stage8 repeats banana; stage9 selects Galaxian.
-    JR BONUS_INDEX_READY
+    CALL $9504                ; preserve current-player live snapshot on release.
+    CALL RISK_HISTORY         ; same next-bonus selection used by the icon.
+    JP BONUS_INDEX_READY
+    ASSERT $ == $8768
+HUD_STAGE_TENS:
+    AND $0F
+    LD L,$25                  ; x192, bottom HUD row; second digit at x200.
+    JP HUD_STAGE_DIGITS
     DS $8770-$,$00
 RISK_COLOR_CORNER EQU $0FF1
 BONUS_INDEX_READY:
@@ -301,7 +304,7 @@ BONUS_INDEX_READY:
     LD ($4DD2),DE
     RET
     ASSERT $ == $8793
-    JP RISK_HISTORY
+    JP HISTORY_SINGLE_POINTER
 ; The skipped old bonus selector ends here; no script/table enters8796..9C.
 ; 0A2C ->219E ->enabled21A1 calls only this ActII wrapper.344F retains title,
 ; numeral, six-channel setup and the FIRST native tick. Never initialize twice.

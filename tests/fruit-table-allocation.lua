@@ -5,6 +5,7 @@ local cpu=manager.machine.devices[':maincpu'];local mem=cpu.spaces.program
 local spans={{0x8800,0x8807},{0x9474,0x947b},{0x9499,0x94a0},{0x94b5,0x94bc},
  {0x951c,0x9523},{0x9578,0x957f},{0x95df,0x95e2}}
 if os.getenv('MSPAC_GEOMETRY_AUDIT_DISTINCTIVE')=='1'then spans={{0x87f8,0x87ff},{0x97f8,0x97ff},{0xbe4f,0xbe5b}}end
+if os.getenv('MSPAC_STAGE_HUD_AUDIT')=='1'then spans={{0x38d6,0x3909}}end
 local frame,controls,reads,taps=0,0,{},{}
 emu.register_frame_done(function()
  frame=frame+1

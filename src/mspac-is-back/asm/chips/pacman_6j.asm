@@ -825,9 +825,9 @@ STARRING_MS_PAC_MAN EQU $+$8000
     ASSERT $ == $3641
 ; High mirror only, within the earlier auditedB400..B6A4 allocation.
 HUD_CENTER_SPEED_CAP EQU $+$8000
-    INC L                      ; shared speed renderer left400F; cap is4010.
+    INC L                      ; shared speed renderer left400E; cap is400F.
     LD A,(HL)
-    CP $2C                     ; centered3px partial already has a five-column cap.
+    CP $2B                     ; centered2px partial already has a five-column cap.
     JR Z,HUD_SPEED_CAP_DONE
     LD A,$11
     CALL $21F7                 ; preserve the last bar cell's selected palette.
@@ -855,7 +855,8 @@ HUD_CENTER_FALLBACK:
     POP DE
     POP BC
     POP AF
-    LD (HL),A                  ; retain original cell contract for unknown glyphs.
+HUD_NATIVE_FONT_CELL EQU $+$8000
+    LD (HL),A                  ; direct font writer; stage avoids the seven-glyph lookup.
     SET 2,H
     LD (HL),E
     RES 2,H
@@ -1710,19 +1711,19 @@ ACT6_ZERO_LIVES EQU $+$8000
     ASSERT $ == $3E24
     DS $3E24-$,0
 BOARD_SPEED_HUD EQU $+$8000
-; User-approved approximate meter steps:5/8/11/13 for+33/+50/+60/+70%.
+; User-approved approximate meter steps:8/13/18/21 for+33/+50/+60/+70%.
 ; Cached constants reuse the existing glyphs;70% is full. No new art or RAM.
     LD A,($4E13)
-    LD C,5 ; +33%, low tier
+    LD C,8 ; +33%, low tier
     CP 5
     JR C,BOARD_SPEED_HUD_READY
-    LD C,8 ; +50%
+    LD C,13 ; +50%
     CP 18
     JR C,BOARD_SPEED_HUD_READY
-    LD C,11 ; +60%
+    LD C,18 ; +60%
     CP 36
     JR C,BOARD_SPEED_HUD_READY
-    LD C,13 ; +70%, full
+    LD C,21 ; +70%, full
 BOARD_SPEED_HUD_READY:
     JP $2110
     ASSERT $ <= $3E40
@@ -2004,7 +2005,7 @@ PLAYER_ANIMATION_NORMAL:
 HUD_ENERGIZER_UNITS EQU $+$8000
     LD HL,($4DBD)
     LD C,0
-    LD DE,45 ;720 full board1 units /16 track pixels
+    LD DE,30 ;720 full board1 units /24 track pixels
 HUD_ENERGIZER_COUNT:
     OR A
     SBC HL,DE

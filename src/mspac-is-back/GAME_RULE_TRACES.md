@@ -958,3 +958,28 @@ pre-finale64-byte guard. tools/test_startup_grid.py checks native cold and
 service-exit drawing, video/color RAM and every224x288 raster pixel. The saved
 broken source-built image differs by34,272 pixels on each grid; repaired
 packaged/installed output differs by zero. No runtime CPU/RAM patch is used.
+
+
+## Single stage bonus and overall stage HUD
+
+Native task1B/difficulty070E ->22FD ->2BEA ->enabled2BF4/8793 ->8150
+selects fixed pairs8060 on1-9 or marked maxima38ED on10+ through38DE.
+The marked cycle is apple/pear/banana/Galaxian, regardless of energizers.
+80F0 replaces the native quartet corner;0FF1 recognizes palette38F4 and
+817A makes the Galaxian question mark white. HUD drawing changes no RAM.2BFD draws only one quartet at4008,
+and2C13 JP38F5 draws STAGE from existing3CE9 plus4E13+1 through native
+BCD2C44. Direct cell B668 avoids the meter lookup on the font path.
+
+Native energizer setup1A6A retains its CP06/RET NZ;1A70 CALL38D6 preserves
+BC, queues existing1B/00, then81E8 performs displaced LD HL,(4DBD) before
+1A73 stores the original full blue counter. Release875F refreshes the current
+snapshot and uses8033/8128 for the actual released bonus, without changing active fruit values,
+route choice, awards, sound or expiry. The new code38D6..3909 follows the
+unchanged Act6 RET38D5 and stops before live390A diagnostics.
+
+Meter group is64px atx88..151 with8px outer gaps and6px visible internal
+separation. Speed uses8/13/18/21 of21px; energy24px uses4DBD/30. Original
+instruction art stays intact; only already-owned centered2B/AC and2C/AD
+change.2C2E still hides the entire HUD through each cutscene;0500 clears
+all17 columns of bonus/stage/meters on final game over, leaving life cells.
+See ../../docs/STAGE_HUD.md for source ownership, audit and verification.

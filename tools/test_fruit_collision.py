@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse,hashlib,json,os,subprocess,tempfile
 import project
 from test_ghost_collision import ghost_collision_changes
+from stage_hud_test_support import stage_hud_offsets
 
 
 def collision_changes(name):
@@ -31,13 +32,18 @@ def main():
             assert hashlib.sha256(path.read_bytes()).hexdigest()==e['sha256']
     verify();changed={}
     if not args.reproduce_only:
+        # Keep the original bug predecessor for reproduction; compare later HUD
+        # changes with the complete validated source-built pre-HUD package.
+        audit_baseline=out/'stage-hud-baseline'if json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text()).get('stage_hud')else baseline
         for name,_,size in project.CHIPS:
-            old=(baseline/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
+            old=(audit_baseline/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            allowed=collision_changes(name)|ghost_collision_changes(name)
+            allowed=collision_changes(name)|ghost_collision_changes(name)|stage_hud_offsets(name)
             assert len(old)==len(new)==size and differences<=allowed,(name,sorted(differences-allowed))
             changed[name]=len(differences)
-        for name,_ in project.ASSETS:assert(baseline/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
+        for name,_ in project.ASSETS:
+            a=(audit_baseline/'assets'/name).read_bytes();b=(out/'assets'/name).read_bytes()
+            assert len(a)==len(b)and all(x==y or(name=='5e'and i//16 in(0x2b,0x2c,0xac,0xad))for i,(x,y)in enumerate(zip(a,b))),name
     where=out/('fruit-collision-reproduction'if args.reproduce_only else'fruit-collision-installed'if args.installed else'fruit-collision')
     where.mkdir(exist_ok=True);(where/'fruit-collision-result.json').unlink(missing_ok=True)
     cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','10000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/fruit-collision.lua'),'-cfg_directory','cfg','-nvram_directory','nvram']

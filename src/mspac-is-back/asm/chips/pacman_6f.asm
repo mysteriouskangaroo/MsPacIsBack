@@ -702,7 +702,7 @@ GHOST_BLINK_DONE:
 ; Board setup only, entered by22FD after native history. Native task070E's
 ; final history call already clobbers AF/BC/DE/HL; IX/IY stay untouched.
 HUD_SPEED_SELECT:
-    JP $BE24 ; cached approximate5/8/11/13 pixels for+33/+50/+60/+70%; max70%.
+    JP $BE24 ; cached approximate8/13/18/21 pixels for+33/+50/+60/+70%; max70%.
     ASSERT $ == $1670
 ; Enabled U5 overlay2D62 routes music selection here. Only the final owner
 ; selects Chase index2 regardless of the board; all other music stays native.
@@ -719,7 +719,7 @@ ACT6_MUSIC_SELECT:
     ASSERT $ == $1680
     DS $1680-$,0
 HUD_ENERGY_DRAW:
-    LD HL,$400F ; second horizontal meter, upright(112,272)
+    LD HL,$400E ; second horizontal meter, upright(120,272)
     JP $21CA
     ASSERT $ <= $1687
     DS $1687-$,0
@@ -1144,7 +1144,7 @@ FRUIT_THEN_TUNNEL_GATE:
     DB $3A,$9D,$4D ; $1A6A | reference: ld      a,(#4d9d)	; load A with dot just eaten
     DB $FE,$06 ; $1A6D | reference: cp      #06		; was it an energizer?
     DB $C0 ; $1A6F | reference: ret     nz		; no, return
-    DB $2A,$BD,$4D ; $1A70
+    CALL $38D6 ; energizer-only HUD refresh; returns original HL=(4DBD).
     DB $22,$CB,$4D ; $1A73 | reference: ld      (#4dcb),hl	; store into counter used while ghosts are blue
     DB $3E,$01 ; $1A76 | reference: ld      a,#01		; A := #01
     DB $32,$A6,$4D ; $1A78 | reference: ld      (#4da6),a	; set power pill to active

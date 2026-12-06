@@ -608,11 +608,11 @@ ACT6_END_GATE:
     ASSERT $ == $0500
     DS $0500-$,$00
 ; Native0940 confirmed that BOTH players are out before0952 calls this.
-; Clear only the two meter rows, then draw CREDIT/FREE PLAY through2BA1.
+; Clear the bonus/stage and both meter rows, then draw CREDIT/FREE PLAY through2BA1.
 ; One-time final-game cleanup, never the per-frame attract/credit writer.
 HUD_GAME_OVER_CREDITS:
-    LD HL,$400D
-    LD B,6
+    LD HL,$4002
+    LD B,17
 HUD_GAME_OVER_CLEAR_CELL:
     LD (HL),$40
     SET 2,H
@@ -1957,10 +1957,10 @@ DIRECTION_DONE:
     RET
     ASSERT $ == $0FF1
 ; Former zero padding, outside all overlays/traps. The final risk-stage
-; history pair now ends at8079 after insertion of a second fixed banana.
+; marked Galaxian palette is38F4; preserve adjacent live Act6 tile data.
 RISK_HISTORY_COLOR_CORNER:
     LD A,E
-    CP $79
+    CP $F4
     RET NZ
     JP $817A
     ASSERT $ <= $0FFE

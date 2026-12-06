@@ -133,7 +133,7 @@ CHIP_PACMAN_6H_START:
     ASSERT $ == $2110
 ; Bypassed Pac-Man ActI table/body. Never execute2120..27 decoder trap.
 HUD_SPEED_PARAMETERS:
-    LD HL,$4012 ; icon at upright(88,272),13px speed track plus3px trailing gap
+    LD HL,$4012 ; icon at upright(88,272),21px speed track plus3px trailing gap
     LD A,$1F
     LD E,$01 ; native white/blue/red ghost palette
     CALL HUD_DRAW_METER
@@ -198,12 +198,12 @@ GHOST_BLINK_BUFFER_NEXT:
     RET
     ASSERT $ <= $216B
     DS $216B-$,0
-; A=icon,C=filled pixels0..16,E=palette,HL=leftmost video address.
+; A=icon,C=filled pixels0..24,E=palette,HL=leftmost video address.
 ; Upright cells run toward decreasing L. Only fixed bottom HUD is written.
 HUD_DRAW_METER:
     CALL HUD_DRAW_CELL
     LD D,E
-    LD B,2
+    LD B,3
 HUD_BAR_CELL:
     LD A,C
     LD E,D
@@ -366,10 +366,10 @@ MISSY_DECORATIONS_DONE:
     ASSERT $ <= $2297
     DS $228A-$,0
 HUD_ENERGIZER_METER:
-    LD C,16 ; initial mode2 READY uses board1 full duration, before070E runs
+    LD C,24 ; initial mode2 READY uses board1 full duration, before070E runs
     LD A,($4E00)
     CP 2
-    CALL NZ,$BFE9 ; gameplay: floor(full4DBD/45),720 units=16px
+    CALL NZ,$BFE9 ; gameplay: floor(full4DBD/30),720 units=24px
     JP $1680 ; shared energy parameters, avoiding adjacent2297 overlay
     ASSERT $ == $2297
     DB $3A,$08,$4E ; $2297 | reference: ld      a,(#4e08)	; load A with 3rd cutscene subroutine number (pac-man only)
@@ -1517,8 +1517,8 @@ HUD_METERS_ENTRY:
     DB $FE,$08,$D2,$2E,$2C ; $2BF4
     DB $11,$08,$3B ; $2BF9 | reference: LD	DE,#3B08 	; Yes, load DE with address of cherry in fruit table
     DB $47 ; $2BFC | reference: LD	B,A 		; For B = 1 to level number
-    DB $0E,$05 ; $2BFD | reference: LD	C,#07 		; C is5 = total history locations; centered stats follow after five icons.
-    DB $21,$02,$40 ; $2BFF | reference: LD	HL,#4002 	; Load HL with the start of video memory
+    DB $0E,$01 ; $2BFD | reference: LD	C,#07 		; One full-size bonus;2C13 tail-jumps to the stage label.
+    DB $21,$08,$40 ; $2BFF | reference: LD	HL,#4002 	; Load HL with the start of video memory
     DB $1A ; $2C02 | reference: LD	A,(DE) 		; Load A with value from fruit table
     CALL $80F0 ; $2C03: risk-icon quadrant mapper; ordinary icons use2B8F.
 ; | reference: CALL	#2B8F 		; Draw fruit subroutine
@@ -1531,9 +1531,8 @@ HUD_METERS_ENTRY:
     DB $3E,$FC ; $2C0F | reference: LD	A,#FC 		;
     DB $84 ; $2C11 | reference: ADD	A,H 		; Subtract 4 from H
     DB $67 ; $2C12 | reference: LD	H,A 		; HL now points back to video memory
-    CALL $80B0 ; $2C13: advance pair, wrap four risk stages, advance HUD by2.
-    DB $0D ; $2C16 | reference: DEC	C 		; Count down how many clears to draw
-    DB $10,$E9 ; $2C17 | reference: DJNZ	#2C02 		; Next B ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ loop back and draw next fruit
+    JP $38F5 ; one current bonus, then STAGE and the overall board number.
+    DS $2C19-$,$00
     DB $0D ; $2C19 | reference: DEC	C 		; Count down C. Did C just turn negative?
     DB $F8 ; $2C1A | reference: RET	M 		; Yes, return to game, we are done
     DB $CD,$7E,$2B ; $2C1B | reference: CALL	#2B7E 		; No, call subroutine to draw a clear

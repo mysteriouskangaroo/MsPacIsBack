@@ -715,7 +715,8 @@ def assemble_act6_overlay(asm,output,assembler):
     write(output/'act6-overlay.log',run.stdout+run.stderr)
     if run.returncode:raise ValueError('Act6 overlay assembly failed: '+run.stdout+run.stderr)
     data=target.read_bytes()
-    if len(data)!=196:raise ValueError('Act6 overlay must occupy exactly3818-38DB')
+    expected=json.loads((asm/'manifest.json').read_text())['act6']['overlay']['size']
+    if len(data)!=expected:raise ValueError('Decoded U7 overlay size differs from manifest')
     return data
 
 
@@ -991,7 +992,7 @@ def build(args):
             # the independently audited physical6J330F-33FF copy is reclaimed.
             if chips['pacman.6j'][0x2ff:0x30f]!=bytes.fromhex('00ff01000001ff0000ff01000001ff00'):
                 raise ValueError('Retain live physical6J32FF-330E direction tables')
-            if enabled[0x3818:0x38dc]!=act6_overlay:
+            if enabled[0x3818:0x3818+len(act6_overlay)]!=act6_overlay:
                 raise ValueError('Act6 physical U7 differs from readable decoded overlay; regenerate source')
             if enabled[0x38bc:0x38d6]!=bytes.fromhex('af32ce4f32004fcd7526cd0024214c380600cd622ccddab3afc9'):
                 raise ValueError('Act6 game over must retire/hide actors, clear old tiles, redraw only final score and return zero for lives')
@@ -1027,17 +1028,26 @@ def build(args):
                 raise ValueError('Board duration and exact16-bit cadence must use reviewed HIGH6J helpers')
             checks.append('Board table:0779 calls BDF0 for6/5/4/3/2sec on1/2-3/4-5/6-9/10-18 and native sentinel1 from19;97D0 uses16-bit4FC0/1 phase and4FC2 board;BDC0-BE4E helpers disjoint from maze pool ending BDBF; Elroy/native movement masks retained')
             checks.append('Reversals: HIGH BC05 sets opening420-tick deadlines after native LDIR2140;0E46->BC50 starts pursuit with the warning at240 unpaused ticks, without reversing/rerolling; every timed match2130 uses BC00 for27..34sec on1..5,19..26 on6..9,12..19 on10..18,5..12 on19+; native reversal flags retained, no new RAM;2120 trap/2195 finish and low U7 music retained; HIGH-only helper ends before BC80')
+        if manifest.get('stage_hud'):
+            expected={'fruit_slots':1,'stage_label':'STAGE','meter_cells':4,'speed_track_pixels':21,'energy_track_pixels':24,'overlay_start':0x38d6,'overlay_end':0x390a}
+            if manifest['stage_hud']!=expected:raise ValueError('Stage HUD metadata differs from the approved fixed layout')
+            for address,value in ((0x1a70,'cdd638'),(0x38d6,'c5ef1b00c1c3e881'),(0x81e8,'2abd4dc9'),(0x38de,'3a134efe09da3e803de60311ed38c97c147d177e167f09'),(0x38f5,'21064001e93c110f050a03cd68b61520f8c3b081'),(0x81b0,'3a134e3ccd442c4f0f0f0f0fc36887'),(0x8768,'e60f2e25c37080'),(0x8043,'e60fc368b6'),(0x8070,'cd68b679c34380'),(0xb668,'77cbd473cb942dc9'),(0x2c13,'c3f538')):
+                raw=bytes.fromhex(value)
+                if enabled[address:address+len(raw)]!=raw:raise ValueError(f'Stage HUD helper mismatch at{address:04X}')
+            for address,value in ((0x2170,3),(0x228b,24),(0xb644,0x2b),(0xbe28,8),(0xbe2e,13),(0xbe34,18),(0xbe3a,21),(0xbfef,30)):
+                if enabled[address]!=value:raise ValueError(f'Wider meter constant mismatch at{address:04X}')
+            checks.append('Stage HUD:one full-size stage bonus with question-mark maxima from10 atx160..175;STAGE01-54 atx184..223/two rows;overall4E13;energizer38D6 queues existing1B and81E8 restores native HL duration;38DE selects fixed8060 or marked38ED pairs without touching gameplay RAM;no new RAM or per-frame polling;21/24px tracks atx88..151 with8px outer/6px internal gaps;live390A diagnostics and all decoder traps retained')
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
             screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060ccfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
-            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e05') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=2 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or not screen_clear:
-                raise ValueError('HUD meters must keep five lives at left and five fruit icons at right')
-            if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210f40'):
-                raise ValueError('Center the48px HUD group at x88..135 with8px margins between five lives and five fruits')
+            if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e01') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=8 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or not screen_clear:
+                raise ValueError('HUD meters must keep five lives at left and one current bonus at right')
+            if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210e40'):
+                raise ValueError('Keep the64px HUD group at x88..151 with8px margins beside lives and the current bonus')
             if enabled[0x2306:0x2309]!=bytes.fromhex('c32e2c') or enabled[0x2c2e:0x2c38]!=bytes.fromhex('3a044ed61ffe05d26d16') or enabled[0x2bf4:0x2bf7]!=bytes.fromhex('c39387'):
                 raise ValueError('Cutscene HUD gate must suppress1F..23 in bypassed seven-fruit tail2C2E; retain enabled8793 history redirect')
-            checks.append('HUD meters: cached approximate steps for33/50/60/70% boosts on13px speed track (5/8/11/13 filled;70% full);6sec reference on16px energy track (floor(full4DBD/45)); fixed48px group/8px outer margins/6px gap; initial READY; intermission1F..23 clear/24 restore; five lives/five fruit; no new meter RAM or per-frame code')
+            checks.append('HUD meters: cached approximate steps for33/50/60/70% boosts on21px speed track (8/13/18/21 filled;70% full);6sec reference on24px energy track (floor(full4DBD/30)); fixed64px group/8px outer margins/6px gap; initial READY; intermission1F..23 clear/24 restore; five lives/one live bonus/STAGE01-54;21px speed/24px energy tracks; no new RAM or per-frame polling')
         if manifest.get('clearing_bonus'):
             if manifest['clearing_bonus']!={'maximum_points':5000,'deadline_frames':5400,'round_to_points':10,'ram':'4FC3-4FCD','flash_half_period_frames':30}:
                 raise ValueError('Clearing bonus metadata must match the reviewed assembly/timer allocation')
@@ -1051,9 +1061,9 @@ def build(args):
         if centered_hud is not None:
             if enabled[0x21f7:0x21fa]!=bytes.fromhex('c350b6') or enabled[0x211a:0x211d]!=bytes.fromhex('c341b6'):
                 raise ValueError('Centered HUD requires the reviewed two-row cell and speed-cap helpers')
-            if enabled[0x0952:0x0955]!=bytes.fromhex('cd0005') or enabled[0x0500:0x0505]!=bytes.fromhex('210d400606') or enabled[0x2ba1:0x2ba6]!=bytes.fromhex('3a6e4efeff'):
-                raise ValueError('Final game-over must clear only the meters before the unchanged credit/free-play writer')
-            checks.append('Centered HUD: exact8px art at y276..283 inside16px HUD;4px upper/lower padding;14 guarded legacy glyphs; bounded7-entry high-mirror mapper; original instruction art unchanged;0952 calls0500 once before native CREDIT/FREE PLAY, clearing12 video+12 color cells; READY restores both rows')
+            if enabled[0x0952:0x0955]!=bytes.fromhex('cd0005') or enabled[0x0500:0x0505]!=bytes.fromhex('2102400611') or enabled[0x2ba1:0x2ba6]!=bytes.fromhex('3a6e4efeff'):
+                raise ValueError('Final game-over must clear bonus/stage/meters before the unchanged credit/free-play writer')
+            checks.append('Centered HUD: exact8px art at y276..283 inside16px HUD;4px upper/lower padding;14 guarded legacy glyphs; bounded7-entry high-mirror mapper; original instruction art unchanged;0952 calls0500 once before native CREDIT/FREE PLAY, clearing34 video+34 color cells; READY restores both rows')
         if blink_patch is not None:
             if enabled[0x15b4:0x15bd]!=bytes.fromhex('cde615000000000000'):
                 raise ValueError('Ghost blink publication hook missing')
@@ -1067,12 +1077,12 @@ def build(args):
                 raise ValueError('Blink palettes require native sprite-buffer copy hook at00E0 and helper2145')
             checks.append('Blink colors: spare palettes04/06/08/0A retain native red/pink/cyan/orange bodies; cyan/red/blue/violet eyelids only for copied frames39/3A; one unused RGB04 becomes violet; game color shadows/normal eyes and all other PROM entries retained')
         if bonus_patches:
-            if enabled[0x8762:0x8764]!=bytes((0xfe,9)) or enabled[0x8764:0x8767]!=bytes((0xd2,0x28,0x81)) or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
+            if enabled[0x875f:0x8768]!=bytes.fromhex('cd0495cd3380c37087') or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
                 raise ValueError('Energizer bonus selector/table differs from reviewed mapping')
             if enabled[0x2b31:0x2b33]!=bytes((0x50,0x76)) or enabled[0x8833:0x8836]!=bytes((0xcd,0x30,0x80)):
                 raise ValueError('7650 BCD award or collection frame hook missing')
-            if enabled[0x2c03:0x2c06]!=bytes((0xcd,0xf0,0x80)) or enabled[0x2c13:0x2c16]!=bytes((0xcd,0xb0,0x80)):
-                raise ValueError('Risk-stage rolling history hooks missing')
+            if enabled[0x2c03:0x2c06]!=bytes((0xcd,0xf0,0x80)) or enabled[0x2c13:0x2c16]!=bytes.fromhex('c3f538'):
+                raise ValueError('Current bonus and stage display hooks missing')
             if enabled[0x2c0c:0x2c0f]!=bytes((0xcd,8,0x81)):
                 raise ValueError('Risk corner palette hook missing')
             if enabled[0x8784:0x878a]!=bytes.fromhex('cdea04cdcd87') or enabled[0x04ea:0x04f2]!=bytes.fromhex('21bc4ecb96c3e0bc') or enabled[0xbce0:0xbcf9]!=bytes.fromhex('f5c521bf4c06102d7e2dfe05200236002d10f4c1f121f887c9'):
