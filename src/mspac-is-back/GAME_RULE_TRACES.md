@@ -33,9 +33,14 @@ and after each extra pass, with native death/ghost-eaten handoff retained.
 
 070E still loads all native difficulty fields.0779 now calls BDF0 to store
 only full4DBD using overall board:720,600,600,480,480,360 on6-9,240 on10-18,
-and native no-blue sentinel1 from19. AF/IX/IY/BC/DE remain intact. Native
+120 on19-27 and native no-blue sentinel1 from28. The same46-byte island
+adds120 units per tier and saves/restores DE. AF/IX/IY/BC/DE remain intact. Native
 energizer handling copies this duration into the active countdown, keeps its
 sound/scoring/reversal paths, and treats1 as reverse-only. No zero underflow.
+The board28 cutoff changes only physical6J0DF9 from36 to27 (CP's zero-based
+board threshold). Speed tiers stay60% through36 and70% from37; the existing
+HUD shows4 energy pixels on27 and zero on28. Boundary/lifecycle evidence is
+recorded in build/energizer-28-verification.json.
 Every life/board starts with420-tick deadlines through HIGH BC05. At240
 unpaused active ticks,0E46->BC50 starts pursuit with the first warning.
 After the first reversal at420, HIGH BC00 selects27..34 seconds on1-5,
@@ -839,16 +844,20 @@ completion before state0C. Rack-test08D5 goes directly to0E without latching.
 09EC wraps the native color-task enqueue, consuming the latch BEFORE scoring;
 later flashes cannot award again.09EA remains a direct black-flash entry and
 the wrapper preserves BC0102/BC0100, preventing unintended display tasks.
-B8BB computes `10*floor((5*max(5400-frames,0)+27)/54)` with a bounded16-step
-divide, giving5000 at zero frames,2500 at45 seconds and zero at90 seconds.
+B8BB computes `100*max(75-floor(frames/60),0)` with a bounded16-step
+divide, giving7500 at zero frames,3000 at45 seconds and zero at75 seconds.
+This subtracts100 points per completed game second. Every time displayed as
+17 sec awards5800, and18 sec awards5700. Rounding remaining frames upward by60
+and multiplying by100 fits the fixedB8BB-B8DB island, preserving sharedB8DC
+and the exact locations of all sound/formatting continuations.
 Native2A65 preserves BCD carry, extra life and high score in one award.
-Displayed seconds are whole seconds, but score rounding uses the complete
-frame count.
+Displayed seconds and awarded bonus use the same completed-second count;
+partial seconds never produce tens or fractional100-point deductions.
 
 051F draws elapsed `sec` and award `pts!` rows with an empty row between.
 Only anchors change on rotated stages; text stays upright. Seven5E glyphs
 0A-0E/12/13 provide compact lowercase units and retained legacy10000 art;
-native digits show the5000 maximum.
+native digits show the7500 maximum.
 09F0 timer42->45 extends eight half-flashes from12 to30 frames, about four
 game seconds total.09D9 shortens the initial delay from120 to12 ticks.
 Native24D7 overwrites all playfield colors, so24F3 calls0420 after its fill

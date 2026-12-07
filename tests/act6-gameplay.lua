@@ -39,9 +39,9 @@ local function seed(base)
  mem:write_u8(0x4e13,53)
  if case=='rack' then rack.user_value=0 else mem:write_u8(0x4e0e,hybrid.totals[hybrid.layout(53)])end
  score(0x4e80+4*p,base)
- local elapsed=case=='p1' and 5400 or 0
+ local elapsed=case=='p1' and 4500 or 0
  mem:write_u8(0x4fc3+2*p,elapsed&255);mem:write_u8(0x4fc4+2*p,elapsed>>8)
- current={player=p,initial=base,expected=(base+100000+(elapsed==0 and case~='rack' and 5000 or 0))%1000000,start=0,frames=0,poses={},tiles={}}
+ current={player=p,initial=base,expected=(base+100000+(elapsed==0 and case~='rack' and 7500 or 0))%1000000,start=0,frames=0,poses={},tiles={}}
  phase='win';phase_frame=frame
 end
 local function digits()

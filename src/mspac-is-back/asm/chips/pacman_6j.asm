@@ -1019,7 +1019,7 @@ BONUS_CUE_SELECTED:
     CALL BONUS_DECIMAL
     LD E,2
     CALL $051F
-; The5000 maximum fits four native BCD digits. Reuse the obsolete10000
+; The7500 maximum fits four native BCD digits. Reuse the obsolete10000
 ; fallback's14 bytes for a shared final-scene gate; leave award/continuation fixed.
     LD HL,$4FC9
     CALL BONUS_PACK_PAIR+$8000
@@ -1268,34 +1268,35 @@ HYBRID_BEGIN_ENQUEUE:
     ASSERT $ <= $38BB
     DS $38BB-$,$00
 ; END GENERATED HYBRID 37CB
-; DE elapsed frames. Nearest10, half upward:
-; points=10*floor((5*max(5400-DE,0)+27)/54). Uses the native60Hz tick.
-; Maximum5000 at zero frames,2500 at45 seconds, zero at90 seconds.
+; DE elapsed frames. Whole-second100-point steps:
+; points=100*max(75-floor(DE/60),0). Uses the displayed whole seconds.
+; Divide remaining frames upward by60, equivalent to flooring elapsed time.
 ; No table interpolation, score-scale change, or floating-point arithmetic.
 BONUS_CALCULATE EQU $+$8000
-    LD HL,5400
+    LD HL,4500
     OR A
     SBC HL,DE
     JR NC,BONUS_POSITIVE
     LD HL,0
     RET
 BONUS_POSITIVE:
-    LD D,H
-    LD E,L
-    ADD HL,HL
-    ADD HL,HL
+    LD DE,59                   ; ceil(remaining/60): partial seconds cost nothing.
     ADD HL,DE
-    LD DE,27                   ; half the divisor: round exact ties upward.
-    ADD HL,DE
-    LD C,54                    ; halve the award, retaining the90-second deadline.
+    LD C,60
     CALL BONUS_DIVIDE
     LD D,H
     LD E,L
-    ADD HL,HL
-    ADD HL,HL
-    ADD HL,DE
-    ADD HL,HL
+    ADD HL,HL                  ;2x
+    ADD HL,DE                  ;3x
+    ADD HL,HL                  ;6x
+    ADD HL,HL                  ;12x
+    ADD HL,HL                  ;24x
+    ADD HL,DE                  ;25x
+    ADD HL,HL                  ;50x
+    ADD HL,HL                  ;100x: every award ends in00.
     RET
+    ASSERT $ <= $38DC
+    DS $38DC-$,0               ; preserve the shared elapsed-time divide ABI.
 ; Unsigned16/8: HL quotient, A remainder. C<=60, so remainder doubling
 ; cannot overflow A. Exactly16 iterations on every call; B/flags clobbered.
 BONUS_DIVIDE EQU $+$8000
@@ -1798,25 +1799,31 @@ BOARD_ENERGIZER_DURATION EQU $+$8000
 ; service and hard-DIP selection. Native sentinel1 means reverse-only: literal
 ; zero would underflow the active countdown and give unintended long blue time.
     PUSH AF
+    PUSH DE
     LD A,($4E13)
     LD HL,1
+    CP 27                      ; zero-based27 is board28: reverse-only from here.
+    JR NC,BOARD_ENERGIZER_STORE
+    LD DE,120                  ; one game second: two native ticks per frame.
+    LD L,E                     ; H is already zero; boards19-27 get one second.
     CP 18
     JR NC,BOARD_ENERGIZER_STORE
-    LD HL,240
+    ADD HL,DE
     CP 9
     JR NC,BOARD_ENERGIZER_STORE
-    LD HL,360
+    ADD HL,DE
     CP 5
     JR NC,BOARD_ENERGIZER_STORE
-    LD HL,480
+    ADD HL,DE
     CP 3
     JR NC,BOARD_ENERGIZER_STORE
-    LD HL,600
+    ADD HL,DE
     OR A
     JR NZ,BOARD_ENERGIZER_STORE
-    LD HL,720
+    ADD HL,DE
 BOARD_ENERGIZER_STORE:
     LD ($4DBD),HL
+    POP DE
     POP AF
     RET
     ASSERT $ <= $3E24

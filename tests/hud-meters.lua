@@ -63,7 +63,7 @@ emu.register_frame_done(function()
   duration=rw(0x4dbd)
   if c.mode>=2 and not (c.state and c.state>=0x1f and c.state<=0x23) then
    expect_meter(0x4012,0x1f,c.n<5 and 8 or c.n<18 and 13 or c.n<36 and 18 or 21,1)
-   local seconds=c.n==0 and 6 or c.n<3 and 5 or c.n<5 and 4 or c.n<9 and 3 or c.n<18 and 2 or 0
+   local seconds=c.n==0 and 6 or c.n<3 and 5 or c.n<5 and 4 or c.n<9 and 3 or c.n<18 and 2 or c.n<27 and 1 or 0
    check(duration==(seconds==0 and 1 or seconds*120),"board-table energizer duration")
    expect_meter(0x400e,0x24,(c.mode==2 and 24 or math.min(24,math.floor(duration/30))),5)
   end -- native life writer must preserve the meters drawn by real070E hook
@@ -87,7 +87,7 @@ emu.register_frame_done(function()
   if not allowed then check(video:sub(2*i+1,2*i+2)==after:sub(2*i+1,2*i+2),"HUD write escaped fixed history/meters") end
  end
  local snapshot=""
- if c.mode==3 and c.player==0 and (c.n<21 or c.n==29 or c.n==37 or c.n==45 or c.n==55 or c.n==56 or c.n==255) and not c.duration and not c.state then snapshot="meters-board-"..(c.n+1)..".png";screen:snapshot(snapshot) end
+ if c.mode==3 and c.player==0 and (c.n<21 or c.n==26 or c.n==27 or c.n==29 or c.n==35 or c.n==36 or c.n==37 or c.n==45 or c.n==55 or c.n==56 or c.n==255) and not c.duration and not c.state then snapshot="meters-board-"..(c.n+1)..".png";screen:snapshot(snapshot) end
  records[#records+1]=string.format('{"board":%d,"player":%d,"lives":%d,"mode":%d,"state":%d,"duration":%d,"speed_pixels":%d,"energy_pixels":%d,"snapshot":"%s"}',c.n+1,c.player,c.lives,c.mode,c.state or 2,duration,speed,energy,snapshot)
  begin()
 end,"frame")

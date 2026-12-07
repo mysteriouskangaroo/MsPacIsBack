@@ -158,7 +158,7 @@ emu.register_frame_done(function()
    check(rw(0x4fc5)==p2held,'inactive timer lost on new board')
    if level>0 then check(rw(0x4fc3)<=1,'completed player timer not reset')end
    if level==18 then finish();return end
-   word(0x4fc3,({0,1800,2700,5396,5400,6000})[level%6+1]);complete=frame
+   word(0x4fc3,({0,1020,1078,4496,4500,6000})[level%6+1]);complete=frame
    -- A real first-board clear includes pellet points. Force its clearing
    -- award across10000 so the extra-life sound collision cannot be missed.
    if level==0 then mem:write_u8(0x4e80,0);mem:write_u8(0x4e81,0x75);mem:write_u8(0x4e82,0)end
@@ -167,13 +167,14 @@ emu.register_frame_done(function()
   elseif state==3 and frame-complete>=5 then
    mem:write_u8(0x4e0e,hybrid.totals[hybrid.layout(level)])
   elseif awarded and frame==flash_at+3 then
-   local expected=math.max(0,math.floor(500*(5400-clear_ticks)/5400+0.5))*10
+   local expected=math.max(0,7500-100*math.floor(clear_ticks/60))
+   check(expected%100==0,'bonus must end in00')
    check(score()==(before_score+expected)%1000000,'main-loop score award')
    if level==0 then check(mem:read_u8(0x4e14)==before_lives+1,'bonus-earned life was lost')end
    check(cue_writes==1 and mem:read_u8(0x4fc7)==0,'single cue/award ownership')
    if level==0 or level==9 then screen:snapshot('board-'..(level+1)..'-clearing.png')end
   elseif awarded and frame==flash_at+200 then
-   local positive=math.max(0,math.floor(500*(5400-clear_ticks)/5400+0.5))*10>0
+   local positive=7500-100*math.floor(clear_ticks/60)>0
    local earned=mem:read_u8(0x4e14)>before_lives
    if earned then
     check(life_jingles==1 and dot_starts==0 and death_starts==0,'extra-life jingle must take priority over clearing sounds')

@@ -1,9 +1,10 @@
 # Timed clearing bonus
 
-Natural clears earn5000 points at zero elapsed time, decreasing linearly to
-zero at90 game seconds, rounded to the nearest10.30/45/60 seconds award
-3330/2500/1670. The native convention is60 video ticks per game second.
-The display shows whole seconds; score rounding uses the entire frame count.
+Natural clears earn7500 points at zero elapsed time, decreasing by100 points
+per completed game second to zero at75 seconds, in whole100-point steps.30/45/60 seconds
+award4500/3000/1500. The native convention is60 video ticks per game second.
+The award uses the same whole seconds as the display: every time from17.000
+through17.983 game seconds displays17 sec and awards5800;18 sec awards5700.
 Saturation at65535 frames prevents wraparound and displays1092 sec.
 
 READY, death animation and native ghost-eaten popup pauses do not count.
@@ -13,9 +14,9 @@ resets it. Rack-test advances receive no award or cue.
 
 ## Presentation and audio
 
-Two upright rows show actual values, for example `45 sec` and `2500 pts!`,
+Two upright rows show actual values, for example `45 sec` and `3000 pts!`,
 with an empty row between. Compact lowercase white3x5 units fit the six-cell
-house interior. Normal digits retain their font; the5000 maximum fits the ordinary four-digit row.
+house interior. Normal digits retain their font; the7500 maximum fits the ordinary four-digit row.
 The anchors follow the rotated house without rotating text. Eight30-frame
 half-flashes hold results for240 ticks, about four game seconds.
 The pre-flash handoff is12 ticks instead of120. The readout appears on the
@@ -55,15 +56,27 @@ and variation Ghidra projects. `GAME_RULE_TRACES.md` connects those traces.
 consumes the latch before awarding. Preserve09EA's direct black-flash entry
 and the caller's BC0102/BC0100 parameters. Repeated flashes and rack skips
 cannot award again. A bounded16-step division
-implements `10*floor((5*max(5400-frames,0)+27)/54)`. Native2A65 BCD scoring
-retains extra life/high score; every award up to5000 uses one native update,
+implements `100*max(75-floor(frames/60),0)`. The bounded code divides positive
+remaining frames upward by60, then multiplies by100; this matches flooring
+elapsed seconds and prevents partial-second deductions. It fits the existing
+B8BB-B8DB allocation and preserves the shared B8DC divider entry and all
+downstream addresses. Native2A65 BCD scoring
+retains extra life/high score; every award up to7500 uses one native update,
 including the ordinary carry and rollover semantics.
 
-The5000-maximum follow-up changes only physical6J offsets08CD/08D1: rounding
+Historically, the5000-maximum follow-up changed only physical6J offsets08CD/08D1: rounding
 bias13->27 and divisor27->54. Code locations, instruction lengths and the
-fixed16-step divide stay intact. The old10000 score/display fallback remains
-allocated but cannot be reached by the current calculation. Recorded evidence
+fixed16-step divide stayed intact. The obsolete10000 display branch has since
+been reused by Act6;7500 still fits the native four-digit award. Historical evidence
 is in `../src/mspac-is-back/build/clearing-bonus-5000-verification.json`.
+
+The initial7500/75-second update is recorded in
+`../src/mspac-is-back/build/rules-7500-verification.json`. It changes only
+physical6J relative to its retained source-built predecessor, including the
+new one-second energizer tier on boards19-36. The existing centered four-pixel
+meter segment shows that duration; all graphics and PROM images remain exact.
+Its initial nearest-ten calculation was corrected to whole100-point steps;
+`../src/mspac-is-back/build/bonus-100-step-verification.json` records that fix.
 
 RAM4FC3/4 and4FC5/6 are player clocks;4FC7 clear latch;4FC8-CC formatting;
 4FCD sound ownership. All lie above initial SP4FC0, which grows downward.
@@ -99,10 +112,11 @@ Full capacities, physical byte order, daughterboard scrambling and compensated
 ## Evidence and limits
 
 `python tools/test_clearing_bonus.py` and `--installed` test the exact normal
-build archive and recorded clone-local overrides, checking hashes before/after.
-6041 isolated cases cover every frame through5400, later/saturated values,
+build and installed full merged archive, checking hashes before/after.
+5802 isolated cases cover every frame through4500, later/saturated values,
 all pause/mode gates, both players, four orientation/board boundaries, score
-carries/rollover/extra life, duplicate entry, the two lowercase rows,5000 maximum and half-up rounding ties,
+carries/rollover/extra life, duplicate entry, the two lowercase rows,7500 maximum,
+whole-second boundaries including every fraction of17 seconds and awards ending in00,
 resets, sound ownership, priority clearing-earned life jingles, retained
 ordinary extra-life jingles, and exact emitted white glyph pixels.
 

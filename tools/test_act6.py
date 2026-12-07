@@ -59,6 +59,8 @@ def main():
         if name=='pacman.6e':allowed.update(range(0xe46,0xe49))
         if name=='pacman.6j':
             allowed.update(range(0xc50,0xc80))
+            # Independently checked7500/75sec bonus and19-36 one-second duration.
+            allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
             allowed.update((0xde4,0xdea,0xded))
             # Only LD HL operand words in the unchanged hybrid helper body.
             allowed.update((*range(0x819,0x81b),*range(0x852,0x854),*range(0x86a,0x86c)))

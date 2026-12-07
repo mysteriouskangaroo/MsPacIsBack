@@ -31,11 +31,13 @@ def main():
             old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
             allowed={*range(0xaa1,0xab1),0xffe,0xfff}if name=='pacman.6f'else set()
+            # Separately source-guarded and lifecycle-tested bonus/duration helpers.
+            if name=='pacman.6j':allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
             assert len(old)==len(new)==size and differences<=allowed,(name,sorted(differences))
             changed[name]=len(differences)
         for old in(base/'assets').rglob('*'):
             if old.is_file():assert old.read_bytes()==(out/'assets'/old.relative_to(base/'assets')).read_bytes(),old
-    levels=[0]if args.quick else[0,5,6,7,8,9,14,15,16,17,18,36,53]
+    levels=[0]if args.quick else[0,5,6,7,8,9,14,15,16,17,18,26,27,36,53]
     cases=[(g,player,level)for level in levels for player in([0]if args.quick else[0,1])for g in range(4)]
     tag='reference'if args.reference else'reproduction'if args.reproduce_only else'installed'if args.installed else'built'
     if args.control:tag+='-control'

@@ -177,9 +177,10 @@
     }
   ],
   "clearing_bonus": {
-    "maximum_points": 5000,
-    "deadline_frames": 5400,
-    "round_to_points": 10,
+    "maximum_points": 7500,
+    "deadline_frames": 4500,
+    "step_points": 100,
+    "step_frames": 60,
     "ram": "4FC3-4FCD",
     "flash_half_period_frames": 30
   },

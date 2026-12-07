@@ -122,6 +122,11 @@ Blinky's original per-board Elroy/normal ratios and proportional tunnel slowdown
 Use the overall board, not the cycling maze number, to select the speed tier. Blue
 ghosts retain original frightened speed, using per-ghost 4DA7-4DAA flags.
 Returning eyes and house movement are explicitly excluded by the user.
+Full energizer duration is one second on boards19-27;28+ retains native
+reverse-only sentinel1. The24px HUD already has a four-pixel fill segment.
+Timed clearing awards use completed60-tick seconds:7500-100*floor(frames/60),
+clamped at zero. Every award ends in00; displayed17 sec must award5800.
+Do not restore nearest-ten rounding or partial-second deductions.
 
 Maze progression now repeats EIGHTEEN single-board presentations from a new game:
 1-4 native Ms. mazes1-4;5 original Pac-Man;6-9 mixtures1-4.

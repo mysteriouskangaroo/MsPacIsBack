@@ -3,13 +3,13 @@ local cpu=manager.machine.devices[":maincpu"];local mem=cpu.spaces.program
 local frame,index,started,traps=0,0,0,0
 local cases,failures,taps={},{},{}
 local function add(t)cases[#cases+1]=t end
-for t=0,5400 do add({kind="math",ticks=t})end
-for _,t in ipairs({5401,6000,65535})do add({kind="math",ticks=t})end
-for p=0,1 do for _,t in ipairs({0,255,256,5399,65534,65535})do
+for t=0,4500 do add({kind="math",ticks=t})end
+for _,t in ipairs({4501,5400,6000,65535})do add({kind="math",ticks=t})end
+for p=0,1 do for _,t in ipairs({0,255,256,4499,65534,65535})do
  for _,s in ipairs({0,2,3,4,12,14,24,32,36})do for _,pause in ipairs({0,1,2})do add({kind="tick",p=p,ticks=t,state=s,pause=pause,mode=3})end end
  for _,mode in ipairs({0,1,2})do add({kind="tick",p=p,ticks=t,state=3,pause=0,mode=mode})end
 end end
-for p=0,1 do for _,level in ipairs({0,9,17,52,53,54,255})do for _,t in ipairs({0,1,3,1800,2700,3600,5373,5394,5395,5400,65535})do
+for p=0,1 do for _,level in ipairs({0,9,17,52,53,54,255})do for _,t in ipairs({0,1,2,3,4,59,60,960,1019,1020,1021,1079,1080,1800,2700,3600,4496,4497,4498,4499,4500,65535})do
  for _,initial in ipairs({0,9950,999990})do add({kind="award",p=p,level=level,ticks=t,initial=initial})end
 end end end
 for p=0,1 do add({kind="reset",p=p})end
@@ -22,10 +22,10 @@ local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
 local function rw(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function bcd(a,n)local v,m=0,1;for i=0,n-1 do local x=mem:read_u8(a+i);v=v+m*((x&15)+10*(x>>4));m=m*100 end;return v end
 local function score(a,v)for i=0,2 do local d=v%100;mem:write_u8(a+i,(d//10)*16+d%10);v=v//100 end end
-local function bonus(t)return math.max(0,math.floor(500*(5400-t)/5400+0.5))*10 end
+local function bonus(t)return math.max(0,7500-100*math.floor(t/60))end
 local function finish()
  local e={};for _,s in ipairs(failures)do e[#e+1]=string.format('%q',s)end
- local f=assert(io.open('clearing-bonus-result.json','w'));f:write('{"passed":'..tostring(#failures==0)..',"cases":'..#cases..',"math_frames":5404,"decoder_trap_reads":'..traps..',"failures":['..table.concat(e,',')..']}');f:close();manager.machine:exit()
+ local f=assert(io.open('clearing-bonus-result.json','w'));f:write('{"passed":'..tostring(#failures==0)..',"cases":'..#cases..',"math_frames":4505,"decoder_trap_reads":'..traps..',"failures":['..table.concat(e,',')..']}');f:close();manager.machine:exit()
 end
 local function run(target,twice)
  local code={0xf3,0xcd,target&255,target>>8}
@@ -75,7 +75,9 @@ emu.register_frame_done(function()
  local c=cases[index]
  check(cpu.state.SP.value==0x4fc0 and cpu.state.IX.value==0x1357 and cpu.state.IY.value==0x2468,'stack/index registers')
  check(traps==0,'decoder trap')
- if c.kind=='math' then check(cpu.state.HL.value==bonus(c.ticks),'rounded award '..cpu.state.HL.value..' expected'..bonus(c.ticks))
+ if c.kind=='math' then
+  check(cpu.state.HL.value==bonus(c.ticks),'whole-second award '..cpu.state.HL.value..' expected'..bonus(c.ticks))
+  check(cpu.state.HL.value%100==0,'bonus must end in00')
  elseif c.kind=='tick' then
   local n=c.mode==3 and c.state==3 and c.pause==0 and c.ticks<65535 and 1 or 0
   check(rw(0x4fc3+2*c.p)==c.ticks+n,'pause/count/saturation')

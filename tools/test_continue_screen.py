@@ -16,7 +16,10 @@ def main():
     for name,_,_ in project.CHIPS:
         old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
         assert len(old)==len(new)
-        assert all(a==b or i in continue_offsets(name)for i,(a,b)in enumerate(zip(old,new))),name
+        allowed=continue_offsets(name)
+        # Separately source-guarded and lifecycle-tested bonus/duration helpers.
+        if name=='pacman.6j':allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
+        assert all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),name
     for old in (base/'assets').rglob('*'):
         if old.is_file():assert old.read_bytes()==(out/'assets'/old.relative_to(base/'assets')).read_bytes(),old
     cases=[('resume',0,0,1),('timeout',0,0,0)]if args.quick else[(action,player,level,credits)for action,player,level,credits in [

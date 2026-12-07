@@ -24,7 +24,7 @@ local function begin()
  mem:write_u8(0x4e00,3);mem:write_u8(0x4e04,3);mem:write_u8(0x4e13,c.n);mem:write_u8(0x4e09,c.player)
  word(0x4e0a,(c.hard==1 and 0x7d or 0x68)+math.min(c.n,c.hard==1 and 15 or 20))
  word(0x4fc0,0xbeef);mem:write_u8(0x4fc2,c.n~255)
- local seconds=c.n==0 and 6 or c.n<3 and 5 or c.n<5 and 4 or c.n<9 and 3 or c.n<18 and 2 or 0
+ local seconds=c.n==0 and 6 or c.n<3 and 5 or c.n<5 and 4 or c.n<9 and 3 or c.n<18 and 2 or c.n<27 and 1 or 0
  expected_duration=seconds==0 and 1 or 120*seconds
  stage="load";run({0,0xf3,0x06,0,0xcd,0x0e,0x07,0xcd,0xd0,0x97})
 end

@@ -62,14 +62,16 @@ Based on the original `mspacmnf` speedup-chip version.
 - Below the question-mark fruit explanation, the rules screen shows
   TIME BONUS FOR / COMPLETING LEVELS FAST! in
   the original font and paced reveal sequence.
-- Natural clears earn a speed bonus:5,000 points at zero elapsed time,
-  decreasing linearly to zero at90 seconds, rounded to the nearest10 points.
-  The timer uses the native60-tick game second, starts after READY and stops
+- Natural clears earn a speed bonus: 7,500 points at zero elapsed time,
+  decreasing by 100 points for each completed game second to zero at 75
+  seconds. Only whole 100-point increments are awarded: a displayed time of
+  17 sec awards 5800 points, including any fraction before 18 sec.
+  The timer uses the native 60-tick game second, starts after READY and stops
   on the final pellet. Energizer play counts; ghost-eating pauses, death
   animations and READY delays do not. Each player's time survives deaths and
   player changes, resetting only when that player clears a board.
 - The flashing maze's house shows two upright rows with actual values, such
-  as `45 sec` and `2500 pts!`, separated by an empty row. Eight half-flashes
+  as `45 sec` and `3000 pts!`, separated by an empty row. Eight half-flashes
   hold the results about four game seconds from the first blink, with white
   text visible through both flashing colors. The pre-blink pause is about0.2
   game seconds. Positive awards play three repetitions of the ORIGINAL
@@ -140,7 +142,8 @@ Board   Energizer Time  Ghost Speed                 Randomized reversal   Fruit
 16	    2	              50%                         12-19                  Banana-question
 17	    2               50%                         12-19                  Galaxian-question
 18	    2               50%                         12-19                  Apple-question
-19-36   0 (none)        60%                         5-12                  Continues rotation between 4 ? awards
+19-27   1               60%                         5-12                  Continues rotation between 4 ? awards
+28-36   0 (none)        60%                         5-12                  Continues rotation between 4 ? awards
 37-54   0 (none)        70%                         5-12                  Continues rotation between 4 ? awards
 
 

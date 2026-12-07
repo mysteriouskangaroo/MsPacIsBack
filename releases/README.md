@@ -15,6 +15,12 @@ Version 2.0.0 includes the revised four hybrid mazes and full fruit tours,
 the single stage-bonus icon and stage number, per-player continues with
 preserved stage progress/timers, and the returning-ghost eyes fix.
 
+The second release was refreshed on December 7, 2026 with the7,500-point
+clearing bonus, decreasing by100 points per completed game second (17 sec
+awards5,800). Its timer pauses during ghost-eating score animations.
+Energizers last one second on boards19-27 and give no blue time from28;
+ghost speeds remain+60% on19-36 and+70% on37-54.
+
 ## Chips needed
 
 For an original Pac-Man main board with the Ms. Pac-Man daughterboard,
