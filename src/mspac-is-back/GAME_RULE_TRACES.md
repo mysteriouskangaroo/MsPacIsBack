@@ -42,10 +42,10 @@ board threshold). Speed tiers stay60% through36 and70% from37; the existing
 HUD shows4 energy pixels on27 and zero on28. Boundary/lifecycle evidence is
 recorded in build/energizer-28-verification.json.
 Every life/board starts with420-tick deadlines through HIGH BC05. At240
-unpaused active ticks,0E46->BC50 starts pursuit with the first warning.
+unpaused active ticks,0E46->BC50 starts pursuit. The first warning begins at324 ticks.
 After the first reversal at420, HIGH BC00 selects27..34 seconds on1-5,
 19..26 on6-9,12..19 on10-18,5..12 on19+.0E62->2130 selects again at
-matched events. Energizer pauses and180-tick warning inputs remain native.
+matched events. Energizer pauses remain native; the renderer warns during the final96 ticks.
 
 875F selects nine fixed bonus stages, decrementing stage7/8 to repeat banana
 then select Galaxian. From board10,8128 refreshes live4E34..37 via9504 and
@@ -600,11 +600,12 @@ not physical-board timing or complete interactive gameplay validation.
 ## Timed reversal eye telegraph
 
 `08FA ->0E36` remains the original paused reversal scheduler; the renderer
-reads4DC1/4D86/4DC2 and changes only ghost sprite shadows for the last180 ticks.
+reads4DC1/4D86/4DC2 and changes only ghost sprite shadows for the last96 ticks.
 `15B4 ->15E6` replaces three inactive Pac-Man cutscene overrides and retains
 original cabinet flipping15BD. The helper skips decoder1600-1607, preserves
 registers/stack and uses no new RAM. All per-ghost blue/dead/house flags remain
-authoritative. Sixteen closed ticks per32 produce six complete warning pulses;
+authoritative. Two16-closed/16-open cycles followed by two8-closed/8-open
+cycles produce four warning pulses in the time of three normal cycles;
 two3x2 pen1 bars use cyan/red/blue/violet on red/pink/cyan/orange ghosts.
 Closed-frame bodies deepen to red184/0/0,pink184/71/174,teal71/184/174 and
 amber222/151/81; interiors are hollow during the pulse, leaving64/66 colored
@@ -627,20 +628,33 @@ Death animation actively selects duplicate38/39/3A/3E aliases. Selectors1317,
 134C. This frees bonus and warning art without changing native death pixels.
 The earlier alias change used6F/U5/5F; contrast adds6E/6H/5F/lookup4A/RGB7F. See
 `../../docs/GHOST_REVERSAL_WARNING.md` for code/graphics ownership and test limits;
-`build/ghost-blink-body-pulse-final-verification.json` records current evidence.
-The body-pulse follow-up changes only CPU6F163D's period mask3F->1F (plus
+`build/ghost-blink[-installed]-report.json` records current cadence evidence.
+The earlier body-pulse follow-up changed CPU6F163D's period mask3F->1F (plus
 startup checksum compensation), hollow5F39/3A interiors and four private
 lookup-body entries/two spare RGB entries. Instruction layout/cost, native
 scheduler and all other chips stay exact.
+
+The mixed-speed warning changes only CPU6F1633..1641 plus generated startup
+compensation. Remaining1..96 ticks map to elapsed0..95 using DEC L / LD A,5F /
+SUB L; carry rejects remaining0 or>96. CP40 skips ADD A,A during the first64
+ticks, retaining two16/16 cycles; final32 ticks double the phase for two8/8
+cycles. AND10 selects closed frames at remaining96..81,64..49,32..25,16..9.
+The helper uses exactly the existing bytes: fixed entry/exit and166D boundary,
+no new RAM. Normal closed paths add at most one nominal T-state; measured
+reversal IRQs remain covered by the focused tests. Pursuit onset, reversal
+deadlines, exclusions, graphics/PROMs and other chips are unchanged from the
+source-built blink-uniform-baseline. --reproduce-only verifies its four uniform
+pulses fail the mixed-speed expectations; normal/installed require16/16/8/8
+closed durations.
 
 
 ## Randomized reversals on every board
 
 Every life/board setup enters HIGH BC05 for a fixed420-tick opening deadline.
-The first warning begins at240 ticks (4 seconds);0E46->HIGH BC50 preserves
-the native counter store and changes4DC1 from0 to1 at that same boundary.
-Native AI gates2730/276C/27A9/27F1 test bit0 of4DC1; pursuit therefore starts
-with the warning rather than waiting for the first reversal. Both4D86 and
+Pursuit begins at240 ticks (4 seconds);0E46->HIGH BC50 preserves
+the native counter store and changes4DC1 from0 to1 at that boundary.
+Native AI gates2730/276C/27A9/27F1 test bit0 of4DC1. The first warning
+begins at324 ticks (5.4 seconds),1.6 seconds before the first reversal. Both4D86 and
 4D88 remain420, so changing phase does not change the first reversal time.
 The helper preserves all registers/flags, writes no reversal requests and
 draws no random value. Paused energizers return at0E3A before this hook.
@@ -651,10 +665,10 @@ are included.0837->2140 completes the original fourteen-byte difficulty LDIR,
 then installs the opening deadline, retaining native copy registers/flags.0E62->2130 gates
 active state3, calls the same picker and publishes native flags0E65 with
 HL0101. The picker gates mode3, preserves all registers and changes only
-4D86/88 deadlines and private counter4DC2=0. Phase0 before the first warning and
+4D86/88 deadlines and private counter4DC2=0. Phase0 before pursuit at240 and
 phase1 afterward preserve chase AI. No new RAM, per-frame random
 sampling, movement changes or wrap risk. Energizers pause the countdown;
-their immediate reversals do not select another interval. Eye lead stays180.
+their immediate reversals do not select another interval. Eye lead is96 ticks; pursuit timing is unchanged.
 
 2130/2140 wrappers remain inside bypassed legacy ActI;2120 trap, HUD216B and
 shared2195 remain intact. HIGH physical6J BC00..BC7F replaces unselected raw

@@ -9,14 +9,14 @@ local function add(n,slot,remaining,phase,kind,cabinet,full)
  cases[#cases+1]={level=n,slot=slot,remaining=remaining,foot=phase,kind=kind or "normal",cabinet=cabinet or 0,full=full or false}
 end
 for _,n in ipairs({0,13,29,45}) do for slot=0,1 do for remaining=0,240 do add(n,slot,remaining,remaining%2) end end end
-for n=0,255 do for _,remaining in ipairs({180,181}) do add(n,0,remaining,n%2) end end
-for slot=0,7 do for _,remaining in ipairs({0,1,8,12,13,20,21,172,173,180,181,255,256,512}) do add(29,slot,remaining,slot%2) end end
-for _,kind in ipairs({"blue","mixed_blue","eyes","house","exiting","dead_player","eating","attract","ready","intermission"}) do add(29,0,180,0,kind) end
-for _,n in ipairs({0,29,45,61}) do for cabinet=0,1 do for foot=0,1 do for _,remaining in ipairs({180,172,148,0}) do add(n,0,remaining,foot,"normal",cabinet,true) end end end end
-for _,n in ipairs({0,29}) do for _,remaining in ipairs({180,179,173,172,148,1,0}) do add(n,0,remaining,0,"tick",0,true) end end
-for slot=0,7 do add(29,slot,180,0,"tick-paused") end
+for n=0,255 do for _,remaining in ipairs({96,97}) do add(n,0,remaining,n%2) end end
+for slot=0,7 do for _,remaining in ipairs({0,1,8,12,13,20,21,80,81,96,97,255,256,512}) do add(29,slot,remaining,slot%2) end end
+for _,kind in ipairs({"blue","mixed_blue","eyes","house","exiting","dead_player","eating","attract","ready","intermission"}) do add(29,0,96,0,kind) end
+for _,n in ipairs({0,29,45,61}) do for cabinet=0,1 do for foot=0,1 do for _,remaining in ipairs({96,80,64,0}) do add(n,0,remaining,foot,"normal",cabinet,true) end end end end
+for _,n in ipairs({0,29}) do for _,remaining in ipairs({96,95,81,80,64,1,0}) do add(n,0,remaining,0,"tick",0,true) end end
+for slot=0,7 do add(29,slot,96,0,"tick-paused") end
 -- Complete MAME rasters for exact contrasting3x2 eyelids, native bodies and both foot phases.
-for _,n in ipairs({0,29}) do for foot=0,1 do add(n,0,180,foot,"art-closed",0,true);add(n,0,181,foot,"art-open",0,true) end end
+for _,n in ipairs({0,29}) do for foot=0,1 do add(n,0,96,foot,"art-closed",0,true);add(n,0,97,foot,"art-open",0,true) end end
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
 local function readword(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function call(code,a)for _,b in ipairs({0xcd,a&255,a>>8}) do code[#code+1]=b end end
@@ -48,7 +48,7 @@ local function begin()
   mem:write_u8(0x4da7+ghost,(c.kind=="blue" or c.kind=="mixed_blue" and ghost%2==0) and 1 or 0)
   mem:write_u8(0x4dac+ghost,c.kind=="eyes" and 1 or 0)
   mem:write_u8(0x4d2c+ghost,ghost);word(0x4d00+2*ghost,0x8064+ghost*0x1800)
-  c.stale_color=c.kind=="normal" and c.level==0 and c.remaining==179
+  c.stale_color=c.kind=="normal" and c.level==0 and c.remaining==95
   mem:write_u8(0x4c02+2*ghost,0x20+2*ghost+c.foot);mem:write_u8(0x4c03+2*ghost,c.stale_color and 0x11 or ({1,3,5,7})[ghost+1])
  end
  word(0x4d08,0x8080);mem:write_u8(0x4c0b,9)
@@ -87,7 +87,7 @@ emu.register_frame_done(function()
   for g=0,3 do check(mem:read_u8(0x4db1+g)==0,"energizer pause posted reversal") end
  else check(hex(0x4d00,0x200)==before,"renderer modified gameplay RAM") end
  local next_target=current_slot<7 and readword(0x4d86+current_slot*2) or -1
- local delta=next_target-now;local closed=delta>=1 and delta<=180 and ((180-delta)%32)<16
+ local delta=next_target-now;local closed=delta>=1 and delta<=96 and (delta>32 and ((96-delta)%32)<16 or delta<=32 and ((32-delta)%16)<8)
  closed=closed and c.kind~="tick-paused" and c.kind~="blue" and c.kind~="dead_player" and c.kind~="eating" and c.kind~="attract" and c.kind~="ready" and c.kind~="intermission"
  local actual={};local palettes={}
  for ghost=0,3 do

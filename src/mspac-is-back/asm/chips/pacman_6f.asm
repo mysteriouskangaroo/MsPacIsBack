@@ -662,15 +662,16 @@ GHOST_BLINK_WINDOW:
     LD A,H
     OR A
     JR NZ,GHOST_BLINK_DONE
-    LD A,L
-    DEC A
-    CP $B4
-    JR NC,GHOST_BLINK_DONE     ; only1..180 native game ticks (~3 seconds).
-    LD A,$B4
-    SUB L
-    AND $1F
-    CP $10
-    JR NC,GHOST_BLINK_DONE     ;16 closed/16 open: six full eye/body pulses in180 ticks.
+    DEC L                     ; H=0; remaining0 wraps toFF and fails range below.
+    LD A,$5F
+    SUB L                     ; A=96-remaining; carry excludes remaining0 or>96.
+    JR C,GHOST_BLINK_DONE      ; 96 ticks: same duration as three normal cycles.
+    CP $40
+    JR C,GHOST_BLINK_PHASE     ; first64 ticks: two16-closed/16-open cycles.
+    ADD A,A                   ; final32 ticks: two8-closed/8-open cycles.
+GHOST_BLINK_PHASE:
+    AND $10
+    JR NZ,GHOST_BLINK_DONE     ; closed spans96..81,64..49,32..25,16..9.
     LD A,($4DC0)
     ADD A,$39                 ; retain original two-phase foot animation.
     LD C,A

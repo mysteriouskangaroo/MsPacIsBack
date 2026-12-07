@@ -6,23 +6,34 @@ from test_hud_border import png
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--installed',action='store_true');args=parser.parse_args()
-    out=project.ROOT/'src/mspac-is-back/build';v=json.loads((out/'verification.json').read_text());info=v['deployment'] if args.installed else v
-    archive=Path(info['archive']);overrides=project.runtime_overrides(info)
-    assert v['status']=='passed' and v['packaged'] and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--installed',action='store_true');parser.add_argument('--reproduce-only',action='store_true');args=parser.parse_args()
+    assert not(args.installed and args.reproduce_only)
+    out=project.ROOT/'src/mspac-is-back/build';base=out/'blink-uniform-baseline'
+    v=json.loads(((base if args.reproduce_only else out)/'verification.json').read_text());info=v['deployment'] if args.installed else v
+    archive=base/'mame-roms/mspacman.7z'if args.reproduce_only else Path(info['archive']);overrides=project.runtime_overrides(info)
+    assert v['status']=='passed' and v['packaged'] and project.source_digest(base/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check():
         assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
-    check();runtime=out/('ghost-blink-installed' if args.installed else 'ghost-blink');runtime.mkdir(exist_ok=True)
+    check();runtime=out/('ghost-blink-uniform-reproduction'if args.reproduce_only else'ghost-blink-installed' if args.installed else 'ghost-blink');runtime.mkdir(exist_ok=True)
+    changed={}
+    if not args.reproduce_only and base.exists():
+        for name,_,size in project.CHIPS:
+            old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
+            differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
+            assert len(old)==len(new)==size and differences<=({*range(0x633,0x642),0xffe,0xfff}if name=='pacman.6f'else set()),(name,sorted(differences))
+            changed[name]=sorted(differences)
+        for old in(base/'assets').rglob('*'):
+            if old.is_file():assert old.read_bytes()==(out/'assets'/old.relative_to(base/'assets')).read_bytes(),old
     evidence=runtime/'ghost-blink-result.json';evidence.unlink(missing_ok=True)
     command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/ghost-blink.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=120);(runtime/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
-    r=json.loads(evidence.read_text());assert r['passed'],(len(r['failures']),r['failures'][:16])
+    r=json.loads(evidence.read_text())
     assert len(r['cases'])==2656,len(r['cases'])
     assert r['decoder_trap_reads']==0
     # Count actual rendered closes over the full warning on a fast-tier board.
-    # Six complete16-tick pulses fit even a300-tick (five-second) interval.
+    # First two cycles are16/16 ticks; final two are8/8, totaling96 ticks.
     by_tick={c['remaining']:c for c in r['cases'] if c['level']==29 and c['slot']==0 and c['kind']=='normal' and 1<=c['remaining']<=180}
     warning=[by_tick[t]for t in sorted(by_tick,reverse=True)]
     assert len(warning)==180
@@ -31,9 +42,16 @@ def main():
         if (c['frames'][0]&0x3f)in(0x39,0x3a):
             if not spans or spans[-1][-1]!=c['remaining']+1:spans.append([])
             spans[-1].append(c['remaining'])
-    assert [(s[0],s[-1],len(s))for s in spans]==[(180,165,16),(148,133,16),(116,101,16),(84,69,16),(52,37,16),(20,5,16)]
+    if args.reproduce_only:
+        assert not r['passed']and[(s[0],s[-1],len(s))for s in spans]==[(120,105,16),(88,73,16),(56,41,16),(24,9,16)]
+        check();project.write(out/'ghost-blink-uniform-reproduction-report.json',dict(passed=True,expected_regression=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],cases=len(r['cases']),actual_warning_pulses=len(spans),closed_ticks_per_pulse=16,failures=r['failures'][:16]))
+        print('PASS blink reproduction: previous uniform four-blink warning fails the mixed-speed expectations');return
+    assert r['passed'],(len(r['failures']),r['failures'][:16])
+    assert [(s[0],s[-1],len(s))for s in spans]==[(96,81,16),(64,49,16),(32,25,8),(16,9,8)]
+    assert all((c['frames'][0]&0x3f)not in(0x39,0x3a)for c in warning if c['remaining']>96)
     r['complete_warning_pulses']=len(spans)
-    r['closed_ticks_per_pulse']=16
+    r['closed_ticks_per_pulse']=[16,16,8,8]
+    r['warning_ticks']=96
     # Completed PNGs catch swapped graphics planes as well as incorrect colors,
     # silhouettes, foot phases, eyes and screen orientation on the real renderer.
     graphics=(out/'assets/5f').read_bytes()
@@ -80,8 +98,8 @@ def main():
     (live/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and live_evidence.exists(),run.stdout+run.stderr
     gameplay=json.loads(live_evidence.read_text());assert gameplay['passed'],gameplay['failures'][:12]
-    assert len(gameplay['life_rounds'])==2 and gameplay['first_warning_counter']==gameplay['initial_deadline']-180 and gameplay['decoder_trap_reads']==0
-    assert all(life['initial_deadline']==420 and life['first_warning']==life['pursuit_start']==240 for life in gameplay['life_rounds'])
+    assert len(gameplay['life_rounds'])==2 and gameplay['first_warning_counter']==gameplay['initial_deadline']-96 and gameplay['decoder_trap_reads']==0
+    assert all(life['initial_deadline']==420 and life['first_warning']==324 and life['pursuit_start']==240 for life in gameplay['life_rounds'])
     assert all(1620<=d<=2040 and d%60==0 for life in gameplay['life_rounds'] for d in life['intervals'])
     r['actual_gameplay']=gameplay
     # Run the complete original death state machine in the source-built fast
@@ -124,8 +142,8 @@ def main():
     r['native_death_frames_compared']=stop
     r['native_death_rasters_compared']=death_rasters
     r['native_death_raster_region']='Full224x272 playfield/scores; user-requested bottom HUD tested separately by test_hud_meters.py'
-    check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
+    check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,changed_bytes=changed,
         limits='RAM-seeded execution of packaged original scheduler/renderer, warning windows and exclusions; not full gameplay or physical timing.')
     (out/('ghost-blink-installed-report.json' if args.installed else 'ghost-blink-report.json')).write_text(json.dumps(r,indent=2)+'\n')
-    print('PASS ghost blink:',len(r['cases']),'warning-window/state/direction/foot/cabinet/rotation/scheduler cases; native game state/color shadows preserved; six eye/body pulses, deeper bodies and twelve contrasting eyelid pixels per ghost; no decoder-trap reads')
+    print('PASS ghost blink:',len(r['cases']),'cases;96-tick warning, two16/16 cycles then two8/8 cycles; pursuit240/reversal420 unchanged; no decoder traps')
 if __name__=='__main__':main()

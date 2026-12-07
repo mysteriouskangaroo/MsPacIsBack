@@ -30,7 +30,9 @@ def main():
         for name,_,size in project.CHIPS:
             old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            allowed={*range(0xaa1,0xab1),0xffe,0xfff}if name=='pacman.6f'else set()
+            # Separately validated mixed-speed warning is confined to1633..1641;
+            # returning-eye exclusions and helper entry/exit addresses stay intact.
+            allowed={*range(0xaa1,0xab1),*range(0x633,0x642),0xffe,0xfff}if name=='pacman.6f'else set()
             # Separately source-guarded and lifecycle-tested bonus/duration helpers.
             if name=='pacman.6j':allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
             assert len(old)==len(new)==size and differences<=allowed,(name,sorted(differences))

@@ -1,6 +1,6 @@
 # Timed reversal eye warning
 
-Normal roaming ghosts blink during the last180 scheduler ticks (about three
+Normal roaming ghosts blink during the last96 scheduler ticks (about1.6
 seconds) before a timed reversal. Each eye closes to a3x2-pixel bar, giving
 both eyes twelve colored pixels in total:
 
@@ -11,10 +11,12 @@ both eyes twelve colored pixels in total:
 | Cyan | Teal `(71,184,174)` | Blue `(33,33,255)` |
 | Orange | Amber `(222,151,81)` | Violet `(71,0,255)` |
 
-Six complete pulses run for sixteen closed/deeper-color ticks (about0.27
-seconds), alternating with16 open/normal-color ticks. Pulses begin at180,148,
-116,84,52 and20 ticks remaining; the last ends with5 ticks remaining. This
-provides six visible warnings even at the minimum five-second reversal interval.
+Four pulses run in the time of three normal cycles: the first two use16
+closed/deeper-color ticks and16 open/normal-color ticks; the final two use8
+closed and8 open ticks, exactly twice the speed. Closed spans are96..81,
+64..49,32..25 and16..9 ticks remaining. The final8 ticks show normal eyes
+before reversal. Total warning duration is96 game ticks (1.6 seconds),
+including the minimum five-second reversal interval.
 Normal open frames retain the original body colors, white eye outlines and
 blue pupils. Both native foot phases and silhouettes stay intact. Blinking
 stops when the reversal is requested.
@@ -25,10 +27,18 @@ body-color pixels instead of146/148, removing82 interior pixels in either
 foot phase. This makes a much stronger dark flash than changing the filled
 body color alone, while retaining each ghost's outline and moving feet.
 
-The body-pulse update changes only the renderer's period mask at163D from3F
-to1F, retaining its16-tick closed hold and identical instruction layout/cost.
-The scheduler and reversal intervals are unchanged. Current evidence is in
-`../src/mspac-is-back/build/ghost-blink-body-pulse-final-verification.json`.
+The mixed-speed warning changes only CPU6F1633..1641 and generated startup
+checksum compensation. DEC L / LD A,5F / SUB L computes elapsed0..95 and
+rejects remaining0 or>96 by carry. CP40 skips ADD A,A during the first64
+ticks; the last32 ticks double the phase. AND10 selects the closed half.
+The replacement fits exactly within the original block: all helper entry/exit
+addresses, decoder traps and fixed166D HUD boundary remain intact. Normal
+closed paths add at most one nominal T-state; fast paths retain the prior
+cost. Scheduler, pursuit onset, artwork, palettes and reversal deadlines are
+unchanged. The retained source-built `build/blink-uniform-baseline` reproduces
+four uniform flashes; `python tools/test_ghost_blink.py --reproduce-only`
+confirms it fails the new mixed-speed expectations. Current normal/installed
+reports are `../src/mspac-is-back/build/ghost-blink[-installed]-report.json`.
 
 The real reversal timer pauses during an energizer, so the warning stops then
 and resumes according to the remaining timer afterward. Blue ghosts, returning
@@ -40,9 +50,9 @@ scheduled request rather than changing when an individual ghost turns.
 
 ## Randomized timing on every board
 
-On every new board/life, blinking and pursuit start together after240 unpaused
-active-play ticks (4 seconds). The full180-tick warning precedes the first
-reversal at420 ticks (7 seconds). Each later reversal uses a fresh selection:
+On every new board/life, pursuit starts after240 unpaused active-play ticks
+(4 seconds). Blinking begins at324 ticks (5.4 seconds). The full96-tick warning
+precedes the first reversal at420 ticks (7 seconds). Each later reversal uses a fresh selection:
 
 | Overall boards | Whole game seconds, inclusive |
 | --- | --- |
@@ -54,7 +64,7 @@ reversal at420 ticks (7 seconds). Each later reversal uses a fresh selection:
 Every recurring interval gets a fresh selection; repeated values are allowed.
 The clock uses60 ticks per game second and pauses during energizer effects.
 Energizer-triggered reversals remain immediate and do not reroll or restart
-the timed interval. Normal roaming ghosts blink for the final180 ticks of
+the timed interval. Normal roaming ghosts blink for the final96 ticks of
 every chosen deadline. The shared events continue until the level ends.
 
 `0837 ->2140` completes the original fourteen-byte LDIR, preserving its return
@@ -69,7 +79,7 @@ no modulo bias; actual randomness depends on refresh-register timing and is
 not player-proof. It stores the result in4D86 and4D88 and resets only private
 scheduler counter4DC2. At0E46, HIGH BC50 retains the counter store and changes
 phase4DC1 from0 to1 exactly at240 ticks in gameplay mode3. Native AI's bit0
-tests then select pursuit alongside the first warning. Both opening deadlines
+tests then select pursuit. The first warning starts later at324 ticks. Both opening deadlines
 stay420, with no early reversal or random draw. Energizer pauses return before
 this hook. A/flags and all other registers are retained. Rebasing prevents16-bit
 wrap; native movement, energizer and elapsed-level state are untouched.
@@ -109,7 +119,7 @@ matches, inactive gates, preserved movement tables/registers/stack/flags and
 unrelated RAM, synthetic wrap, energizer pauses and warning boundaries.
 Opening cases check239/240/241-tick phase boundaries, pause/resume, unchanged
 deadlines and absence of an early reversal. Real frame runs require the first
-warning and pursuit to coincide at240 on both lives, with first reversal420.
+pursuit at240 and warning at324 on both lives, with first reversal420.
 Real main-loop tests complete earlier boards with seeded dot counts, then
 observe six events on each of two lives on boards1/5/6/9/10/18/19/30/53. Each
 event must match its preceding chosen delay; every active frame checks eye
@@ -201,9 +211,10 @@ and installed files, including all clone overrides:
 - 32 completed MAME ghost bitmaps match every expected pixel, including exactly
   twelve pixels of each ghost's contrasting line color, two3x2 bars, native
   silhouette/feet, hollow deeper-colored outlines and no remaining pupil-shaped pixels
-  while eyes are closed. The full180-tick fast-tier sweep must contain six
-  complete16-tick pulses and restore normal colors on open frames.
-- Real main-loop runs begin blinking180 ticks before each selected deadline
+  while eyes are closed. The full fast-tier sweep must contain four
+  pulses of16,16,8,8 closed ticks within96 ticks, no blinks before that window,
+  and normal colors on open frames.
+- Real main-loop runs begin blinking96 ticks before each selected deadline
   and match every reversal to its preceding chosen interval, including first
   intervals on both lives. Only the player position is seeded offscreen to
   prevent incidental deaths; the scheduler and ghosts run normally.

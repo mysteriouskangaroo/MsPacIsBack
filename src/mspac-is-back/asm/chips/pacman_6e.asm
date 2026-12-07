@@ -1699,7 +1699,7 @@ CONTINUE_REQUEST:
     DB $87 ; $0E41 | reference: add     a,a		; Double the index, this is used below for offset in the table
     DB $2A,$C2,$4D ; $0E42 | reference: ld      hl,(#4dc2)	; load HL with counter for ghost reversals
     DB $23 ; $0E45 | reference: inc     hl		; increment
-    CALL $BC50 ; $0E46: store counter; begin pursuit with first warning at240.
+    CALL $BC50 ; $0E46: store counter; begin pursuit at240; renderer warns from324.
     DB $5F ; $0E49 | reference: ld      e,a		; E := A
     DB $16,$00 ; $0E4A | reference: ld      d,#00		; D := #00
     DB $DD,$21,$86,$4D ; $0E4C | reference: ld      ix,#4d86	; load IX with start of difficulty table

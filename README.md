@@ -59,8 +59,9 @@ question-mark fruit icons on later stages. See [bonus behavior and checks](docs/
 and [stage display](docs/STAGE_HUD.md).
 
 Energizers last6 seconds on board1,5 on2-3,4 on4-5,3 on6-9,2 on10-18,
-and1 on19-27; they give no blue time from28. Each life/board starts pursuit and blinking
-together after4 seconds of unpaused active play, reverses at7 seconds, then
+and1 on19-27; they give no blue time from28. Each life/board starts pursuit
+after4 seconds of unpaused active play, begins blinking at5.4 seconds (1.6 seconds
+before the first reversal, two normal blinks followed by two at double speed), reverses at7 seconds, then
 uses the board-specific random reversal intervals.
 See the complete [board table](src/mspac-is-back/gamerules.md).
 

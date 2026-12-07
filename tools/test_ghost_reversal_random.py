@@ -38,14 +38,14 @@ def main():
         assert len(q['life_rounds'])==2
         for life in q['life_rounds']:
             events=life['events'];intervals=life['intervals']
-            assert len(events)==len(intervals)==6 and events[0]==life['initial_deadline'] and life['first_warning']==events[0]-180
-            assert life['initial_deadline']==420 and life['first_warning']==life['pursuit_start']==240
+            assert len(events)==len(intervals)==6 and events[0]==life['initial_deadline'] and life['first_warning']==events[0]-96
+            assert life['initial_deadline']==420 and life['first_warning']==324 and life['pursuit_start']==240
             assert all(minimum(board)<=d<=minimum(board)+420 and d%60==0 for d in intervals)
             assert events[1:]==intervals[:-1],life
-        assert q['first_warning_counter']==q['initial_deadline']-180 and q['decoder_trap_reads']==0 and 0<q['max_irq_cycles']<50688 and q['irq_samples']>=12,q
+        assert q['first_warning_counter']==q['initial_deadline']-96 and q['decoder_trap_reads']==0 and 0<q['max_irq_cycles']<50688 and q['irq_samples']>=12,q
         live.append(q)
     check();r.update(actual_gameplay=live,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
         limits='RAM-seeded source-built loader cases, native frame loop on boards1/5/6/9/10/18/19/30/53 after a seeded completion; not complete gameplay or physical timing.')
     (out/('ghost-reversal-random-installed-report.json' if args.installed else 'ghost-reversal-random-report.json')).write_text(json.dumps(r,indent=2)+'\n')
-    print('PASS reversal timing:2589 cases, fixed4-second warning/pursuit on both lives, all four tiers/all8 recurring delays/both players, counter wrap/pause/warning boundaries, six reversals per life on nine boards, death restart and board completion')
+    print('PASS reversal timing:2589 cases, pursuit240/warning324/reversal420 on both lives,96-tick mixed-speed warning, all tiers/delays/players, six reversals per life on nine boards, death restart and board completion')
 if __name__=='__main__':main()

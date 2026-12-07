@@ -1609,8 +1609,8 @@ BONUS_DECIMAL_SUBTRACT:
 ; physical reads here (37070/66973/3271/74359 frames). Preserve sound stream
 ; terminators3CDE/DF and all active low U7 music. No decoder traps in BC00.
 ; BC00 selects recurring random delays; BC05 installs a fixed opening420 ticks.
-; Both preserve native registers/flags and touch no new RAM. Opening warning
-; starts at240 ticks; BC50 switches phase0->1 then, starting pursuit with it.
+; Both preserve native registers/flags and touch no new RAM. BC50 starts
+; pursuit at240 ticks; the renderer warns from324 until reversal at420.
 RANDOM_REVERSAL_PICK EQU $+$8000
     PUSH AF
     LD A,1
@@ -1627,7 +1627,7 @@ RANDOM_REVERSAL_COMMON:
     LD A,($4E00)
     CP $03
     JR NZ,RANDOM_REVERSAL_PICK_DONE
-    LD HL,420 ; four seconds before blinking, then the full180-tick warning
+    LD HL,420 ; pursuit at240, blinking at324, reversal at420 (96-tick warning)
     DJNZ RANDOM_REVERSAL_PICK_STORE ; opening B=0->FF; recurring B=1->0
     LD A,($4E13) ; zero-based OVERALL board, independent of maze cycle
     LD HL,1620 ; boards1-5:27..34 seconds

@@ -30,8 +30,8 @@ local before,expected,table_after,target,stage,step,first,schedule,event_number,
 local cycles=4
 local opening_ticks={{clock=238,phase=0},{clock=239,phase=0,pause=true},
  {clock=239,phase=1},{clock=240,phase=1},{clock=240,phase=0,pause=true}}
-local ticks={{slot=0,left=181},{slot=0,left=180},{slot=0,left=172},{slot=0,left=1},{slot=0,left=0},
- {slot=1,left=181},{slot=1,left=180},{slot=1,left=172},{slot=1,left=1},{slot=1,left=0},{slot=1,left=180,pause=true}}
+local ticks={{slot=0,left=97},{slot=0,left=96},{slot=0,left=80},{slot=0,left=1},{slot=0,left=0},
+ {slot=1,left=97},{slot=1,left=96},{slot=1,left=80},{slot=1,left=1},{slot=1,left=0},{slot=1,left=96,pause=true}}
 local function begin()
  index=index+1;if index>#cases then finish();return end
  local c=cases[index]
@@ -100,7 +100,7 @@ emu.register_frame_done(function()
  elseif stage=="opening" then
   local t=opening_ticks[step]
   check(rw(0x4dc2)==t.clock+(t.pause and 0 or 1),"opening paused counter")
-  check(mem:read_u8(0x4dc1)==t.phase,"pursuit must start exactly with first warning at240")
+  check(mem:read_u8(0x4dc1)==t.phase,"pursuit must still start at240")
   check(rw(0x4d86)==420 and rw(0x4d88)==420,"pursuit must not reroll opening deadline")
   check(cpu.state.BC.value==0x1234,"opening transition register contract")
   for g=0,3 do check(mem:read_u8(0x4db1+g)==0,"pursuit must not request early reversal") end
@@ -135,11 +135,11 @@ emu.register_frame_done(function()
   local event=t.left==0 and not t.pause
   check(rw(0x4dc2)==(event and 0 or threshold-t.left-(t.pause and 1 or 0)),"paused clock or recurring rebase")
   local pursuit=t.slot==0 and not t.pause and rw(0x4dc2)==240
-  check(mem:read_u8(0x4dc1)==((event or pursuit) and 1 or t.slot),"native index / first-warning pursuit")
+  check(mem:read_u8(0x4dc1)==((event or pursuit) and 1 or t.slot),"native index / pursuit onset")
   for g=0,3 do
    check(mem:read_u8(0x4db1+g)==(event and 1 or 0),"native reversal flags")
    local left=t.left+(t.pause and 1 or 0)
-   local closed=left>=1 and left<=180 and ((180-left)%32)<16 and not t.pause
+   local closed=left>=1 and left<=96 and (left>32 and ((96-left)%32)<16 or left<=32 and ((32-left)%16)<8) and not t.pause
    if event then closed=false end
    check(mem:read_u8(0x4c02+2*g)==(closed and 0x39 or 0x20),"eye warning at chosen deadline")
   end

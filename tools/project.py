@@ -1029,7 +1029,7 @@ def build(args):
             if enabled[0xbdf0:0xbe1e]!=bytes.fromhex('f5d53a134e210100fe1b301c1178006bfe12301419fe09300f19fe05300a19fe03300519b720011922bd4dd1f1c9'):
                 raise ValueError('Board energizers must retain6/5/4/3/2/1 seconds through27 and reverse-only sentinel from28')
             checks.append('Board table:0779 calls BDF0 for6/5/4/3/2/1sec on1/2-3/4-5/6-9/10-18/19-27 and native sentinel1 from28; compact120-unit additions preserve AF/DE and fixedBDF0-BE1D allocation;97D0 uses16-bit4FC0/1 phase and4FC2 board;BDC0-BE4E helpers disjoint from maze pool ending BDBF; Elroy/native movement masks retained')
-            checks.append('Reversals: HIGH BC05 sets opening420-tick deadlines after native LDIR2140;0E46->BC50 starts pursuit with the warning at240 unpaused ticks, without reversing/rerolling; every timed match2130 uses BC00 for27..34sec on1..5,19..26 on6..9,12..19 on10..18,5..12 on19+; native reversal flags retained, no new RAM;2120 trap/2195 finish and low U7 music retained; HIGH-only helper ends before BC80')
+            checks.append('Reversals: HIGH BC05 sets opening420-tick deadlines after native LDIR2140;0E46->BC50 starts pursuit at240 unpaused ticks; mixed-speed warning starts at324, without reversing/rerolling; every timed match2130 uses BC00 for27..34sec on1..5,19..26 on6..9,12..19 on10..18,5..12 on19+; native reversal flags retained, no new RAM;2120 trap/2195 finish and low U7 music retained; HIGH-only helper ends before BC80')
         if manifest.get('stage_hud'):
             expected={'fruit_slots':1,'stage_label':'STAGE','meter_cells':4,'speed_track_pixels':21,'energy_track_pixels':24,'overlay_start':0x38d6,'overlay_end':0x390a}
             if manifest['stage_hud']!=expected:raise ValueError('Stage HUD metadata differs from the approved fixed layout')
@@ -1081,9 +1081,11 @@ def build(args):
                 raise ValueError('Ghost blink publication hook missing')
             if enabled[0x1600:0x1608]!=bytes.fromhex('0afe043804161018'):
                 raise ValueError('Ghost blink must preserve and skip decoder trap bytes1600-1607')
+            if enabled[0x1633:0x1642]!=bytes.fromhex('2d3e5f95382dfe40380187e6102024') or disabled[0x1633:0x1642]!=enabled[0x1633:0x1642]:
+                raise ValueError('Reversal warning must last96 ticks with two16/16 cycles then two8/8 cycles; pursuit and reversal deadlines stay unchanged')
             for address,frame in ((0x1317,0x34),(0x131f,0x35),(0x1327,0x36),(0x134c,0x36)):
                 if enabled[address]!=frame:raise ValueError('Death animation must use native original frames, never bonus/blink aliases')
-            checks.append('Ghost blink: source-built two-phase5F bodies with two3x2 eyelid bars; renderer-only helper skips1600-1607 traps; native warning/interval timing retained')
+            checks.append('Ghost blink: source-built two-phase5F bodies with two3x2 eyelid bars; renderer-only helper skips1600-1607 traps; 96-tick warning: two16/16 then two8/8 cycles; reversal deadlines retained')
         if blink_colors is not None:
             if enabled[0x00e0:0x00e4]!=bytes.fromhex('cd452100') or enabled[0x2145:0x216b]!=bytes.fromhex('dd21204cf5c5e521224c06047ee63fd639fe023009233e049087c604772b232310eae1c1f1c9'):
                 raise ValueError('Blink palettes require native sprite-buffer copy hook at00E0 and helper2145')

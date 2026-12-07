@@ -13,7 +13,7 @@ local initial=nil;local deadline=nil;local pursuit_start=-1;local round=1;local 
 local irq_start,max_irq,irq_samples,irq_reversal,max_any_irq=nil,0,0,false,0
 local function finish()
  if #events<6 then failures[#failures+1]="expected six actual timed reversals" end
- if first_warning~=initial-180 then failures[#failures+1]="warning did not begin180 ticks before first reversal" end
+ if first_warning~=initial-96 then failures[#failures+1]="warning did not begin96 ticks before first reversal" end
  if irq_samples<12 or max_irq>=50688 then failures[#failures+1]="IRQ frame budget exceeded or unmeasured" end
  local escaped={};for _,s in ipairs(failures) do escaped[#escaped+1]=string.format("%q",s) end
  local f=assert(io.open("ghost-blink-gameplay-result.json","w"))
@@ -86,11 +86,11 @@ emu.register_frame_done(function()
   seen_events=#events
   local clock=word(0x4dc2);local slot=mem:read_u8(0x4dc1)
   if #events==0 then
-   if slot~=(clock>=240 and 1 or 0) then failures[#failures+1]="pursuit did not start with first warning" end
+   if slot~=(clock>=240 and 1 or 0) then failures[#failures+1]="pursuit did not start at240 ticks" end
    if slot==1 and pursuit_start<0 then pursuit_start=clock end
   elseif slot~=1 then failures[#failures+1]="pursuit lost after reversal" end
   local delta=word(0x4d86+slot*2)-clock
-  local expected=slot<7 and delta>=1 and delta<=180 and ((180-delta)%32)<16 and mem:read_u8(0x4da6)==0
+  local expected=slot<7 and delta>=1 and delta<=96 and (delta>32 and ((96-delta)%32)<16 or delta<=32 and ((32-delta)%16)<8) and mem:read_u8(0x4da6)==0
   local shapes={};local blink=false
   for g=0,3 do
    local shape=mem:read_u8(0x4c02+2*g)&0x3f;shapes[#shapes+1]=shape
@@ -107,12 +107,12 @@ emu.register_frame_done(function()
    end
   end
   if blink and first_warning<0 then first_warning=clock end
-  if clock==239 or clock==240 or clock==248 then screen:snapshot("warning-counter-"..clock..".png") end
+  if clock==239 or clock==240 or clock==323 or clock==324 or clock==332 or clock==387 or clock==388 or clock==395 or clock==396 or clock==403 or clock==404 or clock==411 or clock==412 then screen:snapshot("warning-counter-"..clock..".png") end
   records[#records+1]=string.format('{"counter":%d,"index":%d,"shapes":[%s]}',clock,slot,table.concat(shapes,","))
   if #events>=6 and clock>=200 then
-   if tonumber(events[1])~=initial or first_warning~=initial-180 or #loads~=#events then failures[#failures+1]="recurring life timing mismatch" end
+   if tonumber(events[1])~=initial or first_warning~=initial-96 or #loads~=#events then failures[#failures+1]="recurring life timing mismatch" end
    for i=2,#events do if tonumber(events[i])~=tonumber(loads[i-1]) then failures[#failures+1]="next event missed freshly selected deadline" end end
-   if pursuit_start~=240 or pursuit_start~=first_warning then failures[#failures+1]="first warning and pursuit must coincide at240 ticks" end
+   if pursuit_start~=240 or first_warning~=324 then failures[#failures+1]="pursuit240 / warning324 / reversal420 timing mismatch" end
    rounds[#rounds+1]='{"initial_deadline":'..initial..',"first_warning":'..first_warning..',"pursuit_start":'..pursuit_start..',"events":['..table.concat(events,",")..'],"intervals":['..table.concat(loads,",")..']}'
    if round==1 then
     round=2;waiting=true;left_active=false;mem:write_u8(0x4da5,1);mem:write_u8(0x4dc5,0);mem:write_u8(0x4dc6,0);return

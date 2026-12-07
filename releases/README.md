@@ -20,6 +20,9 @@ clearing bonus, decreasing by100 points per completed game second (17 sec
 awards5,800). Its timer pauses during ghost-eating score animations.
 Energizers last one second on boards19-27 and give no blue time from28;
 ghost speeds remain+60% on19-36 and+70% on37-54.
+The reversal warning now gives two normal blinks followed by two at double
+speed, taking the time of three normal blinks (96 game ticks, about1.6 seconds).
+Pursuit onset and timed reversal deadlines are unchanged.
 
 ## Chips needed
 

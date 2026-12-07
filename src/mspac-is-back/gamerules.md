@@ -14,13 +14,14 @@ Based on the original `mspacmnf` speedup-chip version.
   including in tunnels and while flashing. Each ghost's own blue flag controls
   the bonus, so non-blue ghosts can stay fast while others are blue.
 - Returning eyes and movement inside the ghost house retain their speed.
-- Normal roaming ghosts give six eye and body warning pulses during the final
-  180 game ticks (about 3 seconds) before a scheduled reversal, even when the
+- Normal roaming ghosts give four eye and body warning pulses during the final
+  96 game ticks (about 1.6 seconds) before a scheduled reversal, even when the
   interval is only 5 seconds. Closed eyes become two 3x2-pixel bars: cyan on
   the red ghost, red on pink, blue on cyan, and violet on orange. Bodies become
   hollow outlines in dark red, dark pink, teal and amber; feet stay visible.
-  Each pulse lasts 16 ticks (about 0.27 seconds), alternating with 16 ticks of
-  normal eyes and body colors. Foot animation stays native. The warning pauses with the energizer/reversal
+  The first two pulses each use16 closed/16 open ticks; the last two use
+  8 closed/8 open ticks, twice the speed. Four blinks take the time of three
+  normal blinks. Open frames retain normal eyes and body colors. Foot animation stays native. The warning pauses with the energizer/reversal
   timer and excludes blue ghosts, returning eyes, house movement and cutscenes.
 - Repeat eighteen presentations: native Ms. mazes1-4, original Pac-Man,
   four hybrid mazes, then those same nine geometries rotated180 degrees.
@@ -85,16 +86,16 @@ Based on the original `mspacmnf` speedup-chip version.
   checks contact before and after its additional step.
 - Energizer blue time follows the table - native difficulty is obsolete.
   No-blue energizers retain the native reverse-only timer value1, not zero.
-- After each new level or life, the first blinks and pursuit begin together
-  after 240 unpaused game ticks (4 seconds of active play). The first timed
-  reversal follows the full180-tick warning, at420 ticks (7 seconds).
+- After each new level or life, pursuit begins after240 unpaused game ticks
+  (4 seconds of active play), and the first blinks begin at324 ticks (5.4 seconds).
+  The first timed reversal follows the full96-tick warning, at420 ticks (7 seconds).
   Later timed reversals use fresh random whole-second intervals:
   27-34 seconds on boards1-5,19-26 on6-9,
   12-19 on10-18 and5-12 on19+. Both endpoints are included; repeats are possible.
   One schedule requests reversal for all four ghosts, continuing until the
   level ends. Energizer effects pause the countdown; their immediate reversals
   do not restart it or draw another interval. Eye warnings follow the actual
-  paused schedule and begin three game seconds before each timed reversal.
+  paused schedule and begin1.6 game seconds before each timed reversal.
 - HUD speed fills are8/13/18/21 of21 pixels for the33/50/60/70% tiers.
   These are user-approved approximate cached steps, reusing the existing art.
   The70% boost fills the meter;
@@ -118,8 +119,8 @@ Based on the original `mspacmnf` speedup-chip version.
 
 ## Board Parameter Configuration
 
-The reversal ranges below apply after the fixed opening warning/pursuit at
-4 seconds and first reversal at7 seconds on every board and life.
+The reversal ranges below apply after the fixed opening pursuit at4 seconds, warning at
+5.4 seconds and first reversal at7 seconds on every board and life.
 
 Board   Energizer Time  Ghost Speed                 Randomized reversal   Fruit
         (seconds)       (% incr of stock board 1)   interval (seconds)    (score)

@@ -373,8 +373,9 @@ color tests. Preserve native actor, HUD, door, flashing and tunnel behavior.
 
 Use the real paused scheduler0E36:4DC1 indexes thresholds4D86;4DC2 is its
 absolute counter and4DA6 pauses it. Enabled Ms.Pac-Man0E5C resets the index to1,
-so never assume Pac-Man's seven-phase sequence. For remaining1..180 ticks,
-close eyes for16 of each32 ticks, six complete pulses beginning exactly180 ticks before
+so never assume Pac-Man's seven-phase sequence. Warn for the final96 ticks:
+two16-closed/16-open cycles, then two8-closed/8-open cycles, four pulses in
+the time of three normal cycles (1.6 seconds), beginning exactly96 ticks before
 the scheduled reversal. Change sprite shadows only; never the timer, reversal
 flags, direction, collision or speed. Exclude inactive play, death/ghost-eaten
 pauses, global energizers, individual blue/dead ghosts and house states!=1.
@@ -388,8 +389,12 @@ x4..6/9..11,y6..7. MAME's first plane is the HIGH pen bit; eyelid=pen1,
 body=pen3, unused pupil=pen2. Cyan/red/blue/violet lines contrast with the
 red/pink/cyan/orange ghosts. Closed frames deepen the bodies to red184/0/0,
 pink184/71/174,teal71/184/174,amber222/151/81; open frames restore native colors.
-Normal eyes and ALL native palettes remain intact. Only CPU6F163D period-mask
-operand changes3F->1F for this faster cadence; instruction cost/layout stays exact.
+Normal eyes and ALL native palettes remain intact. Mixed-speed cadence is
+confined to CPU6F1633..1641: DEC L / LD A,5F / SUB L gates remaining1..96;
+CP40 / JR C skips doubling for the first64 ticks; ADD A,A doubles only the
+final32 ticks; AND10 selects the closed half. All helper entry/exit addresses
+and instruction layout outside this block stay fixed. Pursuit onset and
+reversal deadlines are unchanged; no new RAM or graphics/PROM modifications.
 Closed-frame interiors are hollow: remove pen3 above row12 when all eight
 neighbors remain inside the filled silhouette. Retain exact native bottom
 three foot rows12..14, the outline and12 eye-bar pixels. Result:64/66 body
@@ -430,8 +435,8 @@ inverted-speed checks. Physical board/chip/timing review remains required.
 
 ## Randomized reversals on every board
 
-Each new life/board installs420-tick deadlines through HIGH BC05: the first
-warning and pursuit start together at240 unpaused active-play ticks (4sec),
+Each new life/board installs420-tick deadlines through HIGH BC05: pursuit starts
+at240 unpaused active-play ticks (4sec), the first warning at324 (5.4sec),
 and the first reversal follows at420 (7sec).0E46->HIGH BC50 preserves the
 native counter store and changes phase0->1 exactly at240 in gameplay mode3;
 both opening slots stay420, with no early reversal or random draw.
@@ -442,9 +447,9 @@ inclusive endpoints. Sample physical Z80 R low3 once per selection, no frame RNG
 0E62->2130 gates active state3, calls the same picker, restores HL0101 and
 publishes native reversal flags at0E65. Picker gates gameplay mode3, preserves
 AF/BC/DE/HL/IX/IY and writes only4D86/88 deadlines and scheduler counter4DC2=0.
-Keep phase0 until the first warning at240 and phase1 thereafter for chase AI.
+Keep phase0 until pursuit starts at240 and phase1 thereafter for chase AI.
 Rebasing prevents16-bit overflow. Preserve energizer pauses, immediate pellet
-reversals (which do not reroll the timed delay), and180-tick eye warnings.
+reversals (which do not reroll the timed delay), and96-tick mixed-speed eye warnings.
 No new RAM or ordinary-frame RNG. Retain2120..27 trap and2195 shared finish.
 HIGH BC00..BC7F replaces inactive raw Pac-Man music, independent of live low U7
 music:2CC1 uses low3BC8/CC/D0 pointers, while clearing cues select HIGH BB80
