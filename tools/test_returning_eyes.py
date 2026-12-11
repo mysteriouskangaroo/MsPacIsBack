@@ -35,6 +35,11 @@ def main():
             allowed={*range(0xaa1,0xab1),*range(0x633,0x642),0xffe,0xfff}if name=='pacman.6f'else set()
             # Separately source-guarded and lifecycle-tested bonus/duration helpers.
             if name=='pacman.6j':allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
+            # Accept-only score reset in existing continue padding; separately
+            # source-guarded and tested for both players/high-score preservation.
+            if name=='pacman.6j':allowed.update((*range(0x997,0x99a),*range(0x9b7,0x9c7)))
+            # One orphan credit glyph cleared on saved-maze redraw/handoff.
+            if name=='pacman.6j':allowed.update((*range(0x8b6,0x8bb),*range(0x9c7,0x9d1)))
             assert len(old)==len(new)==size and differences<=allowed,(name,sorted(differences))
             changed[name]=len(differences)
         for old in(base/'assets').rglob('*'):

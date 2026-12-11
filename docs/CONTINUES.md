@@ -9,11 +9,16 @@ remain in use.
 The matching player's Start button spends one BCD credit and restores the DIP
 configured starting lives. A fresh press is required: a held button or the
 other player's Start does not spend credits. Free play requires no credit.
-Continuing resumes that same player's stage, score, extra-life-earned state,
-remaining dots/energizers and stage stopwatch. The opponent stays saved.
+Accepting a continue resets that player's score to zero and immediately redraws
+the native score header. Their stage, extra-life-earned state, remaining
+dots/energizers and stage stopwatch stay saved. The opponent's score and high
+score remain intact. Offers, coins, rejected Start presses and timeout never
+reset scores.
 Repeated continues are allowed. On expiry, the original player handoff or
 final GAME OVER/attract transition runs. Completing stage54 remains a victory
 and offers no continue.
+An expired run stays retired for the rest of that game. The surviving player
+may continue alone; the other Start button never joins or takes over a prompt.
 
 The screen keeps scores, identifies PLAYER ONE/TWO, shows GAME OVER,
 CONTINUE?, the count, INSERT COIN and PRESS START. Native credits replace the
@@ -29,6 +34,20 @@ its first invocation draws the offer through B92A. Drawing is separated from
 the existing expensive pellet-save IRQ. Later invocations handle inputs and
 the60-video-tick divider. Zero reaches092B/state6 and original0940. Accept
 sets state9 without swapping players, using native0988 and saved240-bit dots.
+Before that handoff, B996's CALL B9B7 retires the offer and uses native2B0B
+to select4E80 or4E84. It clears exactly three packed-BCD bytes, leaves the
+fourth-byte extra-life flag intact, then tail-jumps native2AAF to redraw the
+accepting player's six score cells. It never calls the scoring/extra-life
+award path or touches4E88 high score. This16-byte helper occupies existing
+read-audited padding B9B7-B9C6, within the original continue allocation.
+Relative to its preceding build, the score-reset portion changes only19 bytes
+in physical6J: the three-byte call and16-byte helper. All other chips match.
+The saved-maze enqueue at B8B6 now tail-jumps B9C7 to blank4033, the native
+credit ones digit in the gap left of lives. It restores the caller's AF and
+queues the original task00/01. Native life drawing replaces the tens digit
+at4034. This also clears the gap when a timed-out player hands off to their
+opponent; the credit counter and all scores remain untouched. The ten-byte
+tail uses the remaining audited padding B9C7-B9D0, before maze data B9D2.
 No executable RAM, new tasks, hardware latch, interrupt masking or larger
 physical chips are required.
 
@@ -58,13 +77,25 @@ variation comments are in AnnotateMsPacManContinue.java.
 Run python tools/test_continue_screen.py, also --installed. Cases exercise
 both players, native/hybrid/rotated stages and stage54 death, full timeout,
 coin resets/held coin/partial coins, BCD credit boundaries, wrong/held Start,
-free play, repeated continues, sequential two-player offers, service and
+free play, repeated continues for both players, sequential two-player offers, service and
 ordinary-life/demo exclusions. Compare physical chips/assets against the
 saved source-built predecessor. The stage54 victory itself is covered by
 test_act6.py and natural/rack54-board checks. Continue IRQs must fit within
 one50688-cycle video frame; separately compare the pre-existing dot-save
 IRQ with the retained predecessor instead of attributing its existing
 overrun to the new UI. Reports include both measurements and stack bounds.
+Each scenario seeds distinct nonzero scores for both players and high score;
+acceptance must zero only the three selected score bytes and the visible
+header, preserving the opponent, high score and both extra-life flags. The
+zero must survive the saved-maze/READY redraw. Repeated continues reseed a
+nonzero score to prove each accepted credit resets it again.
+Check blank credit-gap cells throughout READY and active gameplay, including
+the handoff after timeout. The two-player case starts with one credit: P1's
+timeout leaves it available, then P2's accepted continue spends exactly that
+one credit. Check the real counter before any P2 fixture setup.
+Then end P2's solo run and require final game over without reviving P1.
+Press the other Start during both players' timeout offers; it must have no
+effect, including P2 Start while P1's offer still has one available credit.
 
 Also run source-only unit/build checks, HUD/question-mark icons, board/rack
 starts, rotated saved dots, intermissions/finale, ghost/bonus and attract

@@ -25,7 +25,8 @@ local last_count,timeout_frame,coin_frame,coin_resets=0,0,0,0
 local irq_start,max_irq,min_sp=nil,0,0x4fc0
 local irq_detail=""
 local service_seen=false;local active_since=nil
-local resumes=0
+local resumes,score_resets=0,0
+local p1_retired,solo_ending=false,false
 local max_continue_irq,irq_continue=0,false
 local max_eyes_irq,irq_eyes=0,false
 local eyes=nil
@@ -38,10 +39,15 @@ local function finish()
  local f=assert(io.open('continue-screen-result.json','w'))
  f:write(string.format('{"passed":%s,"action":%q,"player":%d,"level":%d,"offer_frame":%d,"timeout_frame":%d,"resume_frame":%d,"resumes":%d,"coin_resets":%d,"max_irq_cycles":%d,"max_continue_irq_cycles":%d,"min_sp":%d,"countdown":[%s],"failures":[',tostring(#failures==0),action,player,level,offer,timeout_frame,resume,resumes,coin_resets,max_irq,max_continue_irq,min_sp,table.concat(counts,',')))
  for i,s in ipairs(failures)do f:write((i>1 and','or'')..string.format('%q',s))end
- f:write('],"max_eyes_irq_cycles":'..max_eyes_irq..',"eyes":'..(eyes and eyes.json()or'null')..'}');f:close();manager.machine:exit();phase='done'
+ f:write('],"score_resets":'..score_resets..',"max_eyes_irq_cycles":'..max_eyes_irq..',"eyes":'..(eyes and eyes.json()or'null')..'}');f:close();manager.machine:exit();phase='done'
 end
 local function text(a,s)
  for i=1,#s do check(mem:read_u8(a-32*(i-1))==s:byte(i),'continue text '..s)end
+end
+local function seed_score(a,n,anchor)
+ local s=string.format('%06d',n)
+ for i=0,2 do local d=n%100;mem:write_u8(a+i,(d//10)*16+d%10);n=n//100 end
+ for i=1,6 do mem:write_u8(anchor-i+1,tonumber(s:sub(i,i)))end
 end
 emu.register_frame_done(function()
  frame=frame+1
@@ -60,6 +66,10 @@ emu.register_frame_done(function()
  elseif frame==800 then(two and start2 or start1):set_value(1)
  elseif frame==804 then start1:set_value(0);start2:set_value(0)end
  local mode,state=mem:read_u8(0x4e00),mem:read_u8(0x4e04)
+ if p1_retired and mode==3 then
+  check(mem:read_u8(0x4e09)==1,'retired player1 rejoined player2 solo run')
+  check(mem:read_u8(0x4e42)==0,'retired player1 saved run became active again')
+ end
  if phase=='boot'and mode==3 and state==3 then
   -- Redraw the selected native/hybrid/rotated board through native state09.
   mem:write_u8(0x4e13,level);mem:write_u8(0x4e09,player);mem:write_u8(0x4e04,9)
@@ -77,6 +87,11 @@ emu.register_frame_done(function()
   local power=mem:read_u16(hybrid.power_pointer(level));if hybrid.rotated(level)then power=0x8400-power end
   mem:write_u8(power,0x40);dots[power]=0x40
   mem:write_u8(0x4e0e,8)
+  -- Nonzero scores expose the old bug; retain unequal opponent/high scores
+  -- and both native extra-life flag states while clearing only three bytes.
+  seed_score(0x4e80,123450,0x43fc);mem:write_u8(0x4e83,1)
+  seed_score(0x4e84,234560,0x43e9);mem:write_u8(0x4e87,0)
+  seed_score(0x4e88,345670,0x43f2)
   score=bytes(0x4e80,12);other=bytes(0x4e38,46)
   clock=mem:read_u16(0x4fc3+2*player)
   mem:write_u8(0x4e6e,credits)
@@ -115,12 +130,14 @@ emu.register_frame_done(function()
     if n==10 and last_count<10 then coin_resets=coin_resets+1;coin_frame=frame end
     last_count=n
    end
-   if action=='resume'or action=='returning-eyes'or action=='real-death'or action=='freeplay'or action=='repeat'or(action=='both-players'and player==1)then
+   if action=='resume'or action=='returning-eyes'or action=='real-death'or action=='freeplay'or action=='repeat'or(action=='both-players'and player==1 and not solo_ending)then
     if elapsed==90 then matching:set_value(1)elseif elapsed==94 then matching:set_value(0)end
-   elseif action=='wrong-start'then
+   elseif action=='wrong-start'or action=='both-players'then
     if elapsed==60 then wrong:set_value(1)elseif elapsed==64 then wrong:set_value(0)end
     if elapsed==90 then check(mem:read_u8(0x4e6e)==credits,'wrong start spent credit')end
-    if elapsed==150 then matching:set_value(1)elseif elapsed==154 then matching:set_value(0)end
+    if action=='wrong-start'then
+     if elapsed==150 then matching:set_value(1)elseif elapsed==154 then matching:set_value(0)end
+    end
    elseif action=='coin-reset'or action=='two-coins'then
     if elapsed==210 then coin:set_value(1)elseif elapsed==280 then coin:set_value(0)end
     if elapsed==290 then check(coin_resets==1,'held coin repeatedly reset countdown')end
@@ -136,10 +153,16 @@ emu.register_frame_done(function()
   else
    matching:set_value(0);wrong:set_value(0);coin:set_value(0)
    if n==0 and state==6 then
+    check(bytes(0x4e80,12)==score,'timeout reset a score')
     timeout_frame=frame;check(frame-offer==600,'countdown did not last600 video ticks');phase='timeout'
    elseif n==0 and state==9 then
     resume=frame;resumes=resumes+1;phase='resume'
-    check(bytes(0x4e80,12)==score,'scores changed on continue')
+    local offset=4*player
+    score=score:sub(1,offset)..string.rep(string.char(0),3)..score:sub(offset+4)
+    check(bytes(0x4e80,12)==score,'continue must zero only the accepting score and preserve flags/opponent/high score')
+    local anchor=player==0 and 0x43fc or 0x43e9
+    check(bytes(anchor-5,6)==string.char(0,0,0x40,0x40,0x40,0x40),'continued score header did not redraw zero')
+    score_resets=score_resets+1
     check(bytes(0x4e38,46)==other,'opponent changed on continue')
     check(mem:read_u8(0x4e14)==mem:read_u8(0x4e6f),'configured lives not restored')
     local expected=(action=='freeplay'and credits)or(action=='coin-reset'or action=='two-coins')and 0 or credits==0x10 and 9 or credits-1
@@ -147,7 +170,14 @@ emu.register_frame_done(function()
    else check(false,'unexpected offer exit');finish()end
   end
  elseif phase=='resume'then
+  -- Native CREDIT's ones digit is in the eight-pixel gap just left of lives,
+  -- outside the meter redraw. Check READY as well as the first active frame.
+  if mem:read_u8(0x4006)==string.byte('S')then
+   check(mem:read_u8(0x4033)==0x40,'credit digit remains beside lives after continue')
+   check(mem:read_u8(0x402a)==0x40,'credit text remains beside bonus after continue')
+  end
   if mode==3 and state==3 then
+   check(bytes(0x4e80,12)==score,'score reset did not survive saved-maze/READY redraw')
    check(mem:read_u8(0x4e13)==level and mem:read_u8(0x4e09)==player,'stage/player changed on continue')
    for a,glyph in pairs(dots)do check(mem:read_u8(a)==glyph,'maze progress changed at'..string.format('%04x',a))end
    check(mem:read_u8(0x4006)==string.byte('S'),'stage HUD not restored')
@@ -157,14 +187,31 @@ emu.register_frame_done(function()
    elseif action=='returning-eyes'then
     eyes=dofile(root..'/tests/returning-eyes-support.lua').new(mem,hybrid,level,tonumber(os.getenv('MSPAC_EYES_GHOST')or'0'),check,screen)
     eyes.begin(frame);phase='ghost-eyes'
+   elseif action=='both-players'then
+    -- P1 already retired; P2's one-credit continue works alone. On their
+    -- next final-life loss, expire the offer and require final game over.
+    solo_ending=true;credits=mem:read_u8(0x4e6e)
+    check(credits==0,'player2 solo continue must spend the single credit')
+    phase='redraw';seeded=frame;active_since=nil
    else finish()end
   end
  elseif phase=='ghost-eyes'then
   if eyes.tick(frame)then finish()end
  elseif phase=='timeout'then
-  if action=='other-player'or action=='both-players'then
+  if solo_ending then
+   if mode==1 or mode==2 then
+    check(mem:read_u8(0x4e6e)==credits,'solo timeout consumed credits');finish()
+   end
+  elseif action=='other-player'or action=='both-players'then
+   if mode==3 and mem:read_u8(0x4006)==string.byte('S')then
+    check(mem:read_u8(0x4033)==0x40,'credit digit remains on opponent handoff')
+   end
    if mode==3 and state==3 and mem:read_u8(0x4e09)~=player then
-    if action=='both-players'then player=1;matching=start2;wrong=start1;phase='redraw';seeded=frame;active_since=nil
+    check(mem:read_u8(0x4e6e)==credits,'player1 timeout consumed the credit needed by player2')
+    if action=='both-players'then
+     check(credits==1,'two-player handoff must use exactly one available credit')
+     p1_retired=true
+     player=1;matching=start2;wrong=start1;phase='redraw';seeded=frame;active_since=nil
     else finish()end
    end
   elseif mode==1 or mode==2 then

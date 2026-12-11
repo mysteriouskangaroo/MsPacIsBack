@@ -1261,10 +1261,7 @@ HYBRID_BEGIN_BOARD_BODY:
     XOR A
     LD ($4F00),A
 HYBRID_BEGIN_ENQUEUE:
-    POP AF
-    RST $28
-    DB $00,$01
-    RET
+    JP BOARD_CLEAR_CREDIT+$8000 ; blank the credit digit before any saved-maze redraw.
     ASSERT $ <= $38BB
     DS $38BB-$,$00
 ; END GENERATED HYBRID 37CB
@@ -1404,7 +1401,7 @@ CONTINUE_P1:
     LD ($4E6E),A
 CONTINUE_ACCEPT:
     XOR A
-    LD ($4FCF),A
+    CALL CONTINUE_RESET_SCORE+$8000
     LD A,($4E6F)
     LD ($4E14),A
     DEC A
@@ -1421,6 +1418,30 @@ CONTINUE_CLOCK:
     DEC (HL)
     RET NZ
     JP $092B
+CONTINUE_RESET_SCORE:
+; Accepted matching Start only. Keep the opponent, high score and per-player
+; extra-life flag (fourth byte) intact. Native2B0B selects4E80 or4E84.
+    LD ($4FCF),A              ; caller supplies zero: retire this offer once.
+    CALL $2B0B
+    XOR A
+    LD (HL),A
+    INC HL
+    LD (HL),A
+    INC HL
+    LD (HL),A
+    EX DE,HL                 ; DE points at the current player's high BCD byte.
+    JP $2AAF                 ; redraw only that score, without a scoring award.
+BOARD_CLEAR_CREDIT:
+; Native2BC9 puts the credit ones digit at4033, in the gap left of lives.
+; Neither the saved-maze clear nor gameplay meters overwrite that cell.
+; Called by HYBRID_BEGIN_ENQUEUE for accepts AND timeout/player handoffs.
+; Keep every caller register and the original task00/01 queue operation.
+    LD A,$40
+    LD ($4033),A
+    POP AF                    ; restore HYBRID_BEGIN_BOARD_BODY's saved AF.
+    RST $28
+    DB $00,$01
+    RET
     ASSERT $ <= $39D2
     DS $39D2-$,0
 ; BEGIN GENERATED HYBRID 39D2

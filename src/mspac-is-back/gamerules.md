@@ -53,8 +53,9 @@ Based on the original `mspacmnf` speedup-chip version.
   of energizers remaining; active moving fruit keeps its sampled award.
 - Each player's ordinary last-life death offers a10-second continue. An accepted
   coin resets it to10; a fresh press of that player's Start spends one credit
-  (free in free play), restores configured lives and resumes the same saved
-  stage/score/maze. Timeout hands off normally. Stage54 victory stays final.
+  (free in free play), resets that player's score to zero, restores configured
+  lives and resumes the same saved stage/maze/stopwatch. The opponent's score
+  and high score remain intact. Timeout hands off normally. Stage54 victory stays final.
 - Walls, dots, power pellets, completion totals, fruit routes and ghost scatter
   destinations follow that shared layout selection.
 - Overall level, difficulty, fruit selection, palette/intermission progression

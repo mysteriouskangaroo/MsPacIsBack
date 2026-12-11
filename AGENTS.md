@@ -700,7 +700,8 @@ to exit. Merely releasing it does not exercise the service-exit grid.
 Ordinary last-life0919 now requests a continue through0934/state5. State5
 dispatch06CC points HIGH B957; first-divider0 initializes B92A on the next
 IRQ, separate from expensive native dot-save2487. Restore configured lives,
-retain stage/score/extra-life flag/saved dots and energizers/stopwatch/opponent,
+clear only the accepting player's three score bytes and redraw native zero;
+retain high score/stage/extra-life flag/saved dots and energizers/stopwatch/opponent,
 and set state9 without swapping the current player when accepting. Timeout
 092B/state6 retains0940's native handoff. Stage54 victory bypasses0919 and
 never offers a continue. No continue after an ordinary nonfinal life/demo.
@@ -711,6 +712,16 @@ Native coin conversion02DF calls BA80: mode3/state5/active offer only, reset
 restore displaced A=(4E6B), preserve BC/DE/HL. Held coins do not loop-reset.
 Match fresh active-low Start bits5/6 to4E09; spend ONE BCD credit or free play.
 New-game BE9B clears15 bytes4FC3..4FD1. Keep both player states intact.
+AcceptB996 calls B9B7: native2B0B selects4E80/4E84, clear three BCD bytes,
+then2AAF redraws only that header. The fourth-byte extra-life flag stays.
+Never clear scores on offers, coins, rejected Start presses or timeout.
+Saved-maze enqueue B8B6 tail-jumps B9C7 to blank the native credit ones digit
+at4033, outside the gameplay meters. Restore AF and original task00/01; the
+life redraw replaces tens4034. Cover accepts and timeout/player handoffs,
+with no score/credit RAM changes. Keep B9C7-B9D0 inside the audited padding.
+Test P1 timeout with one credit, then P2 acceptance consuming exactly one;
+assert the native credit counter before reseeding P2 and check gap4033
+throughout restored READY/play, including after timeout handoff.
 
 Allocate only audited inactive physical6J HIGH B92A-B9D1 and BA4F-BAE1.
 Independent LOW U7392A diagnostics and3A4F Easter-egg data remain exact;

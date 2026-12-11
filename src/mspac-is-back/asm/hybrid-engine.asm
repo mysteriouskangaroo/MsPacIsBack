@@ -186,7 +186,4 @@ HYBRID_BEGIN_BOARD_BODY:
     XOR A
     LD ($4F00),A
 HYBRID_BEGIN_ENQUEUE:
-    POP AF
-    RST $28
-    DB $00,$01
-    RET
+    JP BOARD_CLEAR_CREDIT+$8000 ; blank the credit digit before any saved-maze redraw.

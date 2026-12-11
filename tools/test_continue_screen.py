@@ -27,7 +27,7 @@ def main():
         ('timeout',0,0,0),('timeout',1,9,1),('other-player',0,7,0),('held-start',0,0,1),
         ('wrong-start',0,7,1),('wrong-start',1,9,1),('no-credit',0,0,0),('coin-reset',0,9,0),
         ('coin-reset',1,17,0),('two-coins',0,7,0),('freeplay',0,9,0xff),('freeplay',1,17,0xff),
-        ('real-death',0,0,1),('real-death',1,9,1),('repeat',0,7,2),('both-players',0,0,1),('nonlast',0,0,1),('demo',0,0,0),('service',0,9,0)]]
+        ('real-death',0,0,1),('real-death',1,9,1),('repeat',0,7,2),('repeat',1,17,2),('both-players',0,0,1),('nonlast',0,0,1),('demo',0,0,0),('service',0,9,0)]]
     if args.scenario:cases=[case for case in cases if case[0]==args.scenario];assert cases
     def run(case,baseline=False):
         action,player,level,credits=case
@@ -48,6 +48,7 @@ def main():
     before={(r['player'],r['level']):r['max_irq_cycles']for r in native}
     for r in results:
         assert r['max_continue_irq_cycles']<50688,r
+        assert r['score_resets']==r['resumes'],r
         if r['action']!='both-players':assert r['max_irq_cycles']<=before[r['player'],r['level']]+2048,('native death path grew unexpectedly',r,before)
     assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
     project.write(out/('continue-installed-report.json'if args.installed else'continue-screen-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],installed=args.installed,cases=results,native_baseline=native,limits='Real coin/start/IRQ/game-over paths with seeded board/final-life/credits. Not complete interactive gameplay or physical I/O/timing validation.'))

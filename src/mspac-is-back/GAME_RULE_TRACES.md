@@ -1019,9 +1019,12 @@ count/divider. A held coin has no repeated conversions.
 
 B957 detects active-low Start press edges, selects bit5/6 from current4E09,
 and spends exactly one BCD credit with ADD99/DAA unless free-play4E6B=0.
-Restore4E6F lives into4E14 and count-1 into4E15, clear4FCF and set state9.
-Native0988 redraws this same player's saved maze; scores, board, extra-life
-earned flag, stage timer and opponent remain. Timeout clears middle/state6
+On accepted Start, B996 calls HIGH B9B7: clear4FCF, use native2B0B to select
+4E80/P1 or4E84/P2, zero exactly three BCD bytes and redraw via native2AAF.
+The fourth-byte extra-life flag, opponent and high-score bytes4E88-4E8A stay
+untouched. Restore4E6F lives into4E14 and count-1 into4E15, then set state9.
+Native0988 redraws this same player's saved maze; board, extra-life earned
+flag and stage timer remain. Timeout never resets scores; it clears middle/state6
 and retains0940's original player swap/final game-over. Stage54 finale
 0456 enters0940 directly and never offers a continue. New-game BE9B clears
 15 bytes through4FD1. All new RAM is above the downward-growing4FC0 stack.
@@ -1031,6 +1034,14 @@ with independent LOW U7 diagnostics/Easter-egg data unchanged. Failure text
 390A-3929, stack table3AE2-3AF3 and renderer3AF4-3B07 remain. Only CPU6E/6J
 change; artwork/maze/fruit data stay exact. See ../../docs/CONTINUES.md and
 AnnotateMsPacManContinue.java for allocation, source and validation limits.
+
+Native2BC9 writes the credit ones digit at4033, in the gap left of lives.
+The saved-maze/task00/01 clear excludes the bottom HUD, and gameplay meter
+and life draws leave4033 untouched, explaining the lingering number. Before
+queuing that original task, B8B6 now tail-jumps B9C7: write blank40 at4033,
+POP AF saved by the begin-board helper, then native RST28/task00/01 and RET.
+This covers accepted continues and timeout/opponent handoffs. Life drawing
+overwrites the credit tens at4034; scores and credit RAM are never changed.
 
 ## Energizers while eyes are already returning
 
