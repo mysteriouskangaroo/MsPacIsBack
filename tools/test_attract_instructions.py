@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse, hashlib, json, os, subprocess, tempfile
 import project
+from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from stage_hud_test_support import stage_hud_offsets
 from continue_test_support import continue_offsets
 from maze_test_support import maze_data_offsets
@@ -81,7 +82,7 @@ def main():
     allowed['u7'].update(project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in (*range(0x3b08,0x3b2a),*range(0x3ce0,0x3d00),0x3e86,0x3e87))
     for name,_,_ in project.CHIPS:
         allowed.setdefault(name,set()).update(collision_changes(name)) # Separately tested collision body/overlay/constants.
-        allowed[name].update(stage_hud_offsets(name)|continue_offsets(name))
+        allowed[name].update(stage_hud_offsets(name)|continue_offsets(name)|stock_cpu_offsets(name))
         allowed[name].update(maze_data_offsets(name))
         allowed[name].update(ghost_collision_changes(name)) # Separately tested movement checkpoint.
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()
@@ -92,7 +93,7 @@ def main():
     changed.update(range(0x260,0x270)) # Guarded unused quote -> question mark.
     for name,_ in project.ASSETS:
         before=(baseline/'assets'/name).read_bytes();after=(out/'assets'/name).read_bytes()
-        assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in project.GHOST_BLINK_ASSET_OFFSETS.get(name,set()) and (name!='5e' or i not in changed)),name
+        assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in (project.GHOST_BLINK_ASSET_OFFSETS.get(name,set())|stock_asset_offsets(name)) and (name!='5e' or i not in changed)),name
     def run(action,rompath,reference=False):
         where=runtime/('baseline' if reference else action);where.mkdir(parents=True,exist_ok=True)
         evidence=where/'attract-instructions-result.json';evidence.unlink(missing_ok=True)
@@ -150,7 +151,7 @@ def main():
         x,y,b,p=item['x'],item['y'],item['base'],item['color']
         base={0x7c:0xa0,0x7d:0xa4,0x7e:0xa8,0x7f:0x78}.get(b,b)
         for dx,dy,g in ((0,0,b if b in range(0x7c,0x80) else b+1),(8,0,base),(0,8,base+3),(8,8,base+2)):
-            assert_tile(x+dx,y+dy,g,19 if b==0x7f and dx==dy==0 else p)
+            assert_tile(x+dx,y+dy,g,p)
     for item in spec['score_icons']:
         x,y=item['x'],item['y'];native=project.sprite_pixels(sprites,item['sprite'])
         for g,(dx,dy) in zip(item['glyphs'],((8,0),(0,0),(8,8),(0,8))):

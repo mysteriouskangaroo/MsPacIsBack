@@ -854,6 +854,11 @@ def build(args):
             if assembled.returncode:raise ValueError('Ghost blink assembly failed: '+assembled.stdout+assembled.stderr)
             blink_patch=target.read_bytes()
             if len(blink_patch)!=128:raise ValueError('Ghost blink sprite strip must be128 bytes')
+        if manifest.get('stock_color_proms') and any(manifest.get(k) for k in ('palette_patch','risk_palette_patch','ghost_blink_colors')):
+            raise ValueError('Stock color PROMs cannot be combined with color PROM patches')
+        if manifest.get('stock_color_proms'):
+            for retired in ('surprise-palette.bin','risk-palette.bin','ghost-blink-colors.bin'):
+                (output/'assets'/retired).unlink(missing_ok=True)
         blink_colors=None
         color_settings=manifest.get('ghost_blink_colors')
         if color_settings:
@@ -999,7 +1004,7 @@ def build(args):
             checks.append('Act6 game-over cleanup: B418->38BC in separately audited U7 tail38BC-38DB; retire4FCE/4F00 before native2675/2400, draw only FINAL SCORE record384C and copy winning score viaB3DA, return A0 for existing life retirement; native0940 owns GAME OVER/credits/opponent continuation; no new RAM/I/O/graphics or decoder-trap access')
             if enabled[0xb32a:0xb343]!=bytes.fromhex('2a0c4f7dfe8b200423220c4ffe94ca43b3fe93caf2b3c3a334'):
                 raise ValueError('Act6 must run native six-channel clapper and skip only F7 title erase')
-            if enabled[0xb3ab:0xb3da]!=bytes.fromhex('3a024fc614e67f1e27fe203805fe6038082f0f0f0fe603180c0f0f0fe60321b438d75f3e0316402152420e02cd9c38'):raise ValueError('Act6 baby must rise, hold for two spins, then descend upright')
+            if enabled[0xb3ab:0xb3da]!=bytes.fromhex('3a024fc614e67f1e27fe203805fe6038082f0f0f0fe603180c0f0f0fe60321b438d75f3e0316402152420e18cd9c38'):raise ValueError('Act6 baby must rise, hold for two spins, then descend upright')
             cursor=0x3818
             for line in finale['lines']:
                 x,y,text=line['x'],line['y'],line['text']
@@ -1093,6 +1098,11 @@ def build(args):
             if enabled[0x00e0:0x00e4]!=bytes.fromhex('cd452100') or enabled[0x2145:0x216b]!=bytes.fromhex('dd21204cf5c5e521224c06047ee63fd639fe023009233e049087c604772b232310eae1c1f1c9'):
                 raise ValueError('Blink palettes require native sprite-buffer copy hook at00E0 and helper2145')
             checks.append('Blink colors: spare palettes04/06/08/0A retain native red/pink/cyan/orange bodies; cyan/red/blue/violet eyelids only for copied frames39/3A; one unused RGB04 becomes violet; game color shadows/normal eyes and all other PROM entries retained')
+        if manifest.get('stock_color_proms'):
+            for address,expected in ((0x2145,'dd21204cf5c5e521224c06047ee63fd639fe023009233e049087c601772b232310eae1c1f1c9'),(0x227e,'011802'),(0xb3d5,'0e18'),(0xb437,'3e09323a47'),(0x817a,'2c36092dc9')):
+                if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):
+                    raise ValueError(f'Stock palette selection changed at{address:04X}')
+            checks.append('Stock color PROMs: retain supplied4A and7F exactly; white blink eyelids/native01/03/05/07 bodies, baby Galaga native18 cyan/pink/yellow, Galaxian question native09 yellow with red/yellow fruit preserved; no new code/RAM/timing or game-rule changes')
         if bonus_patches:
             if enabled[0x875f:0x8768]!=bytes.fromhex('cd0495cd3380c37087') or enabled[0x87b2:0x87b5]!=bytes((0x38,9,13)):
                 raise ValueError('Energizer bonus selector/table differs from reviewed mapping')
@@ -1216,6 +1226,10 @@ def build(args):
                         raise ValueError('Native cold-boot/service alignment grid artwork was overwritten')
             for asset_name,data in assets.items():
                 (output/'assets'/asset_name).write_bytes(data)
+            if manifest.get('stock_color_proms'):
+                for name in ('82s126.4a','82s123.7f'):
+                    if assets[name]!=(inputs/name).read_bytes():raise ValueError('Stock color PROM modified: '+name)
+                result['stock_color_proms_preserved']=True
             deployment_settings=config().get('deployment',{})
             if deployment_settings.get('tree')==args.tree:
                 archive,package_report=make_game_archive(chips,assets,manifest.get('package_names',{}),output)

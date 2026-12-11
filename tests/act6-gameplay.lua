@@ -133,7 +133,7 @@ emu.register_frame_done(function()
     check(digits()==string.format('%6d',current.expected),'dedicated final score readout')
     check(hex(0x4f50,12)=='20012203240526072d091909','six cast sprite frames/palettes')
     check(hex(0x4ff2,12)=='8001880390059807b4096409','six actual hardware sprite selectors/palettes')
-    for _,item in ipairs({{0x42d2,0x1b,0x16},{0x42b2,0x1d,9},{0x4252,nil,2}})do
+    for _,item in ipairs({{0x42d2,0x1b,0x16},{0x42b2,0x1d,9},{0x4252,nil,0x18}})do
      local found=0
      for row=0,4 do
       local g=mem:read_u8(item[1]+row)

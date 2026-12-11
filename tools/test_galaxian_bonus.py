@@ -44,7 +44,7 @@ def main():
             tiles=list(range(code,code+4));colors=[color]*4
             if n>=9:
                 tiles[1]=0x7c+((n-9)&3)
-                if index==7:colors[1]=0x13
+                if index==7:colors[1]=9
             assert c['tiles']==bytes(tiles).hex() and c['colors']==bytes(colors).hex(),c
             assert c['lives']=='5a'*20,c
     assert seen==set(range(9,256)) and masks==set(range(16))
@@ -64,7 +64,7 @@ def main():
     mark={(0,0),(1,0),(2,0),(2,1),(1,2),(1,4)}
     for name,native in reference['native_history'].items():
         grid=reference['risk_history'][name]
-        assert all(grid[y][x]==('W' if (x,y) in mark else native[y][x]) for y in range(16) for x in range(16))
+        assert all(grid[y][x]==(('Y' if name=='galaxian' else 'W') if (x,y) in mark else native[y][x]) for y in range(16) for x in range(16))
         assert all(native[y][x]=='.' for x,y in mark)
     art=[];rendered={}
 
@@ -82,7 +82,7 @@ def main():
         art.append(sample['name'])
     for fruit in ('apple','pear','banana','galaxian'):
         actual=rendered['icon-risk-'+fruit]
-        assert all(actual[x,y]==0xdedeff for x,y in mark)
+        assert all(actual[x,y]==(0xffff00 if fruit=='galaxian' else 0xdedeff) for x,y in mark)
         fruit_pixels={p:c for p,c in actual.items() if p not in mark}
         native=rendered['icon-galaxian' if fruit=='galaxian' else 'icon-native-'+fruit]
         assert normalize(fruit_pixels)==native,fruit

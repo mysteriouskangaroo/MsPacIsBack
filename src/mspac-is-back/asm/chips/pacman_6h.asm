@@ -165,7 +165,7 @@ RANDOM_REVERSAL_LOAD:
 ; Former padding after the shared reversal loader;2140 tail-jumps away.
 ;00E0 calls after native4C02->4C22 copy and BEFORE priority swaps. Recolor
 ; only the copied closed-eye frames, never persistent game color shadows.
-; Ghost slot selects spare04/06/08/0A; next frame is copied fresh. Do not
+; Ghost slot selects stock01/03/05/07; next frame is copied fresh. Do not
 ; derive identity from native colors: those may lag a blue-to-normal transition.
 GHOST_BLINK_BUFFER_COLORS:
     LD IX,$4C20 ; displaced00E0 contract; preserve all other caller registers
@@ -185,7 +185,7 @@ GHOST_BLINK_BUFFER_CLOSED:
     LD A,4
     SUB B ; loop count4/3/2/1 -> ghost index0/1/2/3
     ADD A,A
-    ADD A,4 ; private palette04/06/08/0A, independent of stale native colors
+    ADD A,1 ; native palette01/03/05/07: white eyelids, unchanged body colors
     LD (HL),A
     DEC HL
 GHOST_BLINK_BUFFER_NEXT:
@@ -356,7 +356,7 @@ SURPRISE_REVEAL:
     XOR A
     LD ($4C0B),A               ; first reveal; later closing frames use tile lifetime.
     LD HL,SURPRISE_ALIEN_TILES
-    LD BC,$0202                ; two tiles spanning seven-by-eight baby-sized pixels.
+    LD BC,$0218                ; stock cyan/pink/yellow; no modified color PROM.
     CALL DRAW_MISSY_TILES
 MISSY_DECORATIONS_DONE:
     POP HL

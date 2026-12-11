@@ -10,8 +10,8 @@ CI must use -SkipPackaging and must not read ROM inputs, package, deploy, or
 run MAME. Never commit supplied inputs, downloaded tools, intermediate images,
 or complete ROM archives.
 The user explicitly requested committable physical release images under
-releases/YYYYMMDD/. Generate these with release.ps1: keep the eleven dated
-chip images only in each folder, with the chip README
+releases/YYYYMMDD/. Generate these with release.ps1: keep the nine dated program/graphics
+chip images only (historical releases retain their eleven files) in each folder, with the chip README
 at releases/README.md. Release-generation instructions belong in the main README.
 Build logs and verification records stay under build/, not releases/.
 Never put mspacman.7z or any complete ROM archive in releases/; the complete
@@ -69,7 +69,8 @@ first archive backup under build/deployment-backup/; never overwrite it.
 The user requested deleting obsolete ZIPs; retire conflicting loose sets
 outside rompath with recoverable backups. release.ps1 must validate the local
 tested FULL merged archive and reject a package that does not preserve the
-original structure, then copy only the eleven physical chip images to releases/.
+original structure, then copy only the nine program/graphics images to releases/ for stock-PROM builds.
+Keep both supplied color PROMs unchanged in the complete local package.
 
 Use tools/test_mame_package.py for isolated/installed checks, multiple MAME
 versions and real service entry/exit. Older clone-local-override packaging
@@ -265,10 +266,11 @@ the outward-facing older boy, and1D/1E his sister including her red bow.
 Assemble their144 bytes from asm/graphics/missy.asm even with -SkipPackaging;
 CI must not read supplied graphics to build this patch. Normal packaging
 merges only into blank supplied glyphs, then emits the complete 4096-byte 5E.
-Assemble graphics/surprise-palette.asm even with -SkipPackaging. During
-normal packaging replace only four blank palette02 entries of PROM4A with
-00/05/07/09 and emit the full256-byte physical chip. Verify the actually loaded
-lookup PROM in MAME. A real board needs replacement4A as well as5E/CPU chips.
+Use stock palette18 for Baby Galaga in ActV and Act6: cyan/pink/yellow.
+Keep its existing pen art, geometry, motion and lifetime; former orange accents
+become native pink. Do not assemble/apply the historical surprise-palette patch.
+Both4A and7F must match the locally supplied stock PROMs byte for byte.
+Verify the actual loaded lookup/RGB in MAME; physical boards retain both PROMs.
 Keep all intermission sprite artwork intact; the Galaxian bonus below reuses
 only5F aliases38/3E. Primary7F and U7 remain unchanged. No extra RAM or sprite slot is allocated. The
 physical-ROM invariant applies to the new CPU helpers and character output.
@@ -307,25 +309,24 @@ were duplicate aliases of34/36. Their death selectors must use34/36 instead
 (1317/134C, including U5 overlay804C); normal-player/scene selectors stay native. Normal packaging verifies those duplicates before replacement;
 CI assembles all new assets from source without reading graphics inputs.
 5E78-7B is fixed Galaxian. Risk7C..7F are exact native top-left fruit corners
-plus a3x5 white? atx0..2,y0..4 (six previously empty pixels). Other three
+plus a3x5? atx0..2,y0..4 (six previously empty pixels): white for apple/pear/banana, yellow for Galaxian. Other three
 quadrants reuse native A0/A4/A8/78 quartets; no fruit pixels/size/colors change.
-Use native palettes14/17/16/09. Only risk Galaxian's top-left uses palette13,
-00/01/09/0F at physical4A004C-004F: native red/yellow plus white. Palette13 was
-black and had zero writes during the recorded93-board baseline audit, including
-all five intermissions. Keep Surprise palette02 unchanged and emit the full
-256-byte4A. CI assembles graphics/risk-palette.asm without ROM inputs.
+Use native palettes14/17/16/09, including Galaxian's question corner09.
+Remap only7F pen indices to preserve every native fruit RGB pixel, adding six
+yellow question pixels. No new PROM palette: stock09 cannot combine red,
+yellow and white. The user selected yellow in place over a separate white mark.
 Risk corners7C..7F must be blank before patching and absent from live maze
 output.6E/6F stay original blanks. Blank data does not imply a free glyph:
 FD is live invisible maze filler. Never allocate HUD artwork inC0-FF; preserve
 that whole set except the six earlier rotated copiesC2-C7. Emit full4096-byte
 5E/5F outputs; run emitted-glyph and wall-bitmap regressions.
-Primary7F and sound PROMs stay unchanged;4A includes palette02 and13 patches.
+Both color PROMs4A/7F and both sound PROMs stay unchanged.
 
 The HUD shows one full-sized stage bonus and overall STAGE01-54. See
 docs/STAGE_HUD.md.8150 calls38DE: fixed8060 pairs on1-9; question-mark
 apple/pear/banana/Galaxian maximum pairs38ED..38F4 on10+, independent of
 remaining energizers.80F0 preserves full-size fruit artwork;0FF1 recognizes
-palette pointer38F4 and817A colors only the Galaxian question corner white.
+palette pointer38F4 and817A retains native09 for its yellow question corner.
 Drawing changes no gameplay RAM. Actual release875F calls9504 then8033/8128
 for the energizer-dependent fruit award. Keep HUD quadrant order/upright art.
 
@@ -334,7 +335,7 @@ Risk/history helpers use only reviewed U5 padding8030-8047,8060-807F,
 80B0-80BF,80F0-80FF,8108-810F,8128-813F,8150-815F,8170-817F,81B0-81BF,
 81E8-81EF, all outside
 40 overlay source windows and decoder traps. Preserve adjacent live bytes.
-CI source-builds four64-byte bonus strips and the four-byte palette13 strip
+CI source-builds four64-byte bonus strips; no color-PROM patches
 with no ROM inputs.8769-876F reuses the skipped old bonus-random body.
 Run tools/test_galaxian_bonus.py and --installed, existing intermission,
 rotation/READY, maze, inverted ghost-speed and board-color tests. Bonus checks
@@ -350,7 +351,7 @@ sufficient. Real board-start tests must reject HUD glyphs outside4002-400B/
 4022-402B on all93 starts, including rotations and intermission handoffs.
 
 Risk-icon visual requirement: normal fruit artwork must match pixel-for-pixel
-at native size and RGB colors. Only the six white pixels of a3x5? may be added,
+at native size and RGB colors. Only six question pixels may be added (white for three fruits, yellow for Galaxian),
 in empty upper-left space. Compare against the actual normal icons rendered
 from the packaged5E/4A, not only a hand-authored fixture. Never approximate the
 fruit silhouettes or force all four into a shared palette.
@@ -386,9 +387,8 @@ The helper reuses inactive Pac-Man-only15E6-1686 bodies (Ms.Pac-Man counters
 bytes, the1688 overlay and168C player entry. All registers/stack are preserved;
 no new RAM.5F39/3A hold native20/21 bodies/feet with two3x2 eyelid bars at
 x4..6/9..11,y6..7. MAME's first plane is the HIGH pen bit; eyelid=pen1,
-body=pen3, unused pupil=pen2. Cyan/red/blue/violet lines contrast with the
-red/pink/cyan/orange ghosts. Closed frames deepen the bodies to red184/0/0,
-pink184/71/174,teal71/184/174,amber222/151/81; open frames restore native colors.
+body=pen3, unused pupil=pen2. Use white eyelids and the original full-strength
+red/pink/cyan/orange body palettes01/03/05/07. Color PROMs remain stock.
 Normal eyes and ALL native palettes remain intact. Mixed-speed cadence is
 confined to CPU6F1633..1641: DEC L / LD A,5F / SUB L gates remaining1..96;
 CP40 / JR C skips doubling for the first64 ticks; ADD A,A doubles only the
@@ -400,23 +400,17 @@ neighbors remain inside the filled silhouette. Retain exact native bottom
 three foot rows12..14, the outline and12 eye-bar pixels. Result:64/66 body
 pixels versus146/148 in the earlier filled warning. Never hollow open sprites.
 00E0 calls2145 after native4C02->4C22 copy, before native flip/priority swaps.
-Only copied39/3A frames get ghost-slot palettes04/06/08/0A. Never recolor persistent
+Only copied39/3A frames get native ghost-slot palettes01/03/05/07. Never recolor persistent
 4C03/05/07/09 shadows: native0AC3 does not restore those every frame. Each IRQ
 freshly copies the normal color before filtering; no leaked palettes or new RAM.
 2145..216A is padding after loader2140's tail-JP, before fixed HUD216B; keep all
 reversal hooks unchanged. Preserve IX=4C20 and original AF/BC/DE/HL outputs.
-Source graphics/ghost-blink-colors.asm emits19 bytes:four packed spare palettes
-plus RGB04=C2 (71,0,255 violet),08=05 (184,0,0),0A=95 (184,71,174).
-Native RGB0D/02 provide teal/amber bodies. Guard lookup04/06/08/0A all blank,
-RGB04/08/0A black and unreferenced by the ENTIRE original lookup. Modify only those entries.
-Palette audits:36375 board/attract/scene frames,7903 attract-cycle frames and
-3361 service frames contain zero uses outside deliberate native RAM-test store
-304F/PC3050 while decoding is disabled. Service's3868 such writes are recorded,
-not counted as artwork use. Native cold-boot/service grids remain pixel-identical.
-Include RGB82s123.7f inside the complete archive; verify actual loaded RGB/lookup
-PROMs, never merely archive membership. Contrast changed CPU6E/6H,5F,lookup4A
-and RGB7F; body-pulse follow-up changes CPU6F163D/checksums,5F39/3A interiors,
-four private lookup body entries and RGB08/0A relative to that source-built predecessor.
+The historical ghost-blink-colors.asm data belongs to v2.0.1 and must not be
+applied by stock-PROM builds. The manifest pins stock_color_proms=true and
+rejects every color-PROM patch. Keep stock4A/7F byte-identical in output and
+loaded memory. Original spare-palette/RGB allocation audits remain historical
+evidence only. Current tests verify white bars/native bodies with unchanged
+warning timing, feet, hollow silhouettes, death sequence and cold-boot grids.
 
 39/3A are duplicate aliases of35/36, BUT native death animation references
 those aliases. Remap131F->35 and1327->36. Also release Galaxian/7650 aliases by
@@ -744,3 +738,14 @@ returning20..27 artwork and native0BD6 palette19 throughout that pause.
 Run test_returning_eyes.py normally and --installed after energizer, contact,
 ghost-render or continue changes; --quick --reproduce-only uses retained
 source-built ghost-eyes-baseline to prove the old hollow-body defect.
+
+## Stock color PROM compatibility
+
+The current variation keeps the original4A (82S126) and7F (82S123) installed.
+From v2.0.1, only program6H,6J,U5 and character5E change. No new ROM space,
+RAM, sprites or per-frame work. Exactly the old six pen-3 question pixels
+become native yellow; all fruit silhouette/colors remain exact. Release builds
+emit nine replacement images; historical eleven-image releases are immutable.
+Run test_stock_color_proms.py, blink, Galaxian, Missy, Act6, HUD, board colors,
+maze palettes, rotation, returning eyes, continues, bonus, attract and package
+checks against the exact built/deployed package. Source-only CI reads no PROMs.

@@ -2,6 +2,7 @@
 import argparse,concurrent.futures,hashlib,json,os,subprocess,tempfile
 from pathlib import Path
 import project
+from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from continue_test_support import continue_offsets
 
 def main():
@@ -16,12 +17,12 @@ def main():
     for name,_,_ in project.CHIPS:
         old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
         assert len(old)==len(new)
-        allowed=continue_offsets(name)
+        allowed=continue_offsets(name)|stock_cpu_offsets(name)
         # Separately source-guarded and lifecycle-tested bonus/duration helpers.
         if name=='pacman.6j':allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
         assert all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),name
     for old in (base/'assets').rglob('*'):
-        if old.is_file():assert old.read_bytes()==(out/'assets'/old.relative_to(base/'assets')).read_bytes(),old
+        if old.is_file():assert_stock_asset(old,out/'assets'/old.relative_to(base/'assets'))
     cases=[('resume',0,0,1),('timeout',0,0,0)]if args.quick else[(action,player,level,credits)for action,player,level,credits in [
         ('resume',0,0,1),('resume',1,7,0x10),('resume',0,9,0x99),('resume',1,17,1),('resume',0,53,1),
         ('timeout',0,0,0),('timeout',1,9,1),('other-player',0,7,0),('held-start',0,0,1),

@@ -102,7 +102,7 @@ emu.register_frame_done(function()
   check(mem:read_u8(0x4c03+2*ghost)==(c.stale_color and 0x11 or native),"persistent ghost color changed")
   local palette=mem:read_u8(0x4c23+2*ghost);palettes[#palettes+1]=palette
   local blinking=(value&0x3f)==0x39 or (value&0x3f)==0x3a
-  check(palette==(blinking and native+3 or c.stale_color and 0x11 or native),"copied blink-only palette")
+  check(palette==(blinking and native or c.stale_color and 0x11 or native),"copied blink-only palette")
  end
  check(cpu.state.SP.value==0x4fc0,"stack imbalance");check(traps==0,"decoder gap accessed")
  local snapshot=""

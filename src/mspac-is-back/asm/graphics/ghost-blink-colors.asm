@@ -1,3 +1,4 @@
+; Historical v2.0.1 patch. Stock-PROM builds do not assemble/apply this file.
 ; Four closed-eye-only palettes packed in order04/06/08/0A.
 ; Pens: transparent, eyelid, unused native pupil blue, deeper ghost body.
 ; Sprite-copy helper selects these only for blink frames39/3A; game colors

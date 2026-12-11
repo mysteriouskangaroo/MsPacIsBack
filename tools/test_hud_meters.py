@@ -87,6 +87,7 @@ def main():
         assert audit['frames']==10000 and audit['unsafe_writes']==0
     before=(baseline/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes();score_slots=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/help-scores.json').read_text())['glyphs'];allowed={p for g in (*project.HUD_METER_GLYPHS,*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,0x26,*score_slots,*range(0xc8,0xce),*range(0xf6,0xfa)) for p in range(g*16,(g+1)*16)}
     for e in json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text())['act6_graphics']['glyphs']:allowed.update(range(e['glyph']*16,(e['glyph']+1)*16))
+    allowed.update(range(0x7f0,0x800))
     allowed.update(range(0x260,0x270)) # Guarded retired quote -> challenge question mark.
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,

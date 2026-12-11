@@ -245,11 +245,11 @@ class SourceValidationTests(unittest.TestCase):
     def test_blink_color_source_and_allocation_are_pinned(self):
         for source in ('../../roms/82s123.7f','graphics/colors.bin'):
             manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
-            manifest['ghost_blink_colors']['source']=source
+            manifest['ghost_blink_colors']={'source':source,'size':19,'palettes':[4,6,8,10],'rgb_indices':[4,8,10]}
             with self.assertRaises(ValueError):project.check_layout(manifest)
         for key,value in (('palettes',[1,3,5,7]),('rgb_indices',[0,8,10]),('size',18)):
             manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
-            manifest['ghost_blink_colors'][key]=value
+            manifest['ghost_blink_colors']={'source':'graphics/ghost-blink-colors.asm','size':19,'palettes':[4,6,8,10],'rgb_indices':[4,8,10]};manifest['ghost_blink_colors'][key]=value
             with self.subTest(key=key),self.assertRaises(ValueError):project.check_layout(manifest)
 
     def test_character_patch_stays_inside_exact_blank_glyph_slots(self):
@@ -338,7 +338,7 @@ class SourceValidationTests(unittest.TestCase):
     def test_risk_palette_source_cannot_escape_into_rom_inputs(self):
         for source in ('../../roms/82s126.4a','graphics/risk-palette.bin'):
             manifest=json.loads((ROOT/'src/mspac-is-back/asm/manifest.json').read_text())
-            manifest['risk_palette_patch']['source']=source
+            manifest['risk_palette_patch']={'source':source,'offset':76,'size':4}
             with self.assertRaisesRegex(ValueError,'Character source'):
                 project.check_layout(manifest)
 
@@ -447,9 +447,9 @@ class SourceValidationTests(unittest.TestCase):
                 self.assertEqual(checks['passes'],2)
                 self.assertEqual((checks['even_sum'],checks['odd_sum']),(0,0))
             self.assertEqual((output/'assets/missy-glyphs.bin').stat().st_size,144)
-            self.assertEqual((output/'assets/surprise-palette.bin').read_bytes(),bytes((0,5,7,9)))
-            self.assertEqual((output/'assets/risk-palette.bin').read_bytes(),bytes((0,1,9,15)))
-            self.assertEqual((output/'assets/ghost-blink-colors.bin').read_bytes(),project.GHOST_BLINK_COLORS)
+            self.assertFalse((output/'assets/surprise-palette.bin').exists())
+            self.assertFalse((output/'assets/risk-palette.bin').exists())
+            self.assertFalse((output/'assets/ghost-blink-colors.bin').exists())
             for name in ('galaxian-history','galaxian-sprite','7650-sprite','risk-corners'):
                 self.assertEqual((output/'assets'/(name+'.bin')).stat().st_size,64)
             self.assertFalse((output/'assets/5f').exists())

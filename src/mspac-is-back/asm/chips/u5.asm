@@ -141,9 +141,9 @@ BONUS_POINTS_FRAME_BODY:
     ADD A,$02
     RET
     ASSERT $ == $817A
-RISK_COLOR_WHITE:
+RISK_COLOR_STOCK:
     INC L
-    LD (HL),$13                ; Galaxian corner only: red/yellow/white.
+    LD (HL),$09                ; stock Galaxian colors; question mark is yellow.
     DEC L
     RET
     DS $8180-$,$FF

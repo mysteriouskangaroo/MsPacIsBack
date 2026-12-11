@@ -129,7 +129,7 @@ def main():
         if a['case']==5 and a['elapsed']==160:
             assert b['alien'][:4]!='191a', b
         if a['case']==5 and a['elapsed']==400:
-            assert b['alien'][:4]=='191a' and b['alien_colors'][:4]=='0202', b
+            assert b['alien'][:4]=='191a' and b['alien_colors'][:4]=='1818', b
         if a['case']==4 and a['elapsed']==160:
             assert b['boy']=='1617' and b['boy_colors']=='1616' and b['bow']!=0x18, b
         if a['case']==4 and a['elapsed']==400:
@@ -195,7 +195,7 @@ def main():
         if a['case']==5 and (a['elapsed']==400 or '-tail-' in a['name']):
             def pixel(image,x,y):return image[(a['height']-1-x)*a['width']+y]
             reference=json.loads((project.ROOT/'src/mspac-is-back/asm/graphics/surprise-pixels.json').read_text())
-            colors={'.':0,'C':0x00ffff,'O':0xffb851,'Y':0xffff00}
+            colors={'.':0,'C':0x00ffff,'P':0xffb8ff,'Y':0xffff00}
             expected={(reference['origin'][0]+dx,reference['origin'][1]+dy):colors[symbol] for dy,row in enumerate(reference['rows']) for dx,symbol in enumerate(row)}
             assert len(reference['rows'])==8 and sum(any(c!='.' for c in row) for row in reference['rows'])==8
             for y in range(200,216):

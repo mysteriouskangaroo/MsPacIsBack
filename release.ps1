@@ -43,6 +43,10 @@ $images = @(
     @{ Socket = '7f'; Source = 'assets/82s123.7f'; Size = 32 }
 )
 
+if ($verification.stock_color_proms_preserved) {
+    $images = @($images | Where-Object { $_.Socket -notin @('4a', '7f') })
+}
+
 if ((Split-Path -Leaf $verification.archive) -ne 'mspacman.7z' -or $verification.package.entry_count -ne $verification.package.template_entry_count -or -not $verification.package.original_structure_preserved -or $verification.package.loose_files_required) {
     throw 'Local validation requires mspacman.7z with every original member and variation folder preserved.'
 }
@@ -57,6 +61,11 @@ foreach ($image in $images) {
 }
 
 $releaseDirectory = Join-Path (Join-Path $PSScriptRoot 'releases') $Date
+if ($verification.stock_color_proms_preserved -and (Test-Path -LiteralPath $releaseDirectory)) {
+    if (Get-ChildItem -LiteralPath $releaseDirectory -File | Where-Object { $_.Name -match '-(4a|7f)-\d{8}\.bin$' }) {
+        throw 'Use a new release date for the stock-PROM build; preserve the historical color-PROM release.'
+    }
+}
 New-Item -ItemType Directory -Path $releaseDirectory -Force | Out-Null
 # Retire the archive copied by the old release flow. The complete ROM set is
 # local build/test material and must never be included in a release.
@@ -76,4 +85,4 @@ foreach ($image in $images) {
     }
 }
 
-Write-Host "Release v${version}: releases/$Date/ (11 verified physical chip images only)"
+Write-Host "Release v${version}: releases/$Date/ ($($images.Count) verified physical chip images only)"

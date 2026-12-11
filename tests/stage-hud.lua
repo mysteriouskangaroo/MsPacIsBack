@@ -55,7 +55,7 @@ local function displayed()
  for j,a in ipairs({0x4008,0x4009,0x4028,0x4029})do
   local marked=c.n>=9 and j==2
   local glyph=marked and(0x7c+((c.n-9)&3))or(pair[1]+j-1)
-  local palette=marked and i==7 and 0x13 or pair[2]
+  local palette=pair[2]
   check(mem:read_u8(a)==glyph,marked and'later-stage question-mark fruit missing'or'single stage-bonus glyph')
   check(mem:read_u8(a+0x400)==palette,'stage bonus/question-mark palette')
  end

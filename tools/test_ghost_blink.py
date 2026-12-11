@@ -2,13 +2,14 @@
 from pathlib import Path
 import argparse,hashlib,json,subprocess
 import project
+from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from test_hud_border import png
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--installed',action='store_true');parser.add_argument('--reproduce-only',action='store_true');args=parser.parse_args()
     assert not(args.installed and args.reproduce_only)
-    out=project.ROOT/'src/mspac-is-back/build';base=out/'blink-uniform-baseline'
+    out=project.ROOT/'src/mspac-is-back/build';base=out/('blink-uniform-baseline'if args.reproduce_only else'stock-prom-baseline')
     v=json.loads(((base if args.reproduce_only else out)/'verification.json').read_text());info=v['deployment'] if args.installed else v
     archive=base/'mame-roms/mspacman.7z'if args.reproduce_only else Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and v['packaged'] and project.source_digest(base/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
@@ -21,10 +22,10 @@ def main():
         for name,_,size in project.CHIPS:
             old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            assert len(old)==len(new)==size and differences<=({*range(0x633,0x642),0xffe,0xfff}if name=='pacman.6f'else set()),(name,sorted(differences))
+            assert len(old)==len(new)==size and differences<=stock_cpu_offsets(name),(name,sorted(differences))
             changed[name]=sorted(differences)
         for old in(base/'assets').rglob('*'):
-            if old.is_file():assert old.read_bytes()==(out/'assets'/old.relative_to(base/'assets')).read_bytes(),old
+            if old.is_file():assert_stock_asset(old,out/'assets'/old.relative_to(base/'assets'))
     evidence=runtime/'ghost-blink-result.json';evidence.unlink(missing_ok=True)
     command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/ghost-blink.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=120);(runtime/'mame.log').write_text(run.stdout+run.stderr)
@@ -55,9 +56,8 @@ def main():
     # Completed PNGs catch swapped graphics planes as well as incorrect colors,
     # silhouettes, foot phases, eyes and screen orientation on the real renderer.
     graphics=(out/'assets/5f').read_bytes()
-    line_colors=((0,255,255),(255,0,0),(33,33,255),(71,0,255))
+    line_colors=((222,222,255),)*4
     body_colors={1:(255,0,0),3:(255,184,255),5:(0,255,255),7:(255,184,81)}
-    pulse_bodies={1:(184,0,0),3:(184,71,174),5:(71,184,174),7:(222,151,81)}
     def normalized(pixels):
         left=min(x for x,y in pixels);top=min(y for x,y in pixels)
         return {(x-left,y-top):rgb for (x,y),rgb in pixels.items()}
@@ -68,7 +68,7 @@ def main():
         remaining={(x,y):rows[y][x] for y in range(h) for x in range(w) if rows[y][x]!=(0,0,0)}
         accounted=set()
         for ghost,palette in enumerate((1,3,5,7)):
-            body=pulse_bodies[palette] if c['kind']=='art-closed' else body_colors[palette]
+            body=body_colors[palette]
             outline=[p for p,rgb in remaining.items()if rgb==body]
             assert outline,(c['snapshot'],ghost)
             left,right=min(x for x,y in outline),max(x for x,y in outline)
@@ -80,7 +80,7 @@ def main():
             expected={(x,y):colors[pen] for y,row in enumerate(grid) for x,pen in enumerate(row) if pen}
             assert normalized(component)==normalized(expected),(c['snapshot'],ghost)
             if c['kind']=='art-closed':
-                assert c['palettes'][ghost]==palette+3
+                assert c['palettes'][ghost]==palette
                 assert sum(rgb==line_colors[ghost] for rgb in component.values())==12
                 assert sum(pen==1 for row in grid for pen in row)==12
                 assert not any(pen==2 for row in grid for pen in row)

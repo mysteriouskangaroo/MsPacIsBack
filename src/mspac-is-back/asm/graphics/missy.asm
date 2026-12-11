@@ -36,6 +36,8 @@ MISSY_GLYPH_PATCH:
     DB $00,$00,$00,$E0,$40,$E0,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
     ASSERT $ == $0190
 ; ActV: baby-sized Galaga; children face toward delivery.
+; Stock palette18 maps C=pen1 cyan, O=pen2 pink, Y=pen3 yellow.
+; O labels below identify the former orange accents; their pen art is unchanged.
 ; Children mirror the stock baby horizontally within their seven-pixel bodies.
 ; Character $19, upright rows:
 ; ........

@@ -1067,3 +1067,17 @@ stores and0900->0BD6 still run. No movement/house state, scores, timers,
 additional RAM, graphics or maze data change. Only physical6F/checksum
 lanes differ from the retained source-built pre-fix package. See
 test_returning_eyes.py and ../../docs/CONTINUES.md for regression limits.
+
+## Stock color PROM conversion
+
+The current stock_color_proms build supersedes the earlier custom-palette
+traces: both physical4A and7F remain identical to supplied originals.
+At2160 change ADD A,4 to ADD A,1, selecting native ghost01/03/05/07 for
+closed39/3A frames: white pen1 bars and native pen3 bodies. Preserve fresh
+buffer-only writes, gates, hollow art, foot phases, cadence and native deaths.
+227F and B3D6 select stock18 for baby Galaga in ActV/Act6; only orange accents
+become pink, with exact geometry, animation and lifetime.817C selects native09
+for the Galaxian risk corner; B438 also selects09 for the instruction-sheet
+corner at473A. Remap7F pens1->2,2->3,3->3: native fruit red/yellow
+stay exact; the six formerly white question pixels become yellow. Other three
+question marks remain white. No runtime rule changes or new allocation.

@@ -554,7 +554,7 @@ ACT6_BABY_SPIN EQU $+$8000
 ACT6_BABY_DRAW EQU $+$8000
     LD D,$40
     LD HL,$4252
-    LD C,2
+    LD C,$18                  ; stock cyan/pink/yellow, shared with ActV Galaga.
     CALL $389C
 ACT6_SCORE EQU $+$8000
     LD A,($4E09)
@@ -617,8 +617,8 @@ HELP_VISUAL EQU $+$8000
     LD IX,HELP_RISKS
     LD B,4
     CALL HELP_ICON_TABLE
-    LD A,$13
-    LD ($473A),A               ; moved Galaxian top-left: native red/yellow plus white?.
+    LD A,$09
+    LD ($473A),A               ; stock red/yellow; six question pixels are yellow.
     RET
 HELP_SPEED_METER:
     LD HL,$436B                ; tile x16,y104; artwork shifted3px to align visible edges.

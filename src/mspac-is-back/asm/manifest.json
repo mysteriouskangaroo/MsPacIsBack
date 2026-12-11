@@ -94,11 +94,6 @@
     "offset": 352,
     "size": 144
   },
-  "palette_patch": {
-    "source": "graphics/surprise-palette.asm",
-    "offset": 8,
-    "size": 4
-  },
   "bonus_graphics": [
     {
       "name": "galaxian-history",
@@ -131,11 +126,6 @@
       "size": 64
     }
   ],
-  "risk_palette_patch": {
-    "source": "graphics/risk-palette.asm",
-    "offset": 76,
-    "size": 4
-  },
   "ghost_blink_graphics": {
     "source": "graphics/ghost-blink.asm",
     "offset": 3648,
@@ -342,21 +332,6 @@
     "native_drawer": "3253-327C; stack table3AE2",
     "preserve": "cold boot and service-exit monitor alignment grid"
   },
-  "ghost_blink_colors": {
-    "source": "graphics/ghost-blink-colors.asm",
-    "size": 19,
-    "palettes": [
-      4,
-      6,
-      8,
-      10
-    ],
-    "rgb_indices": [
-      4,
-      8,
-      10
-    ]
-  },
   "stage_hud": {
     "fruit_slots": 1,
     "stage_label": "STAGE",
@@ -384,5 +359,6 @@
         47842
       ]
     ]
-  }
+  },
+  "stock_color_proms": true
 }

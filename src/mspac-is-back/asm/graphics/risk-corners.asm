@@ -1,6 +1,6 @@
-; Physical5E7C..7F: exact native top-left fruit quadrants plus3x5 white?.
-; Apple/pear/banana use original palettes14/17/16. Galaxian corner uses13,
-; preserving its red/yellow pixels and adding white. Other quadrants are native.
+; Physical5E7C..7F: native fruit quadrants plus3x5 question marks; Galaxian uses stock yellow.
+; Apple/pear/banana use original palettes14/17/16. Galaxian corner uses09,
+; preserving red/yellow pixels and adding yellow. Other quadrants are native.
 ; apple
 ; WWW.....
 ; ..W.....
@@ -29,11 +29,11 @@
 ; ........
 ; ........
 ; galaxian
-; WWW.....
-; ..W.....
-; .W....R.
+; YYY.....
+; ..Y.....
+; .Y....R.
 ; ......R.
-; .WR..RRR
+; .YR..RRR
 ; ..R..RRR
 ; ..RRRRYR
 ; .....RRR
@@ -41,5 +41,5 @@
     DB $87,$0F,$0F,$0F,$0F,$0F,$88,$00,$10,$00,$01,$01,$01,$CC,$AA,$88
     DB $F0,$70,$00,$00,$00,$00,$88,$00,$10,$00,$00,$00,$00,$CC,$AA,$88
     DB $00,$00,$00,$00,$00,$00,$88,$00,$00,$00,$00,$00,$00,$CC,$AA,$88
-    DB $0F,$2D,$0F,$02,$02,$0E,$88,$00,$00,$03,$00,$00,$00,$CC,$AA,$88
+    DB $F0,$F2,$F0,$20,$20,$E0,$88,$00,$00,$30,$00,$00,$00,$CC,$AA,$88
     ASSERT $ == $0800

@@ -103,7 +103,7 @@ emu.register_frame_done(function()
    if mem:read_u8(0x4da6)==0 and mem:read_u8(0x4da4)==0 and mem:read_u8(0x4da5)==0 then
     local hw=mem:read_u8(0x4ff2+2*g);local hwshape=(hw>>2)&0x3f
     local hwclosed=hwshape==0x39 or hwshape==0x3a
-    if hwclosed and mem:read_u8(0x4ff3+2*g)~=({4,6,8,10})[g+1] then failures[#failures+1]="hardware blink palette mismatch" end
+    if hwclosed and mem:read_u8(0x4ff3+2*g)~=({1,3,5,7})[g+1] then failures[#failures+1]="hardware blink palette mismatch" end
    end
   end
   if blink and first_warning<0 then first_warning=clock end

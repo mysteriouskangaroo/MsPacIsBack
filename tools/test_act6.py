@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 import project
+from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from test_fruit_collision import collision_changes
 from test_ghost_collision import ghost_collision_changes
 from maze_test_support import maze_data_offsets
@@ -70,14 +71,15 @@ def main():
         allowed.update(maze_data_offsets(name))
         allowed.update(stage_hud_offsets(name)|continue_offsets(name)) # Independently checked counter/bonus and wider meter spans.
         if name=='pacman.6f':allowed.update((0x63d,0xffe,0xfff)) # Independently pixel/timer-checked six-pulse warning.
+        allowed.update(stock_cpu_offsets(name))
         allowed.update(collision_changes(name)) # Separately verified pickup instructions/overlay/constants.
         allowed.update(ghost_collision_changes(name)) # Independently checked post-player contact guard.
         assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),('Unexpected game-over CPU change',name)
     for name,_ in project.ASSETS:
         old=(predecessor/'assets'/name).read_bytes();new=(out/'assets'/name).read_bytes()
-        assert all(a==b or i in project.GHOST_BLINK_ASSET_OFFSETS.get(name,set()) or (name=='5e'and i//16 in (0x2b,0x2c,0xac,0xad))for i,(a,b)in enumerate(zip(old,new))),('Game-over cleanup must preserve other graphics/PROM',name)
+        assert all(a==b or i in (project.GHOST_BLINK_ASSET_OFFSETS.get(name,set())|stock_asset_offsets(name)) or (name=='5e'and i//16 in (0x2b,0x2c,0xac,0xad))for i,(a,b)in enumerate(zip(old,new))),('Game-over cleanup must preserve other graphics/PROM',name)
     before=(out/'act6-celebration-baseline/assets/5e').read_bytes();after=(out/'assets/5e').read_bytes()
-    changed={e['glyph'] for e in manifest['act6_graphics']['glyphs']}|{0x2b,0x2c,0xac,0xad}
+    changed={0x7f}|{e['glyph'] for e in manifest['act6_graphics']['glyphs']}|{0x2b,0x2c,0xac,0xad}
     assert all(a==b or i//16 in changed for i,(a,b)in enumerate(zip(before,after)))
     baby=[row for g in (0x19,0x1a)for row in art.wall_pixels(before[g*16:g*16+16])]
     first=next(i for i,row in enumerate(baby)if any(row));pixels=tuple(baby[first:first+8])

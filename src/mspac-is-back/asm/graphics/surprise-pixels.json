@@ -5,17 +5,17 @@
   ],
   "rows": [
     "..C.C...",
-    ".COCOC..",
+    ".CPCPC..",
     "..CCC...",
     ".CYYYC..",
     "CCYYYCC.",
-    "CO.O.OC.",
-    "CO...OC.",
+    "CP.P.PC.",
+    "CP...PC.",
     "CC...CC."
   ],
   "palette": {
     "C": "cyan",
-    "O": "orange",
+    "P": "pink",
     "Y": "yellow"
   }
 }
