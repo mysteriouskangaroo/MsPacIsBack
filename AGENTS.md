@@ -59,18 +59,20 @@ can prefer stock shared entries, so the shared root ROMs must be replaced.
 These shared replacements also affect other variants that use them; keeping
 all variants packaged does not establish that each one still runs unchanged.
 
-Build ONE mspacman.7z under build/mame-roms/. Never create mspacman.zip or
-separate mspacmnf archives or require loose ROMs. Automatically compare the
-full original/output member paths, folder structure and all unchanged bytes;
-reject any dropped, added, moved or unexpectedly modified member. Test this
-exact archive alone, verify loaded modified CPU/graphics/PROM regions, and
-deploy to C:/games/mame/MAME 0.158 ROMs/mspacman.7z. Preserve the existing
-first archive backup under build/deployment-backup/; never overwrite it.
-The user requested deleting obsolete ZIPs; retire conflicting loose sets
-outside rompath with recoverable backups. release.ps1 must validate the local
-tested FULL merged archive and reject a package that does not preserve the
-original structure, then copy only the nine program/graphics images to releases/ for stock-PROM builds.
-Keep both supplied color PROMs unchanged in the complete local package.
+Retain the full merged mspacman.7z under the source build's mame-roms/ for
+internal regression/history validation. Compare all original/output paths,
+folder structure and unchanged bytes; reject unexpected changes. The user's
+latest deployment instruction supersedes the former merged-archive deployment:
+**only the flat mspacman.zip belongs in C:/games/mame/MAME 0.158 ROMs/**.
+Its thirteen original root filenames include the current fast program under
+pacman.6f, with no directories. Run this installed game as mspacman. Normal
+builds must test the exact flat ZIP and deploy it through format=flat-mspacman.
+Retire conflicting mspacman.7z, mspacmnf archives and loose sets outside rompath
+with recoverable backups; never restore the merged set alongside the ZIP.
+Preserve the first archive backup under build/deployment-backup/.
+release.ps1 still validates the local internal FULL merged archive, then copies
+only nine physical program/graphics images to releases/ for stock-PROM builds.
+Keep both supplied color PROMs unchanged in every complete local package.
 
 Use tools/test_mame_package.py for isolated/installed checks, multiple MAME
 versions and real service entry/exit. Older clone-local-override packaging
@@ -79,6 +81,20 @@ validation remains source-only. Packaging may copy unrelated supplied ROMs
 to preserve the merged archive, without using them to validate assembled CPU
 outputs. -SkipPackaging must not read any ROM/template/installed inputs,
 package, deploy or run MAME; CI uses that mode.
+
+The user separately requested a flat BitKit2 export. This exception is
+`build/bitkit2/mspacman.zip`: thirteen root files with the original stock ROM
+names, no subfolders or other variants. Use tools/package_bitkit2.py; put the
+current source-built fast 6F bytes under pacman.6f and preserve original color
+and sound PROMs. Keep this local ZIP separate from the full merged MAME package
+and physical release folders. CI must not create it.
+The user selected the standard `mspacman` name for this export and launching
+it. Keep `mspacman.zip` with `pacman.6f` as the default/recommended BitKit2
+package; its CPU bytes still implement the custom fast game. To test/launch
+this export, explicitly select build/bitkit2 as rompath and mspacman as driver.
+`--set mspacmnf` also exports a standalone flat `build/bitkit2/mspacmnf.zip`,
+with the same thirteen files except `pacfast.6f` replaces `pacman.6f`, matching
+the fast-set MAME definition. Validate each against its selected set in isolation.
 
 ## Physical-ROM invariant
 

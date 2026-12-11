@@ -37,7 +37,7 @@ def main():
  source=json.loads((hybrid.ASM/'graphics/hybrid-wall-source.json').read_text())['glyphs']
  for g,alias in hybrid.ALIASES.items():assert hybrid.wall_pixels(bytes.fromhex(source[f'{g:02x}']))==pixels[alias]
  runtime=b/('hybrid-installed'if args.installed else'hybrid');runtime.mkdir(exist_ok=True);evidence=runtime/'hybrid-fruit-result.json';evidence.unlink(missing_ok=True)
- cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','20000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/hybrid-fruit.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+ cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','20000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/hybrid-fruit.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
  proc=subprocess.run(cmd,cwd=runtime,capture_output=True,text=True,timeout=480);(runtime/'mame.log').write_text(proc.stdout+proc.stderr)
  assert proc.returncode==0 and evidence.exists(),proc.stdout+proc.stderr
  result=json.loads(evidence.read_text());assert result['passed'],result['failures']

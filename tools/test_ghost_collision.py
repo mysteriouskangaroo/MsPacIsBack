@@ -19,7 +19,7 @@ def main():
     def verify():
         assert v['status']=='passed'and v['packaged']
         assert project.source_digest(baseline/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in project.runtime_overrides(info):
             path=archive.parent/'mspacmnf'/Path(e['path']).name if args.reproduce_only else Path(e['path'])
             assert hashlib.sha256(path.read_bytes()).hexdigest()==e['sha256']
@@ -39,7 +39,7 @@ def main():
     script='ghost-collision-gameplay'if args.gameplay else'ghost-collision'
     where=out/('ghost-collision-'+suffix+tag);where.mkdir(exist_ok=True)
     (where/(script+'-result.json')).unlink(missing_ok=True)
-    cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','20000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/(script+'.lua')),'-cfg_directory','cfg','-nvram_directory','nvram']
+    cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','20000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/(script+'.lua')),'-cfg_directory','cfg','-nvram_directory','nvram']
     with tempfile.TemporaryDirectory(prefix='inputs-',dir=where)as settings:
         cmd[cmd.index('-cfg_directory')+1]=settings
         r=subprocess.run(cmd,cwd=where,env=dict(os.environ,MSPAC_GHOST_COLLISION_OLD='1'if args.reproduce_only else'0',MSPAC_GHOST_COLLISION_SMALL='1'if args.small else'0',MSPAC_GHOST_COLLISION_LIFECYCLE_CONTROL='1'if args.lifecycle_control else'0'),capture_output=True,text=True,timeout=180)
@@ -55,7 +55,7 @@ def main():
             else:assert case['score']==200 and case['lives']==3 and case['frames']>=20
     else:assert result['missed_swaps']>0 if args.reproduce_only else result['missed_swaps']==0
     limits='RAM-seeded real IRQ/main-loop deaths, respawns, edible pauses/eyes and active-play timing stress after coin/start; all-state redraw timing retained separately. Not physical hardware, exhaustive timing or human gameplay validation.'if args.gameplay else'RAM-seeded calls to actual1017 and native player/ghost movement, contact/score/pause handlers. No ROM patches. Separate real-IRQ scenarios required for frame timing and gameplay handoffs; not physical hardware or human gameplay validation.'
-    verify();result.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),changed_bytes=changed,additional_ram_bytes=0,additional_chip_capacity_bytes=0,padding_bytes_used=0 if args.reproduce_only else 8,padding_bytes_remaining=9 if args.reproduce_only else 1,limits=limits)
+    verify();result.update(source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),changed_bytes=changed,additional_ram_bytes=0,additional_chip_capacity_bytes=0,padding_bytes_used=0 if args.reproduce_only else 8,padding_bytes_remaining=9 if args.reproduce_only else 1,limits=limits)
     project.write(out/('ghost-collision-'+suffix+tag+'-report.json'),result)
     if args.gameplay:print('PASS real-IRQ ghost gameplay:',result['cases'],'cases; max active IRQ',result['max_active_irq_cycles'],'/50688 T-states; max all-state interval',result['max_irq_cycles'],'T-states; native deaths/respawns/eaten pauses; zero traps')
     else:print('PASS ghost collision:',result['cases'],'cases;',result['missed_swaps'],'missed swaps;',result['blue_awards'],'single blue awards; max CALL',result['max_call_cycles'],'T-states')

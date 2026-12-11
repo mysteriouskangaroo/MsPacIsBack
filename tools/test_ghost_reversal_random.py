@@ -11,12 +11,12 @@ def main():
     info=v['deployment'] if args.installed else v;archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and v['packaged'] and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
     check();runtime=out/('ghost-reversal-random-installed' if args.installed else 'ghost-reversal-random');runtime.mkdir(exist_ok=True)
     def run(script,result,where,board=1):
         where.mkdir(exist_ok=True);evidence=where/result;evidence.unlink(missing_ok=True)
-        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','1200','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/script),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+        command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','1200','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/script),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
         p=subprocess.run(command,cwd=where,capture_output=True,text=True,timeout=120,env=dict(os.environ,MSPAC_RANDOM_BOARD=str(board)))
         (where/'mame.log').write_text(p.stdout+p.stderr)
         assert p.returncode==0 and evidence.exists(),p.stdout+p.stderr
@@ -44,7 +44,7 @@ def main():
             assert events[1:]==intervals[:-1],life
         assert q['first_warning_counter']==q['initial_deadline']-96 and q['decoder_trap_reads']==0 and 0<q['max_irq_cycles']<50688 and q['irq_samples']>=12,q
         live.append(q)
-    check();r.update(actual_gameplay=live,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
+    check();r.update(actual_gameplay=live,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,
         limits='RAM-seeded source-built loader cases, native frame loop on boards1/5/6/9/10/18/19/30/53 after a seeded completion; not complete gameplay or physical timing.')
     (out/('ghost-reversal-random-installed-report.json' if args.installed else 'ghost-reversal-random-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS reversal timing:2589 cases, pursuit240/warning324/reversal420 on both lives,96-tick mixed-speed warning, all tiers/delays/players, six reversals per life on nine boards, death restart and board completion')

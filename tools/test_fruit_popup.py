@@ -13,7 +13,7 @@ def package(where,build):
 def measure(where,rompath,canonical=False,script="fruit-popup"):
     assert script in ("fruit-popup","fruit-popup-timers","fruit-popup-allocation")
     where.mkdir(parents=True,exist_ok=True);evidence=where/(script+'-result.json');evidence.unlink(missing_ok=True)
-    command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','3000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/(script+'.lua')),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+    command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(rompath),'-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','3000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/(script+'.lua')),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     env=dict(os.environ,MSPAC_FRUIT_CANONICAL='1' if canonical else '0',MSPAC_PROJECT_ROOT=str(project.ROOT))
     p=subprocess.run(command,cwd=where,env=env,capture_output=True,text=True,timeout=180)
     (where/'mame.log').write_text(p.stdout+p.stderr)
@@ -45,7 +45,7 @@ def main():
     archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     def check():
         assert v['status']=='passed' and v['packaged'] and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
     check();r=measure(runtime/'after',archive.parent);timers=measure(runtime/'timer-slots',archive.parent,script='fruit-popup-timers');check()
     assert timers['cases']==642 and timers['decoder_trap_reads']==0
@@ -57,7 +57,7 @@ def main():
     for c in r['cases']:
         if c['action']=='collect':assert c['second_popup_timers']==1 and 100<=c['popup_frames']<=135,c
         if c['action']=='leave':assert c['second_fruit_frames']>=150,c
-    r.update(timer_slot_checks=timers,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,limits='Seeded thresholds/contacts and parked player; exact installed physical chips, real releases/IRQ timers/awards/natural fruit exits; not full gameplay or hardware timing.')
+    r.update(timer_slot_checks=timers,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,limits='Seeded thresholds/contacts and parked player; exact installed physical chips, real releases/IRQ timers/awards/natural fruit exits; not full gameplay or hardware timing.')
     project.write(out/('fruit-popup-installed-report.json' if args.installed else 'fruit-popup-report.json'),r)
     print('PASS fruit popup:',len(r['cases']),'real lifecycle cases;642 timer-slot/register/RAM checks; second fruit survives stale timeout and exits naturally; second pickups get a single full-duration popup; scores correct for both players; no decoder traps')
 if __name__=='__main__':main()

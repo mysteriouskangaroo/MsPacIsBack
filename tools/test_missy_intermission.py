@@ -45,7 +45,7 @@ def main():
         runtime_info=v['deployment'] if installed else v
         archive=Path(runtime_info['archive'])
         digest=hashlib.sha256(archive.read_bytes()).hexdigest()
-        if v['status']!='passed' or digest!=v['archive_sha256'] or project.source_digest(project.ROOT/'src'/tree/'asm')!=v['source_sha256']:
+        if v['status']!='passed' or digest!=project.archive_sha256(v,archive) or project.source_digest(project.ROOT/'src'/tree/'asm')!=v['source_sha256']:
             raise ValueError('Rebuild source/package before testing: '+tree)
         overrides=project.runtime_overrides(runtime_info)
         def check():
@@ -56,7 +56,7 @@ def main():
         runtime=output/('missy-installed' if installed else 'missy')
         runtime.mkdir(exist_ok=True)
         evidence=runtime/'missy-result.json';evidence.unlink(missing_ok=True)
-        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),
+        command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),
                  '-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','300',
                  '-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/missy-intermission.lua'),
                  '-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']

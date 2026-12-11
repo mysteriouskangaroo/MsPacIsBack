@@ -642,20 +642,66 @@ def make_game_archive(chips, assets, names, output):
         temporary.unlink(missing_ok=True)
 
 
+def make_flat_game_archive(chips, assets, output):
+    """Standard mspacman names; keep the custom fast 6F bytes unchanged."""
+    files={**chips,**assets}
+    expected={name:size for name,_,size in CHIPS}
+    expected.update(dict(ASSETS))
+    if set(files)!=set(expected) or any(len(files[name])!=size for name,size in expected.items()):
+        raise ValueError('Flat mspacman ZIP requires exactly thirteen complete ROM images')
+    archive=output/'flat-roms/mspacman.zip'
+    archive.parent.mkdir(parents=True,exist_ok=True)
+    temporary=archive.with_suffix('.packaging.zip')
+    try:
+        with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as package:
+            for name,data in sorted(files.items()):
+                item=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+                item.compress_type=zipfile.ZIP_DEFLATED
+                package.writestr(item,data)
+        with zipfile.ZipFile(temporary) as package:
+            if package.testzip() is not None or len(package.infolist())!=13 or set(package.namelist())!=set(expected):
+                raise ValueError('Flat ZIP structure is invalid')
+            for name,data in files.items():
+                if package.read(name)!=data:raise ValueError('Flat ZIP ROM mismatch: '+name)
+        temporary.replace(archive)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return archive
+
+
+def driver_for_archive(archive):
+    """Flat standard-set ZIPs use mspacman; historical merged tests use the fast clone."""
+    return 'mspacman' if Path(archive).name=='mspacman.zip' else 'mspacmnf'
+
+
+def driver_for_rompath(rompath):
+    return 'mspacman' if (Path(rompath)/'mspacman.zip').is_file() else 'mspacmnf'
+
+
+def archive_sha256(verification, archive):
+    """The installed ZIP has a different container hash from the merged build."""
+    deployed=verification.get('deployment',{})
+    if deployed.get('archive') and Path(deployed['archive']).resolve()==Path(archive).resolve():
+        return deployed['archive_sha256']
+    return verification['archive_sha256']
+
+
 def deploy_game_archive(archive, settings, output):
     target=resolve(settings['rom_directory']).resolve()
     if not target.is_dir():
         raise ValueError('MAME ROM destination does not exist: '+str(target))
-    destination=target/'mspacman.7z'
-    if archive.name!='mspacman.7z' or destination.resolve().parent!=target:
-        raise ValueError('Deployment must target mspacman.7z in the configured folder')
+    flat=settings.get('format')=='flat-mspacman'
+    filename='mspacman.zip' if flat else 'mspacman.7z'
+    destination=target/filename
+    if archive.name!=filename or destination.resolve().parent!=target:
+        raise ValueError('Deployment must target '+filename+' in the configured folder')
     backup_directory=(ROOT/'build/deployment-backup').resolve()
     backup_directory.mkdir(parents=True,exist_ok=True)
-    state=backup_directory/'mspacman.first-deployment.json'
+    state=backup_directory/('mspacman.zip.first-deployment.json' if flat else 'mspacman.first-deployment.json')
     if not state.exists():
         record={'recorded_utc':now(),'target':str(destination),'existed':destination.exists()}
         if destination.exists():
-            backup=backup_directory/'mspacman.pre-build.7z'
+            backup=backup_directory/('mspacman.pre-build.zip' if flat else 'mspacman.pre-build.7z')
             with destination.open('rb') as src, backup.open('xb') as dst:
                 shutil.copyfileobj(src,dst)
             record['backup']=str(backup)
@@ -667,7 +713,7 @@ def deploy_game_archive(archive, settings, output):
         if record.get('existed') and not Path(record['backup']).is_file():
             raise ValueError('First pre-build archive backup is missing; deployment refused')
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
-    temporary=target/'mspacman.7z.deploying'
+    temporary=target/(filename+'.deploying')
     retired=[]
     old_mode=destination.stat().st_mode if destination.exists() else None
     try:
@@ -676,7 +722,8 @@ def deploy_game_archive(archive, settings, output):
             raise ValueError('Deployment copy does not match the tested complete game archive')
         # Preserve conflicting legacy sets outside rompath before retiring them.
         # Resolve and check both endpoints before moving a directory on Windows.
-        for name in ('mspacman','mspacmnf.7z','mspacmnf'):
+        conflicts=('mspacman','mspacmnf.7z','mspacmnf','mspacman.7z','mspacmnf.zip') if flat else ('mspacman','mspacmnf.7z','mspacmnf')
+        for name in conflicts:
             previous=target/name
             if not previous.exists(): continue
             saved=backup_directory/(name+'.retired-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f'))
@@ -692,7 +739,7 @@ def deploy_game_archive(archive, settings, output):
         raise
     finally:
         temporary.unlink(missing_ok=True)
-    for name in ('mspacmnf.zip','mspacman.zip'):
+    for name in (() if flat else ('mspacmnf.zip','mspacman.zip')):
         obsolete_zip=target/name
         if obsolete_zip.exists():
             obsolete_zip.chmod(obsolete_zip.stat().st_mode|stat.S_IWRITE)
@@ -702,7 +749,7 @@ def deploy_game_archive(archive, settings, output):
     if retired:
         history.append({'retired_utc':now(),'items':retired})
         write(retirement_state,history)
-    return {'status':'passed','deployed_utc':now(),'archive':str(destination),
+    return {'status':'passed','deployed_utc':now(),'archive':str(destination),'driver':driver_for_archive(archive),
             'archive_sha256':digest,'first_deployment_record':str(state),
             'backup':record.get('backup'),'retired_legacy_sets':retired,
             'legacy_retirement_record':str(retirement_state) if history else None}
@@ -1255,7 +1302,13 @@ def build(args):
         if not args.skip_packaging and config().get('deployment',{}).get('tree')==args.tree:
             smoke(args)
             result['startup_smoke_validated']=True
-            result['deployment']=deploy_game_archive(archive,config()['deployment'],output)
+            deployment_archive=archive
+            if config()['deployment'].get('format')=='flat-mspacman':
+                deployment_archive=make_flat_game_archive(chips,assets,output)
+                flat_hash=hashlib.sha256(deployment_archive.read_bytes()).hexdigest()
+                smoke(args,archive_path=deployment_archive,driver_override='mspacman',expected_archive_sha256=flat_hash,report_name='flat-mame-smoke')
+                result['flat_export']={'archive':str(deployment_archive),'archive_sha256':flat_hash,'driver':'mspacman','entry_count':13,'startup_smoke_validated':True}
+            result['deployment']=deploy_game_archive(deployment_archive,config()['deployment'],output)
             write(report,result)
             write(output/'deployment.json',result['deployment'])
             with (output/'verification.txt').open('a',encoding='utf-8') as report_text:
@@ -1274,12 +1327,12 @@ def build(args):
         raise
 
 
-def smoke(args, *, archive_path=None, mame_path=None, report_name="mame-smoke"):
+def smoke(args, *, archive_path=None, mame_path=None, report_name="mame-smoke", driver_override=None, expected_archive_sha256=None):
     output=ROOT/'src'/args.tree/'build'
     result_path=output/(report_name+'.json')
     result_path.unlink(missing_ok=True)
     verification=json.loads((output/'verification.json').read_text())
-    driver=verification.get('driver','mspacman')
+    driver=driver_override or verification.get('driver','mspacman')
     archive=Path(verification.get('archive',str(output/('roms/'+driver+'.zip'))))
     if archive_path is not None: archive=Path(archive_path)
     mame=mame_path or config()['mame']
@@ -1293,7 +1346,7 @@ def smoke(args, *, archive_path=None, mame_path=None, report_name="mame-smoke"):
         if not override_path.is_file() or hashlib.sha256(override_path.read_bytes()).hexdigest()!=override['sha256']:
             raise ValueError('Clone chip override changed or is missing; rebuild before testing')
     archive_hash=hashlib.sha256(archive.read_bytes()).hexdigest()
-    if archive_hash!=verification['archive_sha256']:
+    if archive_hash!=(expected_archive_sha256 or verification['archive_sha256']):
         raise ValueError('Packaged archive changed after structural verification')
     runtime=output/report_name
     runtime.mkdir(parents=True,exist_ok=True)

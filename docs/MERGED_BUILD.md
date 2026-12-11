@@ -1,5 +1,10 @@
 # Full merged MAME package
 
+The merged archive below is retained for internal regression/history checks.
+Normal deployment now installs only the flat thirteen-file **mspacman.zip**,
+with standard names and the current fast 6F bytes under `pacman.6f`. Run the
+installed game as **mspacman**. No merged or clone archive is kept beside it.
+
 Run `./build.ps1` from `C:/code/MsPacIsBack`.
 
 The output is **src/mspac-is-back/build/mame-roms/mspacman.7z**. Packaging
@@ -27,14 +32,16 @@ ROM overrides or changes to the archive's layout.
 Packaging rejects added/dropped/moved paths, changed folder structure, changed
 unrelated entries or incorrect replacement bytes. The build tests that exact
 archive alone, verifies loaded CPU/graphics/color regions and startup/coin/start,
-then deploys it to **C:/games/mame/MAME 0.158 ROMs/mspacman.7z**. The first
+then creates and independently tests the flat ZIP before deploying it to
+**C:/games/mame/MAME 0.158 ROMs/mspacman.zip**. The first
 original backup remains under `build/deployment-backup/mspacman.pre-build.7z`.
-Obsolete ZIPs are deleted as requested; conflicting loose sets or separate
+Conflicting merged archives, loose sets and separate
 clone archives are retired outside rompath with recoverable backups. A failed
 atomic replacement restores those moved sets.
 
-Keep **mspacman.7z** local for MAME testing/deployment. Launch **mspacmnf** with the command
-line or project launcher. Expected stock-catalog checksum warnings remain;
+Keep **mspacman.7z** only in the internal build directory. Launch the installed
+flat ZIP as **mspacman** with the command line or project launcher.
+Expected stock-catalog checksum warnings remain;
 the stock menu's audit may reject modified ROMs.
 
 `release.ps1` validates this exact FULL merged archive locally and rejects a

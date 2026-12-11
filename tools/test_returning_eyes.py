@@ -16,7 +16,7 @@ def main():
     v=json.loads((source/'verification.json').read_text())
     archive=Path(v['archive'])if args.reference else base/'mame-roms/mspacman.7z'if args.reproduce_only else Path((v['deployment']if args.installed else v)['archive'])
     assert v['status']=='passed'and v['packaged']
-    assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+    assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
     asm=project.ROOT/'src/speedup-originals/asm'if args.reference else base/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm'
     assert project.source_digest(asm)==v['source_sha256']
     power_pointer=''
@@ -55,7 +55,7 @@ def main():
         ghost,player,level=case;where=out/f'returning-eyes-{tag}'/f'g{ghost}-p{player}-s{level+1}';where.mkdir(parents=True,exist_ok=True)
         evidence=where/'continue-screen-result.json';evidence.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory(dir=where,prefix='cfg-')as cfg:
-            cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','150','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/continue-screen.lua'),'-cfg_directory',cfg]
+            cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','150','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/continue-screen.lua'),'-cfg_directory',cfg]
             r=subprocess.run(cmd,cwd=where,capture_output=True,text=True,timeout=100,env=dict(os.environ,MSPAC_CONTINUE_ACTION='eyes-control'if args.control else'returning-eyes',MSPAC_CONTINUE_PLAYER=str(player),MSPAC_CONTINUE_LEVEL=str(level),MSPAC_CONTINUE_CREDITS='1',MSPAC_EYES_GHOST=str(ghost),MSPAC_EYES_POWER_POINTER=str(power_pointer)))
         (where/'mame.log').write_text(r.stdout+r.stderr)
         assert r.returncode==0 and evidence.exists(),r.stdout+r.stderr
@@ -67,7 +67,7 @@ def main():
             assert eyes['body_frames']==0 and eyes['same_slice_contact']and eyes['home_entry']and eyes['regenerated'],result
         return result
     with concurrent.futures.ThreadPoolExecutor(max_workers=3)as pool:results=list(pool.map(run,cases))
-    assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
-    project.write(out/f'returning-eyes-{tag}-report.json',dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],cases=results,changed_bytes=changed,limits='Seeded real continued-game placements, native pickups/contacts/score pauses/returns/regeneration, logical and hardware sprite checks. No complete interactive gameplay or physical timing/safety claim.'))
+    assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
+    project.write(out/f'returning-eyes-{tag}-report.json',dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),cases=results,changed_bytes=changed,limits='Seeded real continued-game placements, native pickups/contacts/score pauses/returns/regeneration, logical and hardware sprite checks. No complete interactive gameplay or physical timing/safety claim.'))
     print('PASS returning eyes:',tag,len(results),'cases;',sum(r['eyes']['return_samples']for r in results),'return frames;',sum(r['eyes']['hardware_samples']for r in results),'hardware samples; max active IRQ',max(r.get('max_eyes_irq_cycles',0)for r in results))
 if __name__=='__main__':main()

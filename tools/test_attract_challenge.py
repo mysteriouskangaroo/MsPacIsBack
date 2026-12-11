@@ -11,7 +11,7 @@ def main():
     archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     def check():
         assert v['status']=='passed'and v['packaged']and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
     check();base=out/'attract-challenge-baseline';runtime=out/('attract-challenge-installed'if args.installed else'attract-challenge');runtime.mkdir(exist_ok=True)
     specification=json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text())['attract_challenge']
@@ -33,7 +33,7 @@ def main():
         for name,_ in project.ASSETS:z.writestr(name,((base if name=='5e'else out)/'assets'/name).read_bytes())
     def run(name,path,scenario='attract',baseline=False):
         where=runtime/name;where.mkdir(exist_ok=True);evidence=where/'attract-challenge-result.json';evidence.unlink(missing_ok=True)
-        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(path),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','180','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/attract-challenge.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+        command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(path),'-noreadconfig','-rompath',str(path),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','180','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/attract-challenge.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
         with tempfile.TemporaryDirectory(prefix='inputs-',dir=where)as settings:
             command[command.index('-cfg_directory')+1]=str(Path(settings)/'cfg')
             r=subprocess.run(command,cwd=where,env=dict(os.environ,MSPAC_CHALLENGE_BASELINE='1'if baseline else'0',MSPAC_CHALLENGE_SCENARIO=scenario),capture_output=True,text=True,timeout=90)
@@ -61,7 +61,7 @@ def main():
                     expected=(222,222,255)if pixels[y][x]else(0,0,0)
                     assert visible[line['y']+y][line['x']+8*i+x]==expected,('Prompt glyph',c,x,y)
     inputs={scenario:run(scenario,archive.parent,scenario)for scenario in('start','service')}
-    check();report=dict(passed=True,installed=args.installed,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),clone_overrides=overrides,text=specification['text'],center_x=128,lines=specification['lines'],natural_attract=modified,input_checks=inputs,exact_raster_samples=pixel_checks,changed_chips=['u7','5e'],limits='Natural attract/coin/start/service flow, exact text pixels and first-animation comparison; no RAM seeds. Not audio playback, full gameplay or physical-board timing validation.')
+    check();report=dict(passed=True,installed=args.installed,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),clone_overrides=overrides,text=specification['text'],center_x=128,lines=specification['lines'],natural_attract=modified,input_checks=inputs,exact_raster_samples=pixel_checks,changed_chips=['u7','5e'],limits='Natural attract/coin/start/service flow, exact text pixels and first-animation comparison; no RAM seeds. Not audio playback, full gameplay or physical-board timing validation.')
     project.write(out/('attract-challenge-installed-report.json'if args.installed else'attract-challenge-report.json'),report)
     print('PASS attract challenge: centered exact native-font pixels; once per intro after Ms.Pac-Man centers; repeated cycles/cleanup; unchanged animation and surrounding pixels; coin/start/service; only U7 and5E change')
 if __name__=='__main__':main()

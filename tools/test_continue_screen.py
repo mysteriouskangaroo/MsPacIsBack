@@ -10,7 +10,7 @@ def main():
     out=project.ROOT/'src/mspac-is-back/build';v=json.loads((out/'verification.json').read_text())
     archive=Path((v['deployment']if args.installed else v)['archive'])
     assert v['packaged']and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-    assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+    assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
     # Compare only source-built physical images; preserve every unrelated byte,
     # independent U7 diagnostics/Easter egg, graphics and full maze/fruit data.
     base=out/'continue-baseline'
@@ -36,7 +36,7 @@ def main():
         evidence=where/'continue-screen-result.json';evidence.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory(prefix='cfg-',dir=where)as cfg:
             tested_archive=out/'continue-baseline/mame-roms/mspacman.7z'if baseline else archive
-            cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(tested_archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','150','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/continue-screen.lua'),'-cfg_directory',cfg,'-nvram_directory','nvram','-snapshot_directory','snap']
+            cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(tested_archive.parent),'-noreadconfig','-rompath',str(tested_archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','150','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/continue-screen.lua'),'-cfg_directory',cfg,'-nvram_directory','nvram','-snapshot_directory','snap']
             result=subprocess.run(cmd,cwd=where,capture_output=True,text=True,timeout=120,env=dict(os.environ,MSPAC_CONTINUE_ACTION=action,MSPAC_CONTINUE_PLAYER=str(player),MSPAC_CONTINUE_LEVEL=str(level),MSPAC_CONTINUE_CREDITS=str(credits),MSPAC_CONTINUE_BASELINE='1'if baseline else'0'))
         (where/'mame.log').write_text(result.stdout+result.stderr)
         assert result.returncode==0 and evidence.exists(),result.stdout+result.stderr
@@ -51,6 +51,6 @@ def main():
         assert r['max_continue_irq_cycles']<50688,r
         assert r['score_resets']==r['resumes'],r
         if r['action']!='both-players':assert r['max_irq_cycles']<=before[r['player'],r['level']]+2048,('native death path grew unexpectedly',r,before)
-    assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
-    project.write(out/('continue-installed-report.json'if args.installed else'continue-screen-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],installed=args.installed,cases=results,native_baseline=native,limits='Real coin/start/IRQ/game-over paths with seeded board/final-life/credits. Not complete interactive gameplay or physical I/O/timing validation.'))
+    assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
+    project.write(out/('continue-installed-report.json'if args.installed else'continue-screen-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),installed=args.installed,cases=results,native_baseline=native,limits='Real coin/start/IRQ/game-over paths with seeded board/final-life/credits. Not complete interactive gameplay or physical I/O/timing validation.'))
 if __name__=='__main__':main()

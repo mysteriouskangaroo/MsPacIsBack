@@ -9,6 +9,7 @@
   "seven_zip": "C:/Program Files/7-Zip/7z.exe",
   "deployment": {
     "tree": "mspac-is-back",
+    "format": "flat-mspacman",
     "rom_directory": "C:/games/mame/MAME 0.158 ROMs",
     "template": "roms/mspacman.7z"
   }

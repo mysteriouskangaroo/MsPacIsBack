@@ -10,7 +10,7 @@ def main():
     assert v['status']=='passed'and v['packaged']and v['stock_color_proms_preserved']
     assert v['source_sha256']==project.source_digest(project.ROOT/'src/mspac-is-back/asm')
     for archive in (v['archive'],v['deployment']['archive']):
-        assert hashlib.sha256(Path(archive).read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(Path(archive).read_bytes()).hexdigest()==project.archive_sha256(v,archive)
     changes={}
     for name,_,size in project.CHIPS:
         a=(base/'chips'/name).read_bytes();b=(out/'chips'/name).read_bytes()
@@ -36,7 +36,7 @@ def main():
         where=out/'stock-prom-loaded-audit'/label;where.mkdir(parents=True,exist_ok=True)
         for socket in ('4a','7f'):(where/f'loaded-{socket}.bin').unlink(missing_ok=True)
         with tempfile.TemporaryDirectory(prefix='cfg-',dir=where)as cfg:
-            run=subprocess.run([str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(Path(archive).parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','30','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/stock-color-proms.lua'),'-cfg_directory',cfg],cwd=where,capture_output=True,text=True,timeout=60)
+            run=subprocess.run([str(project.resolve(project.config()['mame'])),project.driver_for_archive(archive),'-noreadconfig','-rompath',str(Path(archive).parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','30','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/stock-color-proms.lua'),'-cfg_directory',cfg],cwd=where,capture_output=True,text=True,timeout=60)
         (where/'mame.log').write_text(run.stdout+run.stderr)
         assert run.returncode==0,run.stdout+run.stderr
         for name,socket in (('82s126.4a','4a'),('82s123.7f','7f')):

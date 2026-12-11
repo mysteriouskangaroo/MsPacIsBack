@@ -23,7 +23,7 @@ def main():
     archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and project.source_digest(asm)==v['source_sha256']
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for entry in overrides:
             assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest()==entry['sha256']
     check()
@@ -98,7 +98,7 @@ def main():
         where=runtime/('baseline' if reference else action);where.mkdir(parents=True,exist_ok=True)
         evidence=where/'attract-instructions-result.json';evidence.unlink(missing_ok=True)
         env=os.environ.copy();env['MSPAC_HELP_ACTION']=action;env['MSPAC_HELP_BASELINE']='1' if reference else '0'
-        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/attract-instructions.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+        command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(rompath),'-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/attract-instructions.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
         # Service is a saved toggle in MAME's per-game CFG. Every scenario must
         # start with fresh input settings, including on repeated test runs.
         with tempfile.TemporaryDirectory(prefix='inputs-',dir=where) as settings:
@@ -176,7 +176,7 @@ def main():
     for action in ('coin_reveal','coin_hold','service_reveal','service_hold'):
         interruptions[action]=run(action,archive.parent)[0]
     check()
-    project.write(out/('attract-instructions-installed-report.json' if args.installed else 'attract-instructions-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],installed=args.installed,cycles=result,exact_pixels=pixels,interruptions=interruptions,limits='Real attract/input/service flows and exact raster pixels; audio disabled. Does not establish physical-board timing or hardware readiness.'))
+    project.write(out/('attract-instructions-installed-report.json' if args.installed else 'attract-instructions-report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),installed=args.installed,cycles=result,exact_pixels=pixels,interruptions=interruptions,limits='Real attract/input/service flows and exact raster pixels; audio disabled. Does not establish physical-board timing or hardware readiness.'))
     print('PASS attract instructions:2 real cycles,9 paced reveals including time-bonus message,15-second hold,native intro/demo,coin/start and service during reveal/hold; exact text/fruit/score/meter pixels and blinking ghost')
 
 

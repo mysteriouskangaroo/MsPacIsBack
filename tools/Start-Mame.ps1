@@ -7,9 +7,16 @@ $build = Join-Path $ProjectRoot "src/$Tree/build"
 $verification = Get-Content (Join-Path $build 'verification.json') -Raw | ConvertFrom-Json
 if ($verification.status -ne 'passed' -or -not $verification.packaged) { throw "Build $Tree before launching MAME." }
 $archive = $verification.archive
+$expectedHash = $verification.archive_sha256
+if ($Tree -eq 'mspac-is-back' -and $ProjectConfig.deployment.format -eq 'flat-mspacman') {
+    $archive = $verification.deployment.archive
+    $driver = $verification.deployment.driver
+    $expectedHash = $verification.deployment.archive_sha256
+    if ((Split-Path -Leaf $archive) -ne 'mspacman.zip' -or $driver -ne 'mspacman') { throw 'Rebuild: the deployed game must use the flat mspacman.zip.' }
+}
 if (-not (Test-Path -LiteralPath $archive)) { throw "Built archive missing: $archive" }
-if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $verification.archive_sha256) { throw 'Built archive changed; rebuild before launching.' }
-if ($Tree -eq 'mspac-is-back' -and ((Split-Path -Leaf $archive) -ne 'mspacman.7z' -or $verification.package.loose_files_required -or -not $verification.package.original_structure_preserved)) {
+if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedHash) { throw 'Built archive changed; rebuild before launching.' }
+if ($Tree -eq 'mspac-is-back' -and $ProjectConfig.deployment.format -ne 'flat-mspacman' -and ((Split-Path -Leaf $archive) -ne 'mspacman.7z' -or $verification.package.loose_files_required -or -not $verification.package.original_structure_preserved)) {
     throw 'Rebuild: the game requires the complete mspacman.7z package.'
 }
 $runtime = Join-Path $build 'interactive'

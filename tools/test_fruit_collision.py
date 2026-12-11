@@ -27,7 +27,7 @@ def main():
     def verify():
         assert v['status']=='passed'and v['packaged']
         assert project.source_digest(baseline/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in project.runtime_overrides(info):
             path=archive.parent/'mspacmnf'/Path(e['path']).name if args.reproduce_only else Path(e['path'])
             assert hashlib.sha256(path.read_bytes()).hexdigest()==e['sha256']
@@ -47,7 +47,7 @@ def main():
             assert len(a)==len(b)and all(x==y or(name=='5e'and i//16 in(0x2b,0x2c,0xac,0xad))for i,(x,y)in enumerate(zip(a,b))),name
     where=out/('fruit-collision-reproduction'if args.reproduce_only else'fruit-collision-installed'if args.installed else'fruit-collision')
     where.mkdir(exist_ok=True);(where/'fruit-collision-result.json').unlink(missing_ok=True)
-    cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','10000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/fruit-collision.lua'),'-cfg_directory','cfg','-nvram_directory','nvram']
+    cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','10000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/fruit-collision.lua'),'-cfg_directory','cfg','-nvram_directory','nvram']
     with tempfile.TemporaryDirectory(prefix='inputs-',dir=where)as settings:
         cmd[cmd.index('-cfg_directory')+1]=settings
         r=subprocess.run(cmd,cwd=where,env=dict(os.environ,MSPAC_COLLISION_OLD='1'if args.reproduce_only else'0'),capture_output=True,text=True,timeout=120)
@@ -55,7 +55,7 @@ def main():
     result=json.loads((where/'fruit-collision-result.json').read_text())
     assert result['passed']and result['cases']==7272 and result['decoder_trap_reads']==0,result
     assert result['edge_pickups']==0 if args.reproduce_only else result['edge_pickups']>0
-    verify();result.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),changed_bytes=changed,additional_rom_bytes=0,additional_ram_bytes=0,limits='Seeded coordinates/state and test-only RAM CALL stub; actual native player movement, pickup, award queue, timers and dot/energizer code. Real IRQ lifecycles/sound checked separately; not exhaustive gameplay or physical hardware validation.')
+    verify();result.update(source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),changed_bytes=changed,additional_rom_bytes=0,additional_ram_bytes=0,limits='Seeded coordinates/state and test-only RAM CALL stub; actual native player movement, pickup, award queue, timers and dot/energizer code. Real IRQ lifecycles/sound checked separately; not exhaustive gameplay or physical hardware validation.')
     project.write(out/('fruit-collision-reproduction-report.json'if args.reproduce_only else'fruit-collision-installed-report.json'if args.installed else'fruit-collision-report.json'),result)
     print('PASS fruit collision:',result['cases'],'cases;',result['edge_pickups'],'tunnel pickups;',result['protected_items'],'protected tunnel item cases; max CALL',result['max_call_cycles'],'T-states; chip capacities unchanged')
 

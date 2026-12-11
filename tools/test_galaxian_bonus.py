@@ -9,11 +9,11 @@ def main():
     archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for entry in overrides:assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest()==entry['sha256']
     check();runtime=out/('galaxian-installed' if args.installed else 'galaxian');runtime.mkdir(exist_ok=True)
     evidence=runtime/'galaxian-result.json';evidence.unlink(missing_ok=True)
-    command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','300','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/galaxian-bonus.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+    command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','300','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/galaxian-bonus.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=180);(runtime/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
     check();r=json.loads(evidence.read_text());types=[(0,20,6),(1,15,7),(2,21,8),(3,7,9),(4,20,10),(5,21,11),(6,22,12),(56,9,13)]
@@ -94,7 +94,7 @@ def main():
     assert live_run.returncode==0 and live_evidence.exists(),live_run.stdout+live_run.stderr
     live_result=json.loads(live_evidence.read_text());assert live_result['passed'] and len(live_result['cases'])==62
     check()
-    report={'passed':True,'installed':args.installed,'source_sha256':v['source_sha256'],'archive_sha256':v['archive_sha256'],'archive':str(archive),'clone_overrides':overrides,'cases':len(r['cases']),'risk_levels':sorted(seen),'all_16_energizer_masks':True,'art_checked':art,'main_loop_cases':live_result['cases'],'limits':'Seeded source-code calls and physical-graphics pixels; not complete gameplay or physical-board timing validation.'}
+    report={'passed':True,'installed':args.installed,'source_sha256':v['source_sha256'],'archive_sha256':project.archive_sha256(v,archive),'archive':str(archive),'clone_overrides':overrides,'cases':len(r['cases']),'risk_levels':sorted(seen),'all_16_energizer_masks':True,'art_checked':art,'main_loop_cases':live_result['cases'],'limits':'Seeded source-code calls and physical-graphics pixels; not complete gameplay or physical-board timing validation.'}
     (out/('galaxian-installed-report.json' if args.installed else 'galaxian-report.json')).write_text(json.dumps(report,indent=2)+'\n')
     print(f"PASS Galaxian: {len(r['cases'])} source-code scenarios, all247 later boards, all16 energizer masks, both players'7650 award, single-bonus HUD and ten bitmap checks;62 main-loop bonus/high-score/extra-life/popup-timer cases")
     return 0

@@ -38,11 +38,11 @@ def main():
     archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for entry in overrides:assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest()==entry['sha256']
     check();runtime=out/('hud-border-installed' if args.installed else 'hud-border');runtime.mkdir(exist_ok=True)
     evidence=runtime/'hud-border-result.json';evidence.unlink(missing_ok=True)
-    cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','120','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/hud-border.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+    cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','120','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/hud-border.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     run=subprocess.run(cmd,cwd=runtime,capture_output=True,text=True,timeout=90);(runtime/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
     r=json.loads(evidence.read_text());assert len(r['cases'])==40
@@ -60,7 +60,7 @@ def main():
             assert all(before[y][x]==border for x in range(104,120)),c['name']+' perimeter gap'
             assert all(after[y][x]==border for x in range(104,120)),c['name']+' HUD clipped perimeter'
             c['closed_border_pixels']=16
-    check();r.update(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,limits='Source-built RAM-seeded wall/HUD calls, all4 mazes/both orientations/5 original color choices; not complete gameplay or physical timing.')
+    check();r.update(passed=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,limits='Source-built RAM-seeded wall/HUD calls, all4 mazes/both orientations/5 original color choices; not complete gameplay or physical timing.')
     (out/('hud-border-installed-report.json' if args.installed else 'hud-border-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS HUD border:40 full-raster comparisons; closed maze4 perimeter; no maze pixels or non-HUD video/color addresses changed')
 if __name__=='__main__':main()

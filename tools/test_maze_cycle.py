@@ -16,7 +16,7 @@ def main():
     verification=json.loads((output/'verification.json').read_text())
     archive=Path(verification['deployment']['archive'] if args.installed else verification['archive'])
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
-    if verification['status']!='passed' or digest!=verification['archive_sha256']:
+    if verification['status']!='passed' or digest!=project.archive_sha256(verification,archive):
         raise ValueError('Rebuild the variation before testing its archive')
     if project.source_digest(root/'src/mspac-is-back/asm')!=verification['source_sha256']:
         raise ValueError('Source changed since build')
@@ -31,7 +31,7 @@ def main():
     runtime.mkdir(parents=True,exist_ok=True)
     evidence=runtime/'maze-cycle-result.json'
     evidence.unlink(missing_ok=True)
-    command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig',
+    command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig',
              '-rompath',str(archive.parent),'-window','-video','none','-sound','none',
              '-nothrottle','-skip_gameinfo','-seconds_to_run','120','-autoboot_delay','0',
              '-autoboot_script',str(root/'tests/maze-cycle.lua'),'-cfg_directory','cfg',

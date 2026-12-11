@@ -12,7 +12,7 @@ def main():
  if args.reproduce_only:v=json.loads((broken/'verification.json').read_text());info=v;archive=broken/'merged-roms/mspacman.7z'
  def verify():
   assert v['status']=='passed'and v['packaged']and project.source_digest(broken/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-  assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+  assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
   assert hashlib.sha256(reference.read_bytes()).hexdigest()==old['archive_sha256']
   for e in project.runtime_overrides(info):
    path=archive.parent/'mspacmnf'/Path(e['path']).name if args.reproduce_only else Path(e['path'])
@@ -20,7 +20,7 @@ def main():
  verify();runtime=out/('startup-grid-reproduction'if args.reproduce_only else'startup-grid-installed'if args.installed else'startup-grid')
  def run(item):
   name,path=item;where=runtime/name;where.mkdir(parents=True,exist_ok=True);evidence=where/'startup-grid-result.json';evidence.unlink(missing_ok=True)
-  cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(path.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','300','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/startup-grid.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+  cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(path.parent),'-noreadconfig','-rompath',str(path.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','300','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/startup-grid.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
   with tempfile.TemporaryDirectory(prefix='settings-',dir=where)as settings:
    cmd[cmd.index('-cfg_directory')+1]=str(Path(settings)/'cfg');cmd[cmd.index('-nvram_directory')+1]=str(Path(settings)/'nvram')
    r=subprocess.run(cmd,cwd=where,capture_output=True,text=True,timeout=90)
@@ -39,6 +39,6 @@ def main():
   checks.append(dict(grid=index,changed_pixels=changed,frame=b['frame']))
  before=(base/'assets/5e').read_bytes();after=(out/'assets/5e').read_bytes()
  if not args.reproduce_only:assert before[0x3c0:0x400]==after[0x3c0:0x400],'preserve all four native grid glyphs'
- verify();project.write(out/('startup-grid-reproduction-report.json'if args.reproduce_only else'startup-grid-installed-report.json'if args.installed else'startup-grid-report.json'),dict(passed=True,reproduced=args.reproduce_only,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,checks=checks,results=results,limits='Real cold boot and service switch; read-only native grid/video observations and full224x288 raster comparisons against source-built pre-finale package. Not physical monitor, board I/O or timing validation.'))
+ verify();project.write(out/('startup-grid-reproduction-report.json'if args.reproduce_only else'startup-grid-installed-report.json'if args.installed else'startup-grid-report.json'),dict(passed=True,reproduced=args.reproduce_only,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,checks=checks,results=results,limits='Real cold boot and service switch; read-only native grid/video observations and full224x288 raster comparisons against source-built pre-finale package. Not physical monitor, board I/O or timing validation.'))
  print('PASS '+('reproduced corruption'if args.reproduce_only else'native startup grid')+': cold boot and service exit; exact video/color RAM; '+str(checks),flush=True)
 if __name__=='__main__':main()

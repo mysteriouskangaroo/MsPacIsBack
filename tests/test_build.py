@@ -6,6 +6,7 @@ import tempfile
 import shutil
 from types import SimpleNamespace
 import unittest
+import zipfile
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -489,6 +490,37 @@ class SourceValidationTests(unittest.TestCase):
         changed={**before,'other-variation/program':{'size':4096,'crc':'wrong'}}
         with self.assertRaisesRegex(ValueError,'unrelated original variation'):
             project.verify_merged_members(before,changed,{'u6':b'built'})
+
+    def test_flat_package_keeps_custom_fast_6f_under_standard_name(self):
+        chips={name:bytes([index])*size for index,(name,_,size) in enumerate(project.CHIPS)}
+        assets={name:bytes(size) for name,size in project.ASSETS}
+        with tempfile.TemporaryDirectory() as directory:
+            archive=project.make_flat_game_archive(chips,assets,Path(directory))
+            with zipfile.ZipFile(archive) as package:
+                self.assertEqual(len(package.namelist()),13)
+                self.assertTrue(all('/' not in name for name in package.namelist()))
+                self.assertEqual(package.read('pacman.6f'),chips['pacman.6f'])
+                self.assertNotIn('pacfast.6f',package.namelist())
+
+    def test_flat_deployment_removes_conflicts_and_preserves_other_games(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);target=root/'installed';target.mkdir()
+            (target/'mspacman.7z').write_bytes(b'prior merged archive')
+            (target/'mspacmnf.zip').write_bytes(b'prior fast set')
+            (target/'other-game.zip').write_bytes(b'unrelated game')
+            source=root/'mspacman.zip';source.write_bytes(b'validated flat ZIP')
+            with patch.object(project,'ROOT',root):
+                result=project.deploy_game_archive(source,{'rom_directory':str(target),'format':'flat-mspacman'},root)
+                self.assertEqual((target/'mspacman.zip').read_bytes(),source.read_bytes())
+                self.assertEqual(result['driver'],'mspacman')
+                self.assertFalse((target/'mspacman.7z').exists())
+                self.assertFalse((target/'mspacmnf.zip').exists())
+                self.assertEqual((target/'other-game.zip').read_bytes(),b'unrelated game')
+                retired={Path(r['original']).name:Path(r['backup']).read_bytes() for r in result['retired_legacy_sets']}
+                self.assertEqual(retired['mspacman.7z'],b'prior merged archive')
+                self.assertEqual(retired['mspacmnf.zip'],b'prior fast set')
+                project.deploy_game_archive(source,{'rom_directory':str(target),'format':'flat-mspacman'},root)
+                self.assertTrue((target/'mspacman.zip').is_file())
 
     def test_game_deployment_keeps_first_backup_on_rebuild(self):
         with tempfile.TemporaryDirectory() as directory:

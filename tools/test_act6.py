@@ -26,7 +26,7 @@ def main():
     def verify():
         assert v['status']=='passed' and v['packaged']
         assert project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
     verify();results={}
     # All art comes from the pre-change source-built package. Preserve every
@@ -90,7 +90,7 @@ def main():
     for case in ('one','rack','p1','p2','both'):
         where=runtime/case;where.mkdir(parents=True,exist_ok=True)
         evidence=where/'act6-gameplay-result.json';evidence.unlink(missing_ok=True)
-        command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig',
+        command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig',
                  '-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle',
                  '-skip_gameinfo','-seconds_to_run','3000','-autoboot_delay','0',
                  '-autoboot_script',str(project.ROOT/'tests/act6-gameplay.lua'),
@@ -158,7 +158,7 @@ def main():
         results[case]=r;verify()
         print('PASS Act6',case,':',len(r['scenes']),'wins;',r['awards'],'native awards;',r['max_scene_irq_cycles'],'max Act6 IRQ cycles',flush=True)
     project.write(out/('act6-installed-report.json' if args.installed else 'act6-report.json'),dict(
-        passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],
+        passed=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),
         archive=str(archive),clone_overrides=overrides,installed=args.installed,results=results,
         limits='RAM-seeded completion/scores/deaths after real coin/start. Actual native IRQ/scoring/music/closing/handoffs/new games. Not interactive gameplay, listening or physical hardware timing validation.'))
 

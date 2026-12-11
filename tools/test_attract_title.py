@@ -112,7 +112,7 @@ def main():
     assert project.source_digest(project.ROOT/'src/mspac-is-back/asm') == v['source_sha256']
 
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest() == v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest() == project.archive_sha256(v,archive)
         for entry in overrides:
             assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest() == entry['sha256']
 
@@ -146,7 +146,7 @@ def main():
         where.mkdir(parents=True, exist_ok=True)
         evidence = where/'attract-glyph-audit.json'
         evidence.unlink(missing_ok=True)
-        command = [str(project.resolve(project.config()['mame'])), 'mspacmnf',
+        command = [str(project.resolve(project.config()['mame'])), project.driver_for_rompath(rompath),
                    '-noreadconfig', '-rompath', str(rompath), '-window', '-video', 'none',
                    '-sound', 'none', '-nothrottle', '-skip_gameinfo', '-seconds_to_run', '180',
                    '-autoboot_delay', '0', '-autoboot_script', str(project.ROOT/'tests/hud-meter-attract.lua'),
@@ -166,7 +166,7 @@ def main():
     assert changed > 0, 'Replacement title never rendered'
     check()
     report = dict(passed=True, installed=args.installed, source_sha256=v['source_sha256'],
-                  archive=str(archive), archive_sha256=v['archive_sha256'], clone_overrides=overrides,
+                  archive=str(archive), archive_sha256=project.archive_sha256(v,archive), clone_overrides=overrides,
                   text='MS. PAC IS BACK!!!', title_cell_bounds=[56, 199], marquee_center_x=128,
                   manufacturer='MIDWAY MFG COW', starring='MS. PAC-MAN', changed_chips=['u7','pacman.6j'], exact_raster_samples=4,
                   title_samples=changed, unseeded_attract_frames=10000,

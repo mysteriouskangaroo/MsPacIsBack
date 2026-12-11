@@ -12,12 +12,12 @@ def main():
     archive=Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and v['packaged'] and project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
     check();runtime=out/('hud-meters-installed' if args.installed else 'hud-meters');runtime.mkdir(exist_ok=True)
     def run(script,where,rompath):
         where.mkdir(exist_ok=True)
-        cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/script),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+        cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(rompath),'-noreadconfig','-rompath',str(rompath),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests'/script),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
         p=subprocess.run(cmd,cwd=where,capture_output=True,text=True,timeout=120);(where/'mame.log').write_text(p.stdout+p.stderr)
         assert p.returncode==0,p.stdout+p.stderr
     evidence=runtime/'hud-meters-result.json';evidence.unlink(missing_ok=True);run('hud-meters.lua',runtime,archive.parent)
@@ -90,7 +90,7 @@ def main():
     allowed.update(range(0x7f0,0x800))
     allowed.update(range(0x260,0x270)) # Guarded retired quote -> challenge question mark.
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
-    check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
+    check();r.update(source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,
         initial_ready=startup,game_over=endings,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=1,meter_group_bounds=[88,151],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board/final-life/remaining-credit seeds; real opening/restart READY and native game-over cleanup. Exact displayed HUD pixels and previous source-built introduction comparison. Not complete gameplay or physical timing.')
     (out/('hud-meters-installed-report.json' if args.installed else 'hud-meters-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS HUD meters:540 cases/all256 boards/both players/0-5 lives; exact meter pixels',checks,'; real one/two-player initial READY;2 introduction rasters and10000 attract frames with glyph writes limited to exact help-meter cells; no gameplay RAM writes or decoder traps')

@@ -20,12 +20,12 @@ def main():
     assert v['status']=='passed' and v['packaged']
     assert project.source_digest(project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check_files():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for entry in overrides:assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest()==entry['sha256']
     check_files()
     runtime=out/('maze-palette-installed' if args.installed else 'maze-palette');runtime.mkdir(exist_ok=True)
     evidence=runtime/'maze-palette-result.json';evidence.unlink(missing_ok=True)
-    cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','120','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/maze-palette.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+    cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','120','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/maze-palette.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     run=subprocess.run(cmd,cwd=runtime,capture_output=True,text=True,timeout=90)
     (runtime/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
@@ -55,7 +55,7 @@ def main():
             rgb_cases.append(c['board'])
     assert len(rgb_cases)>=9
     check_files()
-    r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,
+    r.update(source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,
              layout_palette_orientation_combinations=len(combinations),native_light_blue_rgb_boards=rgb_cases,
              limits='RAM-seeded calls of source-built routines for256 boards and12 special-color scenarios, complete color RAM/HUD/door checks and rendered RGB sets; not full gameplay or physical hardware timing.')
     (out/('maze-palette-installed-report.json' if args.installed else 'maze-palette-report.json')).write_text(json.dumps(r,indent=2)+'\n')

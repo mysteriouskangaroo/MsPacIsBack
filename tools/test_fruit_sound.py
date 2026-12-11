@@ -17,7 +17,7 @@ def main():
     def verify():
         assert v['status']=='passed'and v['packaged']
         assert project.source_digest(baseline/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for entry in project.runtime_overrides(info):
             path=archive.parent/'mspacmnf'/Path(entry['path']).name if args.reproduce_only else Path(entry['path'])
             assert hashlib.sha256(path.read_bytes()).hexdigest()==entry['sha256']
@@ -33,7 +33,7 @@ def main():
     where=out/('fruit-sound-reproduction'if args.reproduce_only else'fruit-sound-installed'if args.installed else'fruit-sound')
     where.mkdir(exist_ok=True)
     for name in('fruit-popup-result.json','fruit-sound-trace.json'):(where/name).unlink(missing_ok=True)
-    cmd=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','3000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/fruit-sound.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+    cmd=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','3000','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/fruit-sound.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     with tempfile.TemporaryDirectory(prefix='inputs-',dir=where)as settings:
         cmd[cmd.index('-cfg_directory')+1]=settings
         result=subprocess.run(cmd,cwd=where,env=dict(os.environ,MSPAC_FRUIT_CANONICAL='0'),capture_output=True,text=True,timeout=150)
@@ -58,7 +58,7 @@ def main():
             end=[e for e in events if e['address']==0x4ebc and e['frame']>last[0]['frame']and e['old']&4 and not(e['value']&4)]
             assert end and end[0]['frame']-last[0]['frame']==23,(index,'native24-tick pickup tone')
         cases.append(dict(level=case['level'],player=case['player'],same_irq=case['same_irq'],action=case['action'],pickups=len(pickups),tone_starts=len(starts)))
-    verify();project.write(out/('fruit-sound-reproduction-report.json'if args.reproduce_only else'fruit-sound-installed-report.json'if args.installed else'fruit-sound-report.json'),dict(passed=True,reproduced=args.reproduce_only,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),cases=cases,trace=trace,limits='Seeded contacts/thresholds; native IRQ, collision, sound arbitration and output-register traces. Not human listening, physical-board timing or complete gameplay validation.'))
+    verify();project.write(out/('fruit-sound-reproduction-report.json'if args.reproduce_only else'fruit-sound-installed-report.json'if args.installed else'fruit-sound-report.json'),dict(passed=True,reproduced=args.reproduce_only,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),cases=cases,trace=trace,limits='Seeded contacts/thresholds; native IRQ, collision, sound arbitration and output-register traces. Not human listening, physical-board timing or complete gameplay validation.'))
     print('PASS fruit sound: '+('reproduced old pickup restarting between replacement-fruit bounces'if args.reproduce_only else'old request retires at release; no repeated pickup starts; final pickup plays native24-tick tone; scores/popups intact; chip differences limited to release wrapper and separately checked collision fix'))
 
 if __name__=='__main__':main()

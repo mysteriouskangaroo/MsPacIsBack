@@ -12,7 +12,8 @@ program/graphics images. Upgrading from v2.0.1 requires reburning only **6H,
 v2.0.1 files remain archived with their custom color PROMs. See
 [stock-PROM compatibility](docs/STOCK_COLOR_PROMS.md).
 
-The current variation uses **mspacmnf**, the original speedup-chip version.
+The current variation retains the original speedup-chip behavior and runs as
+**mspacman** from the flat `mspacman.zip` package.
 The attract-screen title reads **MS. PAC IS BACK!!!** in the native uppercase
 font. See [title implementation and validation](docs/ATTRACT_TITLE.md).
 An illustrated instruction sheet follows the character introductions, with
@@ -73,11 +74,17 @@ See the complete [board table](src/mspac-is-back/gamerules.md).
 
 ## Build and deploy
 
-`./build.ps1` assembles and validates the variation, rebuilds the full merged
-**mspacman.7z**, tests that exact archive in MAME, and deploys it to
-`C:/games/mame/MAME 0.158 ROMs/mspacman.7z`.
+`./build.ps1` assembles and validates the variation, tests both its internal
+merged archive and a flat **mspacman.zip**, then deploys the flat ZIP to
+`C:/games/mame/MAME 0.158 ROMs/mspacman.zip`.
 
-The package starts from the original **roms/mspacman.7z**, retaining all
+The installed ZIP contains exactly thirteen root ROM files with standard
+Ms. Pac-Man names, including the current fast program under `pacman.6f`.
+There are no subfolders. Deployment removes conflicting Ms. Pac-Man archives
+and loose sets from that ROM directory, preserving recoverable backups under
+`build/deployment-backup/`. Launch the installed game as **`mame.exe mspacman`**.
+
+The internal regression package starts from the original **roms/mspacman.7z**, retaining all
 **77 files and 16 variation folders with exactly the same paths**. The build
 replaces **mspacmnf/pacfast.6f** and ten shared root ROMs: `pacman.6e`,
 `pacman.6h`, `pacman.6j`, `u5`, `u6`, `u7`, `5e`, `5f`, `82s123.7f` and
@@ -85,17 +92,17 @@ replaces **mspacmnf/pacfast.6f** and ten shared root ROMs: `pacman.6e`,
 replacements also affect other variations that use those ROMs; their original
 behavior is not guaranteed by preserving the archive's structure.
 
-Local MAME testing uses **mspacman.7z** in the configured ROM directory. It
-needs no loose ROM folder or separate clone archive. Launch our version with
-**`mame.exe mspacmnf`**. Stock MAME still reports expected checksum differences
+Local MAME gameplay uses **mspacman.zip** in the configured ROM directory. It
+needs no loose ROM folder or separate clone archive. Stock MAME still reports expected checksum differences
 for modified ROMs; its menu's stock-ROM audit can reject them, so use the direct
 command or project launcher.
 
-The local output is `src/mspac-is-back/build/mame-roms/mspacman.7z`.
+The installed ZIP is built at `src/mspac-is-back/build/flat-roms/mspacman.zip`.
+The internal merged output remains `src/mspac-is-back/build/mame-roms/mspacman.7z`.
 `package.json`, `deployment.json` and `verification.json` record exact archive
 members, byte verification, tested output and destination. The first installed
 archive remains recoverable at `build/deployment-backup/mspacman.pre-build.7z`.
-The obsolete ZIPs are deleted; conflicting loose sets are retired to the backup
+The conflicting merged/clone archives and loose sets are retired to the backup
 folder. Immutable inputs under `roms/` are untouched. Source-only
 `-SkipPackaging` builds do none of this packaging or deployment.
 See [package validation details](docs/MERGED_BUILD.md).
@@ -127,6 +134,34 @@ After generation, mark the current folder with a `-latest` suffix and move
 the previous release into `releases/old/`, keeping its original date and files.
 Update the current-release link and the history in `releases/README.md`.
 See [required chips](releases/README.md) for the socket list and hardware notes.
+
+## BitKit2 ZIP export
+
+After a successful local build, run:
+
+```powershell
+python tools/package_bitkit2.py --test-mame
+```
+
+This creates `build/bitkit2/mspacman.zip` with the thirteen original ROM names
+at the ZIP root, without subfolders or other variants. It contains the current
+game, including the fast 6F bytes named `pacman.6f`, both graphics chips and
+the unchanged original color/sound PROMs. **Use this `mspacman.zip` for the
+standard Ms. Pac-Man entry.** The script verifies every ZIP member
+against the build and tests the exact ZIP alone in MAME. BitKit2 hardware still
+needs testing. The normal merged MAME archive and physical release files stay
+separate. See the [BitKit2 ZIP guidance](https://craftymech.com/bkm/BitKit2_Manual.pdf#page=45).
+
+To run this flat export in MAME, select its ROM directory and standard set name:
+
+```powershell
+mame mspacman -rompath C:\code\MsPacIsBack\build\bitkit2
+```
+
+The optional `--set mspacmnf` export is `build/bitkit2/mspacmnf.zip`, containing
+`pacfast.6f` instead of `pacman.6f`. Both exports use identical current game
+bytes; only the ZIP name and 6F member name differ. Each ZIP is checked against
+its own MAME set's filename list and tested alone, without a parent archive.
 
 ## Play
 

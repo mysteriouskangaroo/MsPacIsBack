@@ -38,8 +38,9 @@ def main():
         cases=[('isolated',isolated)]
         if args.installed:
             installed=Path(verification['deployment']['archive'])
-            assert hashlib.sha256(installed.read_bytes()).hexdigest()==digest
-            for name in ('mspacman.zip','mspacmnf.zip','mspacmnf.7z','mspacman','mspacmnf'):
+            assert hashlib.sha256(installed.read_bytes()).hexdigest()==verification['deployment']['archive_sha256']
+            for name in ('mspacman.zip','mspacman.7z','mspacmnf.zip','mspacmnf.7z','mspacman','mspacmnf'):
+                if name==installed.name:continue
                 assert not (installed.parent/name).exists(),'Shadowing installed ROM set: '+name
             cases.append(('installed',installed))
         for index,mame in enumerate(args.mame or [project.config()['mame']]):
@@ -47,14 +48,16 @@ def main():
             version=subprocess.run([str(executable),'-help'],capture_output=True,text=True,check=True).stdout.splitlines()[0]
             for label,path in cases:
                 name=f'package-validation/mame-{index}-{label}'
-                project.smoke(SimpleNamespace(tree='mspac-is-back'),archive_path=path,mame_path=mame,report_name=name)
+                selected_digest=hashlib.sha256(path.read_bytes()).hexdigest()
+                selected_driver=project.driver_for_archive(path)
+                project.smoke(SimpleNamespace(tree='mspac-is-back'),archive_path=path,mame_path=mame,report_name=name,driver_override=selected_driver,expected_archive_sha256=selected_digest)
                 smoke=json.loads((output/(name+'.json')).read_text())
                 runtime=runtimes/f'mame-{index}-{label}-service'
                 runtime.mkdir(exist_ok=True)
                 evidence=runtime/'startup-grid-result.json'
                 evidence.unlink(missing_ok=True)
                 with tempfile.TemporaryDirectory(prefix='clean-settings-',dir=runtime) as settings:
-                    command=[str(executable),'mspacmnf','-noreadconfig','-rompath',str(path.parent),
+                    command=[str(executable),selected_driver,'-noreadconfig','-rompath',str(path.parent),
                              '-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','300',
                              '-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/startup-grid.lua'),
                              '-cfg_directory',str(Path(settings)/'cfg'),'-nvram_directory',str(Path(settings)/'nvram'),
@@ -64,9 +67,9 @@ def main():
                 assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
                 service=json.loads(evidence.read_text())
                 assert service['passed'] and service['service_seen'],service.get('failures')
-                assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
+                assert hashlib.sha256(path.read_bytes()).hexdigest()==selected_digest
                 results.append(dict(version=version,rompath=label,smoke_checks=smoke['checks'],
-                                    service_enter_exit=True,archive_sha256=digest))
+                                    service_enter_exit=True,archive_sha256=selected_digest,driver=selected_driver))
                 print('PASS '+version+': '+label+' archive only; exact ROMs, startup/coin/start, service enter/exit',flush=True)
     project.write(report_path,dict(passed=True,archive=str(archive),archive_sha256=digest,
                                   source_sha256=verification['source_sha256'],results=results,

@@ -14,7 +14,7 @@ def main():
     archive=base/'mame-roms/mspacman.7z'if args.reproduce_only else Path(info['archive']);overrides=project.runtime_overrides(info)
     assert v['status']=='passed' and v['packaged'] and project.source_digest(base/'asm'if args.reproduce_only else project.ROOT/'src/mspac-is-back/asm')==v['source_sha256']
     def check():
-        assert hashlib.sha256(archive.read_bytes()).hexdigest()==v['archive_sha256']
+        assert hashlib.sha256(archive.read_bytes()).hexdigest()==project.archive_sha256(v,archive)
         for e in overrides:assert hashlib.sha256(Path(e['path']).read_bytes()).hexdigest()==e['sha256']
     check();runtime=out/('ghost-blink-uniform-reproduction'if args.reproduce_only else'ghost-blink-installed' if args.installed else 'ghost-blink');runtime.mkdir(exist_ok=True)
     changed={}
@@ -27,7 +27,7 @@ def main():
         for old in(base/'assets').rglob('*'):
             if old.is_file():assert_stock_asset(old,out/'assets'/old.relative_to(base/'assets'))
     evidence=runtime/'ghost-blink-result.json';evidence.unlink(missing_ok=True)
-    command=[str(project.resolve(project.config()['mame'])),'mspacmnf','-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/ghost-blink.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
+    command=[str(project.resolve(project.config()['mame'])),project.driver_for_rompath(archive.parent),'-noreadconfig','-rompath',str(archive.parent),'-window','-video','none','-sound','none','-nothrottle','-skip_gameinfo','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(project.ROOT/'tests/ghost-blink.lua'),'-cfg_directory','cfg','-nvram_directory','nvram','-snapshot_directory','snap']
     run=subprocess.run(command,cwd=runtime,capture_output=True,text=True,timeout=120);(runtime/'mame.log').write_text(run.stdout+run.stderr)
     assert run.returncode==0 and evidence.exists(),run.stdout+run.stderr
     r=json.loads(evidence.read_text())
@@ -45,7 +45,7 @@ def main():
             spans[-1].append(c['remaining'])
     if args.reproduce_only:
         assert not r['passed']and[(s[0],s[-1],len(s))for s in spans]==[(120,105,16),(88,73,16),(56,41,16),(24,9,16)]
-        check();project.write(out/'ghost-blink-uniform-reproduction-report.json',dict(passed=True,expected_regression=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],cases=len(r['cases']),actual_warning_pulses=len(spans),closed_ticks_per_pulse=16,failures=r['failures'][:16]))
+        check();project.write(out/'ghost-blink-uniform-reproduction-report.json',dict(passed=True,expected_regression=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),cases=len(r['cases']),actual_warning_pulses=len(spans),closed_ticks_per_pulse=16,failures=r['failures'][:16]))
         print('PASS blink reproduction: previous uniform four-blink warning fails the mixed-speed expectations');return
     assert r['passed'],(len(r['failures']),r['failures'][:16])
     assert [(s[0],s[-1],len(s))for s in spans]==[(96,81,16),(64,49,16),(32,25,8),(16,9,8)]
@@ -142,7 +142,7 @@ def main():
     r['native_death_frames_compared']=stop
     r['native_death_rasters_compared']=death_rasters
     r['native_death_raster_region']='Full224x272 playfield/scores; user-requested bottom HUD tested separately by test_hud_meters.py'
-    check();r.update(source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],archive=str(archive),installed=args.installed,clone_overrides=overrides,changed_bytes=changed,
+    check();r.update(source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,changed_bytes=changed,
         limits='RAM-seeded execution of packaged original scheduler/renderer, warning windows and exclusions; not full gameplay or physical timing.')
     (out/('ghost-blink-installed-report.json' if args.installed else 'ghost-blink-report.json')).write_text(json.dumps(r,indent=2)+'\n')
     print('PASS ghost blink:',len(r['cases']),'cases;96-tick warning, two16/16 cycles then two8/8 cycles; pursuit240/reversal420 unchanged; no decoder traps')
