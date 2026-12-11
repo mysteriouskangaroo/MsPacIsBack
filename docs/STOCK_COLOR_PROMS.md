@@ -1,6 +1,6 @@
 # Original color PROM compatibility
 
-The development build preserves the original main-board color PROMs at **4A
+Release v2.0.2 preserves the original main-board color PROMs at **4A
 (82S126 lookup)** and **7F (82S123 RGB)**. Leave both installed, along with the
 existing sound PROMs at 1M/3M. Stock means the locally supplied original PROM
 contents; replacement boards with different PROM contents need separate review.

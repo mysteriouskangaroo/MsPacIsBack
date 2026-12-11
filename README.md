@@ -3,12 +3,13 @@
 Ms. Pac-Man arcade reconstruction and rule changes, with canonical references,
 reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 
-Current release: **[v2.0.1 — December 10, 2026](releases/20261210-latest/)**.
+Current release: **[v2.0.2 — December 11, 2026](releases/20261211-latest/)**.
 The release number is recorded in [VERSION](VERSION).
 
-The current development build preserves the original **4A and 7F color PROMs**.
-It needs nine program/graphics replacements. The published v2.0.1 above still
-uses its two custom color PROMs; it has not been overwritten. See
+Version 2.0.2 preserves the original **4A and 7F color PROMs** and includes nine
+program/graphics images. Upgrading from v2.0.1 requires reburning only **6H,
+6J, U5 and 5E**; filenames identify changed and unchanged images. Historical
+v2.0.1 files remain archived with their custom color PROMs. See
 [stock-PROM compatibility](docs/STOCK_COLOR_PROMS.md).
 
 The current variation uses **mspacmnf**, the original speedup-chip version.
@@ -106,7 +107,9 @@ Run from the project root:
 ```powershell
 .\release.ps1
 # Or choose the release date:
-.\release.ps1 -Date 20261210
+.\release.ps1 -Date 20261211
+# Label each image by comparison with an earlier release:
+.\release.ps1 -Date 20261211 -CompareTo releases/old/20261210
 ```
 
 Update `VERSION` for a new numbered release. The script reads that version,
@@ -114,8 +117,11 @@ builds, validates and runs the normal MAME startup checks, then
 copies only the 9 program/graphics images for stock-PROM builds (historical builds used 11 physical chip images) into `releases/YYYYMMDD/`.
 Each image must match the validated build exactly. The complete `mspacman.7z`
 stays local for MAME testing/deployment and must never be included in releases.
-Files are named `mspac-is-back-<socket>-YYYYMMDD.bin`. Running it again for
-the same date updates those image files. Commit the dated folder when ready.
+With `-CompareTo`, filenames end in `-CHANGED-REBURN.bin` or
+`-UNCHANGED-NO-REBURN.bin`, based on exact image hashes against that release.
+Without it, files are named `mspac-is-back-<socket>-YYYYMMDD.bin`.
+Reusing a date requires the same filenames, preventing stale duplicate images.
+Commit the dated folder when ready.
 Build reports stay under `src/mspac-is-back/build/`.
 After generation, mark the current folder with a `-latest` suffix and move
 the previous release into `releases/old/`, keeping its original date and files.

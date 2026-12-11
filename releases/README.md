@@ -1,6 +1,7 @@
 # Ms. Pac Is Back releases
 
-Each dated folder contains the eleven physical chip `.bin` images only.
+The current dated folder contains nine physical chip `.bin` images only.
+Historical releases contain eleven, including their custom color PROMs.
 The current release has a `-latest` suffix; earlier releases are under `old/`.
 Never include `mspacman.7z` or another complete ROM archive in a release.
 The MAME package stays in the local build and installed MAME directories.
@@ -9,9 +10,28 @@ The MAME package stays in the local build and installed MAME directories.
 
 | Version | Date | Physical chip images |
 | --- | --- | --- |
-| **2.0.1** | December 10, 2026 | [20261210-latest](20261210-latest/) |
+| **2.0.2** | December 11, 2026 | [20261211-latest](20261211-latest/) |
+| 2.0.1 | December 10, 2026 | [20261210](old/20261210/) |
 | 2.0.0 | December 6, 2026 | [20261206](old/20261206/) |
 | Earlier snapshot | December 2, 2026 | [20261202](old/20261202/) |
+
+Version 2.0.2 uses the original 4A and 7F color PROMs. Blinking ghosts have
+white eyelids and their original body colors; Baby Galaga has cyan/pink/yellow
+colors; the Galaga bonus question mark is yellow in its original position.
+Apple, pear and banana question marks remain white. Game rules are unchanged.
+
+The v2.0.2 filenames describe upgrading **from v2.0.1**:
+
+| Sockets | Filename suffix / action |
+| --- | --- |
+| **6H, 6J, U5, 5E** | **`CHANGED-REBURN.bin`** — replace these four images |
+| 6E, 6F, U6, U7, 5F | `UNCHANGED-NO-REBURN.bin` — identical to v2.0.1; keep those chips |
+| **4A, 7F** | No replacement images: keep the **original** color PROMs |
+
+If the modified color PROMs from an earlier release are already installed,
+restore the original 4A and 7F PROMs for v2.0.2. Do not retain the earlier custom
+PROMs. For a first installation from stock Ms. Pac-Man, all nine program/graphics
+images are required; the filename status only compares with v2.0.1.
 
 Version 2.0.1 fixes continues: accepting resets only that player's score to
 zero, preserving the high score, opponent's score and saved board progress.
@@ -36,7 +56,7 @@ Pursuit onset and timed reversal deadlines are unchanged.
 ## Chips needed
 
 For an original Pac-Man main board with the Ms. Pac-Man daughterboard,
-replace all 11 chips below:
+install the nine v2.0.2 images below, retaining both original color PROMs:
 
 | Board | Sockets / filename labels | Image size per chip |
 | --- | --- | ---: |
@@ -45,8 +65,8 @@ replace all 11 chips below:
 | Main board, graphics | `5e`, `5f` | 4,096 bytes |
 | Ms. Pac-Man daughterboard | `u5` | 2,048 bytes |
 | Ms. Pac-Man daughterboard | `u6`, `u7` | 4,096 bytes |
-| Main board, color lookup PROM | `4a` | 256 bytes |
-| Main board, RGB color PROM | `7f` | 32 bytes |
+| Main board, color lookup PROM — **keep original** | `4a` (not included) | 256 bytes |
+| Main board, RGB color PROM — **keep original** | `7f` (not included) | 32 bytes |
 
 Keep the existing sound PROMs at **1M and 3M**.
 
@@ -54,12 +74,12 @@ The files use physical chip byte order; U5/U6/U7 are already encoded for
 the original daughterboard. Program the complete files without transforming
 or combining them.
 
-**The speedup chip is `mspac-is-back-6f-YYYYMMDD.bin`, for main-board socket
-6F.** It includes both our game changes and the fast-chip behavior. Its bytes
+**The speedup chip is the file labelled `6f`, for main-board socket 6F.**
+It includes both our game changes and the fast-chip behavior. Its bytes
 match `mspacmnf/pacfast.6f` inside the generated MAME package. `mspacmnf` is
 the MAME set name; there is no additional chip with that name.
 
-**4A (82S126 class) and 7F (82S123 class) are bipolar PROMs**, requiring
-compatible devices and programmer support. Confirm the actual chip types,
-pinouts and programmer settings before burning. The release has source-build
-and MAME validation; physical-board timing and installation remain unverified.
+**4A (82S126 class) and 7F (82S123 class) are bipolar PROMs. Version 2.0.2
+preserves their original contents byte for byte, so neither needs reburning.**
+The release has source-build and MAME validation; physical-board timing and
+installation remain unverified.
