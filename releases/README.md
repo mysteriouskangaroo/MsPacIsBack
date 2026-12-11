@@ -1,6 +1,7 @@
 # Ms. Pac Is Back releases
 
 Each dated folder contains the eleven physical chip `.bin` images only.
+The current release has a `-latest` suffix; earlier releases are under `old/`.
 Never include `mspacman.7z` or another complete ROM archive in a release.
 The MAME package stays in the local build and installed MAME directories.
 
@@ -8,8 +9,16 @@ The MAME package stays in the local build and installed MAME directories.
 
 | Version | Date | Physical chip images |
 | --- | --- | --- |
-| **2.0.0** | December 6, 2026 | [20261206](20261206/) |
-| Earlier snapshot | December 2, 2026 | [20261202](20261202/) |
+| **2.0.1** | December 10, 2026 | [20261210-latest](20261210-latest/) |
+| 2.0.0 | December 6, 2026 | [20261206](old/20261206/) |
+| Earlier snapshot | December 2, 2026 | [20261202](old/20261202/) |
+
+Version 2.0.1 fixes continues: accepting resets only that player's score to
+zero, preserving the high score, opponent's score and saved board progress.
+The credit digit now clears when gameplay resumes, including player handoffs.
+Tests cover both players, repeated continues, P1 declining while P2 continues
+for one credit, and keeping retired players out. The other Start button
+cannot join or take over a continue prompt. Only the 6J image differs from 2.0.0.
 
 Version 2.0.0 includes the revised four hybrid mazes and full fruit tours,
 the single stage-bonus icon and stage number, per-player continues with

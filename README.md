@@ -3,7 +3,7 @@
 Ms. Pac-Man arcade reconstruction and rule changes, with canonical references,
 reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 
-Current release: **[v2.0.0 — December 6, 2026](releases/20261206/)**.
+Current release: **[v2.0.1 — December 10, 2026](releases/20261210-latest/)**.
 The release number is recorded in [VERSION](VERSION).
 
 The current variation uses **mspacmnf**, the original speedup-chip version.
@@ -101,7 +101,7 @@ Run from the project root:
 ```powershell
 .\release.ps1
 # Or choose the release date:
-.\release.ps1 -Date 20261206
+.\release.ps1 -Date 20261210
 ```
 
 Update `VERSION` for a new numbered release. The script reads that version,
@@ -112,6 +112,9 @@ stays local for MAME testing/deployment and must never be included in releases.
 Files are named `mspac-is-back-<socket>-YYYYMMDD.bin`. Running it again for
 the same date updates those eleven files. Commit the dated folder when ready.
 Build reports stay under `src/mspac-is-back/build/`.
+After generation, mark the current folder with a `-latest` suffix and move
+the previous release into `releases/old/`, keeping its original date and files.
+Update the current-release link and the history in `releases/README.md`.
 See [required chips](releases/README.md) for the socket list and hardware notes.
 
 ## Play
