@@ -13,6 +13,7 @@ from test_ghost_collision import ghost_collision_changes
 from maze_test_support import maze_data_offsets
 from stage_hud_test_support import stage_hud_offsets
 from continue_test_support import continue_offsets
+from freeplay_test_support import freeplay_offsets
 
 
 def main():
@@ -71,7 +72,7 @@ def main():
         allowed.update(maze_data_offsets(name))
         allowed.update(stage_hud_offsets(name)|continue_offsets(name)) # Independently checked counter/bonus and wider meter spans.
         if name=='pacman.6f':allowed.update((0x63d,0xffe,0xfff)) # Independently pixel/timer-checked six-pulse warning.
-        allowed.update(stock_cpu_offsets(name))
+        allowed.update(stock_cpu_offsets(name)|freeplay_offsets(name))
         allowed.update(collision_changes(name)) # Separately verified pickup instructions/overlay/constants.
         allowed.update(ghost_collision_changes(name)) # Independently checked post-player contact guard.
         assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),('Unexpected game-over CPU change',name)

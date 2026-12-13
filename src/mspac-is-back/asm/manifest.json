@@ -1,6 +1,7 @@
 {
   "format": 1,
   "attract_instructions": true,
+  "freeplay_attract": true,
   "target": "mspacmnf:18 stages, four native/four hybrid/classic Pac-Man, normal and180-degree variants, fixed HUD",
   "imported_utc": "2026-12-01T01:45:25.397869+00:00",
   "status": "initial byte reconstruction; partial reference hints",

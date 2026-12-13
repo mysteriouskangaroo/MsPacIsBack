@@ -1074,7 +1074,7 @@ def build(args):
                 raise ValueError('Random reversal helper overlaps shared intermission finish2195')
             if enabled[0xbc00:0xbc50]!=bytes.fromhex('f53e011802f5afc547d5e53a004efe03203921a40110283a134e215406fe053811217404fe09380a21d002fe123803212c01ed5fe607113c002804471910fd22864d22884d21000022c24de1d1c1f1c9'):
                 raise ValueError('Reversal setup must install420 ticks; recurring picker must retain board-tier ranges')
-            if enabled[0x0e46:0x0e49]!=bytes.fromhex('cd50bc') or enabled[0xbc50:0xbc80]!=bytes.fromhex('22c24df57cb720167dfef020113a004efe03200a3ac14db720043c32c14df1c9')+bytes(16):
+            if enabled[0x0e46:0x0e49]!=bytes.fromhex('cd50bc') or enabled[0xbc50:0xbc70]!=bytes.fromhex('22c24df57cb720167dfef020113a004efe03200a3ac14db720043c32c14df1c9') or (not manifest.get('freeplay_attract') and enabled[0xbc70:0xbc80]!=bytes(16)):
                 raise ValueError('Pursuit must begin with the opening warning at240 unpaused game ticks')
             if enabled[0x0779:0x077c]!=bytes.fromhex('cdf0bd') or enabled[0x97e0:0x97e3]!=bytes.fromhex('c3c0bd'):
                 raise ValueError('Board duration and exact16-bit cadence must use reviewed HIGH6J helpers')
@@ -1091,6 +1091,13 @@ def build(args):
             for address,value in ((0x2170,3),(0x228b,24),(0xb644,0x2b),(0xbe28,8),(0xbe2e,13),(0xbe34,18),(0xbe3a,21),(0xbfef,30)):
                 if enabled[address]!=value:raise ValueError(f'Wider meter constant mismatch at{address:04X}')
             checks.append('Stage HUD:one full-size stage bonus with question-mark maxima from10 atx160..175;STAGE01-54 atx184..223/two rows;overall4E13;energizer38D6 queues existing1B and81E8 restores native HL duration;38DE selects fixed8060 or marked38ED pairs without touching gameplay RAM;no new RAM or per-frame polling;21/24px tracks atx88..151 with8px outer/6px internal gaps;live390A diagnostics and all decoder traps retained')
+        if manifest.get('freeplay_attract'):
+            for address,value in ((0x0401,'cdcdba'),(0xbacd,'3a6b4eb7200b3a4050e660ee60c8c370bc3a6e4ec9'),(0xbc70,'e121034e3601cd7526cd2c06c30704')):
+                raw=bytes.fromhex(value)
+                if enabled[address:address+len(raw)]!=raw:raise ValueError(f'Free-play attract gate mismatch at{address:04X}')
+            if enabled[0x0404:0x0416]!=bytes.fromhex('a7280caf32044e32024e21004e34c9c35c3e'):
+                raise ValueError('Free-play must retain native paid-credit transition/attract entry')
+            checks.append('Free play:0401->HIGH BACD returns zero while Start bits5/6 are released, retaining native enabled0413 attract; pressed Start enters HIGH BC70 then native062C/0407, hides demo actors and uses mode2/state2 new-game setup without credit page05F3; paid credits/coins/continues/high score unchanged; only audited HIGH6J BACD-BAE1/BC70-BC7E padding, no new RAM or decode-trap fetches')
         if manifest.get('continue_screen'):
             expected={'seconds':10,'frames_per_second':60,'init':0xb92a,'tick':0xb957,'coin':0xba80,'ram_start':0x4fcf,'ram_end':0x4fd2,'high_spans':[[0xb92a,0xb9d2],[0xba4f,0xbae2]]}
             if manifest['continue_screen']!=expected:raise ValueError('Continue metadata differs from the reviewed physical allocation')

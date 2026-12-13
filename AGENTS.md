@@ -755,6 +755,16 @@ Run test_returning_eyes.py normally and --installed after energizer, contact,
 ghost-render or continue changes; --quick --reproduce-only uses retained
 source-built ghost-eyes-baseline to prove the old hollow-body defect.
 
+## Free-play attract
+
+Free-play0401 calls HIGH BACD in remaining6J padding BACD-BAE1; BC70-BC7E
+starts through native062C/0407 at mode2/state2, skipping credit page05F3.
+Keep native paid credits, P2/P1 choice, high score and continue behavior.
+No extra RAM; LOW U7 Easter egg/music remain independent. Preserve the
+source-built freeplay-baseline and run test_freeplay_allocation.py plus
+test_freeplay_attract.py normally/--installed, continue, attract and package
+checks. The build pins exact hook/helper bytes; see GAME_RULE_TRACES.md.
+
 ## Stock color PROM compatibility
 
 The current variation keeps the original4A (82S126) and7F (82S123) installed.

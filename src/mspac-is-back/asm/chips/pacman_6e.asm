@@ -434,7 +434,7 @@ RESET:
     DB $36,$01 ; $03FB | reference: ld      (hl),#01	; enable sound
     DB $C9 ; $03FD | reference: ret     		; return
     DB $CD,$A1,$2B ; $03FE | reference: call    #2ba1		; write # of credits on screen
-    DB $3A,$6E,$4E ; $0401 | reference: ld      a,(#4e6e)	; load A with # of credits
+    CALL $BACD                 ; paid: native credits; free: attract until Start.
     DB $A7 ; $0404 | reference: and     a		; == #00 ?
     DB $28,$0C ; $0405 | reference: jr      z,#0413         ; yes, skip ahead
     DB $AF ; $0407 | reference: xor     a		; else A := #00

@@ -1081,3 +1081,39 @@ for the Galaxian risk corner; B438 also selects09 for the instruction-sheet
 corner at473A. Remap7F pens1->2,2->3,3->3: native fruit red/yellow
 stay exact; the six formerly white question pixels become yellow. Other three
 question marks remain white. No runtime rule changes or new allocation.
+
+## Free-play attract and direct starts
+
+Native mode1 entry03FE draws CREDIT/FREE PLAY through2BA1, then0401 reads
+credits4E6E. Native DIP task26D0 sets creditsFF and coins-per-credit4E6B=0
+for Coinage00. Thus the original nonzero-credit branch0407 immediately
+enters mode2;05F3 draws PUSH START/ADDITIONAL MS.PAC-MAN and061B waits.
+The enabled0413 JP3E5C is the actual Ms.Pac-Man attract dispatch.
+
+Variation0401 calls HIGH physical6J BACD. Paid mode returns the unchanged
+credit count. Free play samples active-low5040 bits5/6 and returns zero
+while neither Start is pressed, retaining the full native intro, instruction
+gate and demo loop. A pressed Start tail-jumps HIGH BC70. It discards only
+0401's return address, sets native credit-state4E03=1, hides old demo actors
+through2675, and calls062C. Original0636/0642 selects two/one players (P2
+has native priority),0649 recognizes free play,0664 advances to state2 and
+requests the usual start music.0407 clears4E04/4E02, enters mode2 and returns
+to the original IRQ caller. No waiting-credit page05F3 runs. Next-frame0674
+performs the unchanged full new-game setup: clear screen, maze/dots, reset
+both scores, lives, board1 and READY. High-score and continue paths are intact.
+
+Only6E hook/checksum bytes and6J BACD-BAE1/BC70-BC7E change. These are remaining
+padding in already reviewed HIGH-only areas, with a fresh read audit against
+the retained source-built freeplay-baseline. Independent LOW U7 Easter-egg
+and music bytes remain untouched. No new RAM, timers, sprites, PROMs, output
+writes or interrupt masking. The extra idle free-play poll costs66 T-states
+per attract IRQ; paid mode adds56. Both are well below one50688-cycle frame.
+
+test_freeplay_allocation.py records cold-boot/attract/all54-start/all-scene,
+fruit and service read evidence. test_freeplay_attract.py checks the real
+Coinage DIP from cold boot: two complete idle loops including a coin input,
+P1/P2 starts from introduction/help/demo, and paid coin/start controls. It
+requires native READY/gameplay, correct player count/lives/board, zero scores,
+unchanged high score/credits/assets and no credit page or invalid bank reads.
+Separate continue and attract regressions cover the unchanged neighboring
+flows. These scripted checks do not establish every gameplay or hardware path.

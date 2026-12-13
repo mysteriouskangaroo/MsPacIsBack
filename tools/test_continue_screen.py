@@ -4,6 +4,7 @@ from pathlib import Path
 import project
 from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from continue_test_support import continue_offsets
+from freeplay_test_support import freeplay_offsets
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--installed',action='store_true');p.add_argument('--quick',action='store_true');p.add_argument('--scenario');args=p.parse_args()
@@ -17,7 +18,7 @@ def main():
     for name,_,_ in project.CHIPS:
         old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
         assert len(old)==len(new)
-        allowed=continue_offsets(name)|stock_cpu_offsets(name)
+        allowed=continue_offsets(name)|stock_cpu_offsets(name)|freeplay_offsets(name)
         # Separately source-guarded and lifecycle-tested bonus/duration helpers.
         if name=='pacman.6j':allowed.update((*range(0x8bb,0x8dc),*range(0xdf0,0xe1e)))
         assert all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),name

@@ -3,6 +3,8 @@
 Based on the original `mspacmnf` speedup-chip version.
 
 - Ms. Pac-Man retains the original fast-chip movement behavior.
+- Free play keeps the introduction, rules screen and demo game cycling.
+  Press 1P or 2P during attract mode to start that game immediately.
 - Normal roaming ghosts move +33% on boards 1-5, +50% on boards 6-18,
   +60% on boards 19-36, and +70% on boards 37-54, relative to unmodified
   board-1 normal ghosts. The table's 33.33% preserves the existing exact +33%.

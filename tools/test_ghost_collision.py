@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse,hashlib,json,os,subprocess,tempfile
 import project
 from continue_test_support import continue_offsets
+from freeplay_test_support import freeplay_offsets
 
 
 def ghost_collision_changes(name):
@@ -31,7 +32,7 @@ def main():
         comparison=out/'continue-baseline'if(out/'continue-baseline').exists()else baseline
         for name,_,size in project.CHIPS:
             old=(comparison/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes();differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            assert len(old)==len(new)==size and differences<=(continue_offsets(name)if comparison!=baseline else ghost_collision_changes(name)),(name,sorted(differences))
+            assert len(old)==len(new)==size and differences<=((continue_offsets(name)if comparison!=baseline else ghost_collision_changes(name))|freeplay_offsets(name)),(name,sorted(differences))
             changed[name]=len(differences)
         for name,_ in project.ASSETS:assert(comparison/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
     suffix='reproduction'if args.reproduce_only else'installed'if args.installed else'built'

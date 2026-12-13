@@ -1511,6 +1511,24 @@ CONTINUE_COIN_TEXT:
     DB "INSERT",$40,"COIN",0
 CONTINUE_START_TEXT:
     DB "PRESS",$40,"START",0
+    ASSERT $ == $3ACD
+; Called at0401 after native CREDIT/FREE PLAY drawing. Paid games return
+; the original credit count. Free play returns zero until an active-low
+; Start bit is pressed, keeping the enabled0413 Ms.Pac-Man attract dispatch.
+; Reuse only previously empty HIGH6J padding; independent LOW U7 Easter-egg
+; bytes remain intact. No new RAM, input latch, coin conversion or sound tick.
+FREEPLAY_ATTRACT_GATE EQU $+$8000
+    LD A,($4E6B)
+    OR A
+    JR NZ,FREEPLAY_PAID_CREDITS
+    LD A,($5040)
+    AND $60
+    XOR $60
+    RET Z
+    JP $BC70
+FREEPLAY_PAID_CREDITS:
+    LD A,($4E6E)
+    RET
     ASSERT $ <= $3AE2
     DS $3AE2-$,0
     DB $02 ; $3AE2 | reference: 40				; #4002
@@ -1711,6 +1729,20 @@ GHOST_PURSUIT_COUNTER EQU $+$8000
 GHOST_PURSUIT_DONE:
     POP AF
     RET
+    ASSERT $ == $3C70
+; Free-play Start: discard only0401's return, so0404 cannot dispatch attract
+; again after changing modes. Native062C chooses P2 before P1 and0664 advances
+; credit-state1->2/requests intro music without spending free-play credits.
+; Hide old demo actors as native05F3 would. Native0407 clears4E04/4E02 and
+; enters mode2; state2/0674 performs the unchanged full new-game setup,
+; score reset, maze, lives and READY. Never enter05F3's waiting-credit page.
+FREEPLAY_START EQU $+$8000
+    POP HL
+    LD HL,$4E03
+    LD (HL),1
+    CALL $2675
+    CALL $062C
+    JP $0407
     ASSERT $ <= $3C80
     DS $3C80-$,0
     DB $46,$50,$4E,$49,$70,$66,$70,$45 ; original legacy stream3C80..87

@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib,json,shutil,subprocess,tempfile
 import project
 from stock_prom_test_support import stock_cpu_offsets,stock_asset_offsets
+from freeplay_test_support import freeplay_offsets
 
 def main():
     out=project.ROOT/'src/mspac-is-back/build';base=out/'stock-prom-baseline'
@@ -15,7 +16,13 @@ def main():
     for name,_,size in project.CHIPS:
         a=(base/'chips'/name).read_bytes();b=(out/'chips'/name).read_bytes()
         differences={i for i,(x,y)in enumerate(zip(a,b))if x!=y}
-        assert len(a)==len(b)==size and differences==stock_cpu_offsets(name),(name,differences)
+        # Preserve the exact conversion audit against its source-built pre-freeplay
+        # image; the new gate has its own narrow byte-scope and gameplay tests.
+        before_freeplay=(out/'freeplay-baseline/chips'/name).read_bytes()
+        conversion={i for i,(x,y)in enumerate(zip(a,before_freeplay))if x!=y}
+        later={i for i,(x,y)in enumerate(zip(before_freeplay,b))if x!=y}
+        assert len(a)==len(before_freeplay)==len(b)==size and conversion==stock_cpu_offsets(name),(name,conversion)
+        assert later<=freeplay_offsets(name),(name,later)
         if differences:changes[name]=sorted(differences)
     for name,_ in project.ASSETS:
         a=(base/'assets'/name).read_bytes();b=(out/'assets'/name).read_bytes()
@@ -24,7 +31,7 @@ def main():
         if name in ('82s126.4a','82s123.7f'):
             assert b==(project.resolve(project.config()['rom_inputs'])/name).read_bytes()
         elif differences:changes[name]=sorted(differences)
-    assert set(changes)=={'pacman.6h','pacman.6j','u5','5e'},changes
+    assert set(changes)=={'pacman.6e','pacman.6h','pacman.6j','u5','5e'},changes
     prom_audit={}
     for name,socket,size in (('82s126.4a','4a',256),('82s123.7f','7f',32)):
         original=project.resolve(project.config()['rom_inputs'])/name
@@ -50,6 +57,6 @@ def main():
         images[destination.name]=dict(size=source.stat().st_size,sha256=hashlib.sha256(source.read_bytes()).hexdigest())
     assert len(list(target.iterdir()))==9
     project.write(out/'stock-color-proms-report.json',dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=v['archive_sha256'],changed_images=changes,stock_color_proms_preserved=['82s126.4a','82s123.7f'],prom_audit=prom_audit,replacement_images=images,output_directory=str(target),limits='Source-built physical images; exact byte-for-byte original/output/package/actual MAME-loaded PROM comparisons, built and installed. Full gameplay and real-board timing are established only to the extent of separate test reports.'))
-    print('PASS stock4A/7F exact; only6H/6J/U5/5E change; nine verified program/graphics images in build/stock-prom-chips')
+    print('PASS stock4A/7F exact; conversion plus separately audited free-play6E/6J; nine verified images in build/stock-prom-chips')
 
 if __name__=='__main__':main()

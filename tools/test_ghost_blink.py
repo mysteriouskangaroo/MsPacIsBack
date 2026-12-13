@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse,hashlib,json,subprocess
 import project
 from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
+from freeplay_test_support import freeplay_offsets
 from test_hud_border import png
 
 
@@ -22,7 +23,7 @@ def main():
         for name,_,size in project.CHIPS:
             old=(base/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             differences={i for i,(a,b)in enumerate(zip(old,new))if a!=b}
-            assert len(old)==len(new)==size and differences<=stock_cpu_offsets(name),(name,sorted(differences))
+            assert len(old)==len(new)==size and differences<=stock_cpu_offsets(name)|freeplay_offsets(name),(name,sorted(differences))
             changed[name]=sorted(differences)
         for old in(base/'assets').rglob('*'):
             if old.is_file():assert_stock_asset(old,out/'assets'/old.relative_to(base/'assets'))

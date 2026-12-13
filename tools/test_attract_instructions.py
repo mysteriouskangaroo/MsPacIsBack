@@ -5,6 +5,7 @@ import project
 from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from stage_hud_test_support import stage_hud_offsets
 from continue_test_support import continue_offsets
+from freeplay_test_support import freeplay_offsets
 from maze_test_support import maze_data_offsets
 from test_fruit_collision import collision_changes
 from test_ghost_collision import ghost_collision_changes
@@ -82,7 +83,7 @@ def main():
     allowed['u7'].update(project.bitswap(a-0x3000,(11,3,7,9,10,8,6,5,4,2,1,0))for a in (*range(0x3b08,0x3b2a),*range(0x3ce0,0x3d00),0x3e86,0x3e87))
     for name,_,_ in project.CHIPS:
         allowed.setdefault(name,set()).update(collision_changes(name)) # Separately tested collision body/overlay/constants.
-        allowed[name].update(stage_hud_offsets(name)|continue_offsets(name)|stock_cpu_offsets(name))
+        allowed[name].update(stage_hud_offsets(name)|continue_offsets(name)|stock_cpu_offsets(name)|freeplay_offsets(name))
         allowed[name].update(maze_data_offsets(name))
         allowed[name].update(ghost_collision_changes(name)) # Separately tested movement checkpoint.
         before=(baseline/'chips'/name).read_bytes();after=(out/'chips'/name).read_bytes()

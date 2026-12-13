@@ -20,6 +20,11 @@ public class AnnotateMsPacManAttractInstructions extends GhidraScript {
         }
         if (tree.equals("mspac-is-back")) {
             if (enabled) {
+                createLabel(toAddr(0xbacd), "FREEPLAY_ATTRACT_GATE", true);disassemble(toAddr(0xbacd));
+                createLabel(toAddr(0xbc70), "FREEPLAY_DIRECT_START", true);disassemble(toAddr(0xbc70));
+                setPlateComment(toAddr(0x0401), "Variation CALL BACD replaces only the original LD A,(4E6E). Paid mode returns native credits. Free play4E6B=0 returns zero while active-low Start bits5040&60 are released, so0405 reaches enabled0413 JP3E5C and the complete attract loop. A press jumps BC70; no waiting credit page05F3.");
+                setPlateComment(toAddr(0xbacd), "HIGH physical6J only, remaining padding BACD-BAE1; LOW U7 Easter egg remains independent. Real free-play DIP sets4E6B=0/4E6E=FF. Return zero with neither Start; paid returns credits unchanged. Start tail-jumps BC70. No new RAM/output writes/interrupt masking; idle overhead66 T-states, paid56.");
+                setPlateComment(toAddr(0xbc70), "HIGH physical6J padding BC70-BC7E after unchanged pursuit helperBC50-BC6F. POP HL discards only0401's return: then credit-state4E03=1,2675 hides demo actors,062C performs native P2-before-P1 selection/free-play credit exemption/advance1->2/start tune. JP0407 clears4E04/4E02 and enters mode2, returning to original IRQ0195.0674 owns full new game/score reset/maze/lives/READY next frame. Never dispatch attract again in the accepted-start IRQ. No continue or high-score changes.");
                 createLabel(toAddr(0x3b1a), "ATTRACT_CHALLENGE_GATE", true);
                 createLabel(toAddr(0x3cf4), "ATTRACT_CHALLENGE_DRAW", true);
                 setPlateComment(toAddr(0x3b1a), "Stage0F table3E86 selects this wrapper. Only previous logical X113 calls native3497 then draws CAN YOU BEAT / ALL 54 STAGES? at x80/y184 and x72/y200, centered x128 beneath her final stop. Other frames tail-jump3497; animation ticks once per frame, no new persistent RAM. Retired low U7 fruit-history3B08-29 is bypassed by2BF4->8793. HIGH physical6J remains independent. Native help/start screen clearing owns cleanup.");
