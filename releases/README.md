@@ -10,12 +10,30 @@ The MAME package stays in the local build and installed MAME directories.
 
 | Version | Date | Physical chip images |
 | --- | --- | --- |
-| **2.0.2** | December 11, 2026 | [20261211-latest](20261211-latest/) |
+| **2.0.3** | December 13, 2026 | [20261213-latest](20261213-latest/) |
+| 2.0.2 | December 11, 2026 | [20261211](old/20261211/) |
 | 2.0.1 | December 10, 2026 | [20261210](old/20261210/) |
 | 2.0.0 | December 6, 2026 | [20261206](old/20261206/) |
 | Earlier snapshot | December 2, 2026 | [20261202](old/20261202/) |
 
-Version 2.0.2 uses the original 4A and 7F color PROMs. Blinking ghosts have
+Version 2.0.3 keeps the introduction, rules screen and demo game cycling in
+free play. Pressing 1P or 2P starts that game directly through the normal
+READY sequence. Paid starts, per-player continues and high scores retain
+their existing behavior. MAME tests cover both buttons from introduction,
+rules and demo, two idle attract loops, paid credits and both players' continues.
+
+The v2.0.3 filenames describe upgrading **from v2.0.2**:
+
+| Sockets | Filename suffix / action |
+| --- | --- |
+| **6E, 6J** | **`CHANGED-REBURN.bin`** — replace these two images |
+| 6F, 6H, U5, U6, U7, 5E, 5F | `UNCHANGED-NO-REBURN.bin` — identical to v2.0.2; keep those chips |
+| **4A, 7F** | No replacement images: keep the **original** color PROMs |
+
+For a first installation from stock Ms. Pac-Man, all nine program/graphics
+images are required. The filename status compares only with v2.0.2.
+
+Version 2.0.2 introduced the original 4A and 7F color PROM compatibility. Blinking ghosts have
 white eyelids and their original body colors; Baby Galaga has cyan/pink/yellow
 colors; the Galaga bonus question mark is yellow in its original position.
 Apple, pear and banana question marks remain white. Game rules are unchanged.
@@ -56,7 +74,7 @@ Pursuit onset and timed reversal deadlines are unchanged.
 ## Chips needed
 
 For an original Pac-Man main board with the Ms. Pac-Man daughterboard,
-install the nine v2.0.2 images below, retaining both original color PROMs:
+install the nine v2.0.3 images below, retaining both original color PROMs:
 
 | Board | Sockets / filename labels | Image size per chip |
 | --- | --- | ---: |
@@ -79,7 +97,7 @@ It includes both our game changes and the fast-chip behavior. Its bytes
 match `mspacmnf/pacfast.6f` inside the generated MAME package. `mspacmnf` is
 the MAME set name; there is no additional chip with that name.
 
-**4A (82S126 class) and 7F (82S123 class) are bipolar PROMs. Version 2.0.2
+**4A (82S126 class) and 7F (82S123 class) are bipolar PROMs. Version 2.0.3
 preserves their original contents byte for byte, so neither needs reburning.**
 The release has source-build and MAME validation; physical-board timing and
 installation remain unverified.

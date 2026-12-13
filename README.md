@@ -3,13 +3,14 @@
 Ms. Pac-Man arcade reconstruction and rule changes, with canonical references,
 reassemblable Z80 source, Ghidra analysis, local MAME tests and source-only CI.
 
-Current release: **[v2.0.2 — December 11, 2026](releases/20261211-latest/)**.
+Current release: **[v2.0.3 — December 13, 2026](releases/20261213-latest/)**.
 The release number is recorded in [VERSION](VERSION).
 
-Version 2.0.2 preserves the original **4A and 7F color PROMs** and includes nine
-program/graphics images. Upgrading from v2.0.1 requires reburning only **6H,
-6J, U5 and 5E**; filenames identify changed and unchanged images. Historical
-v2.0.1 files remain archived with their custom color PROMs. See
+Version 2.0.3 keeps attract mode cycling in free play; pressing 1P or 2P
+starts the selected game directly. Upgrading from v2.0.2 requires reburning
+only **6E and 6J**; filenames identify changed and unchanged images. The release
+includes nine program/graphics images and preserves the original **4A and 7F
+color PROMs**. Historical v2.0.1 files remain archived with their custom color PROMs. See
 [stock-PROM compatibility](docs/STOCK_COLOR_PROMS.md).
 
 The current variation retains the original speedup-chip behavior and runs as
