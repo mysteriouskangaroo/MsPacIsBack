@@ -1,7 +1,7 @@
 """Exact built/installed package: real free-play DIP, attract loops and both starts."""
 import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile
 from pathlib import Path
-import project
+import project, high_scores
 from freeplay_test_support import freeplay_offsets
 from high_score_test_support import high_score_offsets
 from continue_test_support import continue_offsets
@@ -21,7 +21,7 @@ def main():
         if offsets:differences[name]=sorted(offsets)
     assert set(differences)==({'pacman.6e','pacman.6j'}|{n for n,_,_ in project.CHIPS if high_score_offsets(n)})
     for a in (base/'assets').rglob('*'):
-        if a.is_file():assert a.read_bytes()==(out/'assets'/a.relative_to(base/'assets')).read_bytes(),a
+        if a.is_file():high_scores.verify_graphics(a.read_bytes(),(out/'assets'/a.relative_to(base/'assets')).read_bytes(),a.name)
     cases=[('idle',1)]+[(action,players)for action in ('intro','help','demo','paid')for players in (1,2)]
     def run(case):
         action,players=case;where=out/('freeplay-attract-installed'if args.installed else'freeplay-attract')/f'{action}-{players}p';where.mkdir(parents=True,exist_ok=True)

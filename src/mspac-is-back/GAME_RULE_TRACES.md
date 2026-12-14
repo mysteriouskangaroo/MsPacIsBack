@@ -1174,7 +1174,7 @@ current letter pointer.4FD6/7 is the3600-tick entry timer,4FD8 previous joystick
 it never invokes credit arithmetic. Upright uses IN0; cocktail P2 uses IN1.
 Up/down wraps blank/A-Z; positions two/three add back sentinel5B. CHECK_BACK
 clears that sentinel to native space40 and returns Z, selecting the backward
-path or normalizing timeout. Rendering blanks the selector and spells out BACK at x96,y240. No back value is saved. The absolute timer never resets; the native-font row blinks the selected letter. Timer expiry
+path or normalizing timeout. Rendering substitutes a single5E85 arrow glyph for the active back selector. No back value is saved. The absolute timer never resets; the native-font row blinks the selected letter. Timer expiry
 saves current letters. Setup clears/draws text first, with row drawing on the
 next IRQ through the idle-joystick path. The native score header is refreshed
 through2AE2's wrapper and2AA7 using the four-byte score extension.
@@ -1194,7 +1194,7 @@ write checksum, publish signature last.4B24 is unused/retained. Unmapped stock
 hardware/MAME gets a session table because writes to that window are ignored.
 See `docs/HIGH_SCORES.md` for adapter evidence and the interrupted-save limit.
 
-The952-byte module reserves963 bytes, including the in-place16-byte continue reset, plus exact hooks/operands. It reuses obsolete Pac-Man
+The943-byte module reserves963 bytes, including the in-place16-byte continue reset, plus exact hooks/operands. It reuses obsolete Pac-Man
 helpers, unused Japanese/alternate names, and independent HIGH6J duplicate
 sound data. Live LOW U7 sound, HIGH clearing effects BB80-BB8F/BBA0-BBAF,
 15B4-15E5 cabinet artwork, native diagnostics/traps/hidden-message data stay
@@ -1224,7 +1224,7 @@ The table renderer uses native2ABE with BC0407 in scratch4C67-6E, then transpose
 the eight zero-suppressed glyphs to fixed columns. This displays a single zero
 for empty scores. Row14-cell block starts42CA/x56; title0305/x40 and prompt031E/x40
 share x112 center. Each entry tick computes ceil(remaining/60) through existing
-B8DC and draws the two white countdown digits at4207/41E7 (x104/112,y72), centered below the heading. Controls occupy two lines: UP/DOWN: LETTER and1P/2P: ENTER. Expiry saves current letters
+B8DC and draws the two white countdown digits at4207/41E7 (x104/112,y72), centered below the heading. Controls occupy two lines: UP/DOWN: CHANGE LETTER and1P/2P: ENTER LETTER. Expiry saves current letters
 at exactly3600 video ticks. Attract clear/title returns before row drawing on
 subsequent ticks, keeping the expanded renderer within one-frame IRQ bounds.
 
@@ -1233,7 +1233,8 @@ name records. Only orphan3D34-3B, redundant3D55-56, replaced starring3D95-A4
 and retired0474-78 are added to the HSS pools.2C62 draw/erase paths finish
 before the orphan tails; pointer33 now selects B630. Attract sets INITIAL low
 to0, outside every working-record initial pointer, so it never blinks a stale
-selection. Native font/palettes and both graphics chips remain byte-identical.
+selection. The native font and palettes stay exact; the later single-arrow
+exception changes only5E glyph85, leaving5F and original4A/7F unchanged.
 
 
 The current continue UI uses UP AND matching1P/2P START above NO on the left,
@@ -1280,12 +1281,13 @@ The main IRQ dispatches UI at0192 before its sole0267/02AD coin processing
 calls at01A4/01A7. Credits4E6E were incrementing during initials, but4033/4034
 were stale. TIMER_DRAW now finishes through CREDIT_DRAW: CALL2BA1 refreshes
 the native counter/free-play label without converting or spending credits.
-BACK_DRAW uses that renderer's B=0: CP5B/RR B chooses native draw00 or erase80
-for the caption. Its record includes the full draw and erase palette tails.
-LETTER_VALUE renders a selected5B as blank40; zero records still use3B.
+The previous BACK_DRAW/caption implementation is retired. LETTER_VALUE
+substitutes5E glyph85 for5B; zero records still show hyphen3B. The single
+16-byte arrow uses native font pen3 and the existing row palette. Only4A/7F
+are immutable under the user's clarified hardware instruction.
 
 INPUT_SELECT masks fresh edges with60, so either start confirms exactly once.
 It no longer selects a Start based on current player; JOY_ADDRESS still
 selects upright/cocktail joystick correctly. Continue code is unchanged.
-The compact14-cell heading and15/12-cell controls free space for BACK while
-keeping the963-byte allocation and all graphics/PROM bytes unchanged.
+The full heading and controls are restored. The943-byte module remains in
+its963-byte allocation; only5E85 changes in graphics, with4A/7F untouched.

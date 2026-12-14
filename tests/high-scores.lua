@@ -45,8 +45,8 @@ local function seed(a,n)
 end
 local function check_table()
  if mem:read_u8(0x4fd2)==1 then
-  for _,line in ipairs({{0x42dd,'UP:DOWN'..string.char(0x8f)..'@LETTER'},
-                        {0x42bf,'1P:2P'..string.char(0x8f)..'@ENTER'}})do
+  for _,line in ipairs({{0x435d,'UP:DOWN'..string.char(0x8f)..'@CHANGE@LETTER'},
+                        {0x431f,'1P:2P'..string.char(0x8f)..'@ENTER@LETTER'}})do
    for i=1,#line[2]do check(mem:read_u8(line[1]-32*(i-1))==line[2]:byte(i),'two-line initials instructions')end
   end
   check(mem:read_u8(0x411e)==0x40 and mem:read_u8(0x40fe)==0x40,'old inline countdown must be blank')
@@ -266,8 +266,8 @@ emu.register_frame_done(function()
    if t==49 then
     check(mem:read_u8(0x4fd3)==2 and mem:read_u8(mem:read_u16(0x4fd4))==0x5b,'second-letter back option missing')
     local pointer=mem:read_u16(0x4fd4);local row=(pointer-0x4c48)//7
-    check(mem:read_u8(0x42ca+4*row-12*32)==0x40,'back selector must not use an ambiguous hyphen')
-    for i=1,4 do check(mem:read_u8(0x423c-(i-1)*32)==('BACK'):byte(i),'visible BACK caption')end
+    check(mem:read_u8(0x42ca+4*row-12*32)==0x85,'back selector must display an inline left arrow')
+    for i=1,4 do check(mem:read_u8(0x423c-(i-1)*32)==0x40,'separate BACK caption must stay absent')end
     screen:snapshot('back-arrow.png')
    end
    if action~='timeout-back'then

@@ -2,6 +2,7 @@
 import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile
 from pathlib import Path
 import project, high_scores
+from test_hud_border import png
 from continue_test_support import continue_offsets
 
 def packed(n):
@@ -30,7 +31,7 @@ def main():
         allowed=set(offsets.get(name,{}))|continue_offsets(name)|({0xffe,0xfff}if name in ('pacman.6e','pacman.6f','pacman.6h')else set())
         assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),name
     for name in ('5e','5f','82s123.7f','82s126.4a','82s126.1m','82s126.3m'):
-        assert (out/'assets'/name).read_bytes()==(out/'high-score-baseline/assets'/name).read_bytes(),name
+        high_scores.verify_graphics((out/'high-score-baseline/assets'/name).read_bytes(),(out/'assets'/name).read_bytes(),name)
     root=out/('high-scores-installed'if args.installed else'high-scores')
     def run(case,payload=None):
         action,player,score,model,kind=case
@@ -63,6 +64,18 @@ def main():
             expected=expected[:36]+initial[36:37]+expected[37:]
             assert bytes.fromhex(r['table'])==expected[:35],(case,'sorting/initials',r['table'],expected.hex())
             if model:assert (where/'nvram-output.bin').read_bytes()==expected,(case,'SRAM save')
+            if action in ('edit','edit-cocktail','timeout-back'):
+                width,height,pixels=png(where/'snap/back-arrow.png')
+                assert (width,height)==(224,288)
+                colors=set()
+                for y,row in enumerate(high_scores.ARROW_PIXELS):
+                    for x,c in enumerate(row):
+                        px,py=152+x,96+i*32+y
+                        if action=='edit-cocktail':px,py=width-1-px,height-1-py
+                        color=pixels[py][px]
+                        assert any(color)==(c=='#'),(case,'inline arrow raster',x,y)
+                        if c=='#':colors.add(color)
+                assert len(colors)==1,(case,'arrow must use the row color')
         elif action in ('boot','attract','accept','service')or not qualify:
             assert bytes.fromhex(r['table'])==expected_boot,(case,'unexpected table change')
             assert (where/'nvram-output.bin').read_bytes()==initial,(case,'unexpected SRAM write')

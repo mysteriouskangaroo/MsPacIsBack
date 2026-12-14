@@ -314,11 +314,11 @@ CHIP_U7_START:
     CHASE_NOTE $A0 ; CPU $3C77, physical $B8BF: 32 -> 16 ticks
     DB $8D,$06,$10,$12,$18,$18,$52,$98,$10,$12,$98,$10,$10,$10,$A0,$A0 ; $B8C0
     DB $01,$D4,$04,$10,$10,$10,$10,$10,$02,$02,$6E,$01,$0C,$26,$0D,$26 ; HSS generated physical u7+8D0; high-scores.asm.
-    DB $5A,$52,$18,$9E,$12,$D2,$10,$5A,$10,$6E,$03,$6E,$01,$1B,$04,$AA ; HSS generated physical u7+8E0; high-scores.asm.
-    DB $12,$D2,$1A,$94,$96,$6E,$4F,$7C,$56,$D2,$6E,$03,$6E,$01,$EF,$04 ; HSS generated physical u7+8F0; high-scores.asm.
-    DB $19,$AF,$DB,$3B,$13,$06,$06,$06,$8C,$06,$8A,$20,$BD,$DB,$72,$33 ; HSS generated physical u7+900; high-scores.asm.
-    DB $53,$DB,$04,$9A,$90,$E4,$18,$5E,$1A,$94,$6E,$4F,$E4,$42,$5C,$1D ; HSS generated physical u7+910; high-scores.asm.
-    DB $02,$3C,$E5,$17,$30,$E7,$12,$18,$02,$06,$02,$02,$02,$06,$04,$04 ; HSS generated physical u7+920; high-scores.asm.
+    DB $5A,$52,$18,$9E,$12,$D2,$10,$5A,$10,$6E,$03,$6E,$01,$44,$06,$AF ; HSS generated physical u7+8E0; high-scores.asm.
+    DB $1D,$A2,$5B,$7C,$E7,$C0,$7D,$7C,$56,$D2,$6E,$03,$6E,$01,$5E,$4E ; HSS generated physical u7+8F0; high-scores.asm.
+    DB $19,$AF,$DB,$3B,$13,$06,$06,$06,$E7,$06,$8A,$20,$BD,$DB,$72,$33 ; HSS generated physical u7+900; high-scores.asm.
+    DB $53,$0A,$06,$98,$50,$1A,$10,$AA,$12,$D2,$1A,$94,$96,$6E,$4F,$66 ; HSS generated physical u7+910; high-scores.asm.
+    DB $18,$68,$22,$0E,$14,$5B,$BC,$EA,$02,$06,$02,$02,$02,$06,$04,$04 ; HSS generated physical u7+920; high-scores.asm.
     DB $08,$0C,$04,$04,$04,$04,$08,$04,$02,$02,$02,$02,$04,$08,$08,$08 ; $B930
     DB $0B ; physicalB940, retained.
     DB $7E ; physicalB941, retained.
@@ -427,7 +427,7 @@ CHIP_U7_START:
     U7_DECODED_BYTE $06 ; Act6 CPU 38F6; decoded source act6-overlay.asm.
     U7_DECODED_BYTE $40 ; Act6 CPU 38F7; decoded source act6-overlay.asm.
     DB $10,$10,$6E,$4F,$6E,$01,$44,$06,$5E,$5C,$1A,$6E,$4F,$6E,$01,$44 ; $BA40
-    DB $4F,$6E,$01,$5B,$5B,$0A,$57,$1C,$4C,$06,$98,$12,$14,$58,$1A,$10 ; HSS generated physical u7+A50; high-scores.asm.
+    DB $4F,$6E,$01,$5B,$30,$E7,$57,$1C,$4C,$06,$98,$12,$14,$58,$1A,$10 ; HSS generated physical u7+A50; high-scores.asm.
     DB $90,$94,$52,$1E,$50,$98,$6E,$4F,$4F,$6E,$1B,$3B,$F2,$0F,$EA,$DE ; HSS generated physical u7+A60; high-scores.asm.
     DB $3B,$DB,$3B,$93,$86,$86,$86,$02,$33,$93,$02,$7C,$58,$8C,$40,$44 ; HSS generated physical u7+A70; high-scores.asm.
     CHASE_NOTE $75 ; CPU $3C80, physical $BA80: 8 -> 4 ticks
@@ -493,8 +493,8 @@ CHIP_U7_START:
     U7_DECODED_BYTE $08 ; physicalBABD: challenge CPU3CF5.
     U7_DECODED_BYTE $3B ; physicalBABE: challenge CPU3CF6.
     U7_DECODED_BYTE $CD ; physicalBABF: challenge CPU3CF7.
-    DB $5C,$98,$1A,$94,$6E,$4F,$7C,$04,$10,$6E,$07,$6E,$01,$5E,$4E,$4E ; HSS generated physical u7+AC0; high-scores.asm.
-    DB $3D,$4E,$17,$EB,$AF,$7C,$04,$10,$6E,$0B,$6E,$01,$EA,$04,$10,$10 ; HSS generated physical u7+AD0; high-scores.asm.
+    DB $F2,$3D,$4E,$17,$EB,$AF,$7C,$04,$10,$6E,$07,$6E,$01,$9A,$90,$10 ; HSS generated physical u7+AC0; high-scores.asm.
+    DB $98,$12,$94,$98,$00,$7C,$04,$10,$6E,$0B,$6E,$01,$EA,$04,$10,$10 ; HSS generated physical u7+AD0; high-scores.asm.
     DB $A2,$10,$6E,$03,$6E,$01,$7C,$04,$0F,$6E,$01,$76,$04,$54,$9A,$5C ; $BAE0
     DB $4F,$6E,$01,$76,$04,$9E,$52,$98,$6E,$01,$76,$04,$98,$50,$1A,$10 ; $BAF0
     DB $02,$02,$06,$02,$02,$02,$08,$02,$02,$78,$0A,$02,$02,$02,$C0,$08 ; $BB00
@@ -672,11 +672,11 @@ CHIP_U7_START:
     DB $10,$10,$6E,$0E,$0E,$0E,$02,$02,$80,$F9,$5E,$53,$D6,$04,$D8,$10 ; HSS generated physical u7+CD0; high-scores.asm.
     DB $1C,$1E,$10,$16,$5E ; $BCE0
     U7_DECODED_BYTE $57 ; physical $BCE5: CPU $3D4D, manufacturer W (formerly blank).
-    DB $10,$10,$10,$14,$1A,$96,$98,$10,$90,$58 ; HSS generated physical u7+CE6; high-scores.asm.
-    DB $04,$10,$10,$10,$14,$58,$52,$5C,$A2,$90,$E4,$A4,$90,$4F,$10,$1A ; HSS generated physical u7+CF0; high-scores.asm.
-    DB $06,$8C,$06,$5B,$17,$E9,$5B,$5B,$82,$08,$00,$C2,$13,$48,$80,$A5 ; HSS generated physical u7+D00; high-scores.asm.
-    DB $9E,$5C,$4F,$10,$58,$1A,$98,$98,$D5,$7E,$2C,$5E,$53,$22,$C6,$12 ; HSS generated physical u7+D10; high-scores.asm.
-    DB $18,$10,$16,$5E,$52,$5C,$00,$02,$04,$02,$02,$02,$02,$04,$08,$08 ; HSS generated physical u7+D20; high-scores.asm.
+    DB $10,$10,$51,$FD,$A2,$20,$0A,$E4,$42,$5C ; HSS generated physical u7+CE6; high-scores.asm.
+    DB $04,$10,$10,$10,$14,$58,$52,$5C,$4E,$4E,$4E,$3D,$4E,$5B,$EB,$AF ; HSS generated physical u7+CF0; high-scores.asm.
+    DB $06,$8C,$06,$5B,$59,$E7,$5B,$7C,$82,$08,$00,$C2,$13,$48,$80,$A5 ; HSS generated physical u7+D00; high-scores.asm.
+    DB $10,$14,$1A,$96,$98,$10,$90,$58,$4C,$E8,$5B,$D9,$E1,$FA,$E8,$5B ; HSS generated physical u7+D10; high-scores.asm.
+    DB $17,$C6,$A9,$00,$00,$00,$00,$02,$04,$02,$02,$02,$02,$04,$08,$08 ; HSS generated physical u7+D20; high-scores.asm.
     DB $08,$08,$08,$0C,$04,$04,$04,$04,$0C,$04,$04,$04,$04,$0C,$08,$0A ; $BD30
     U7_DECODED_BYTE $75 ; physicalBD40: challenge CPU3B08.
     U7_DECODED_BYTE $02 ; physicalBD41: challenge CPU3B09.
@@ -786,8 +786,8 @@ CHIP_U7_START:
     U7_DECODED_BYTE $03 ; Act6 CPU 38FF; decoded source act6-overlay.asm.
     DB $14,$5E,$5C,$9A,$96,$10,$10,$5C,$06,$14,$5E,$5C,$9A,$96,$10,$6E ; $BE40
     DB $15,$C9,$E5,$33,$17,$66,$42,$00,$10,$6E,$4F,$6E,$01,$4C,$06,$9A ; HSS generated physical u7+E50; high-scores.asm.
-    DB $6E,$01,$44,$04,$A0,$A0,$A0,$6E,$F2,$5B,$5B,$8C,$5B,$19,$AF,$9B ; HSS generated physical u7+E60; high-scores.asm.
-    DB $0E,$08,$22,$7C,$58,$5B,$ED,$64,$5B,$5B,$8C,$46,$8A,$20,$F1,$5B ; HSS generated physical u7+E70; high-scores.asm.
+    DB $6E,$01,$44,$04,$A0,$A0,$A0,$6E,$F2,$5B,$7C,$E7,$5B,$19,$AF,$9B ; HSS generated physical u7+E60; high-scores.asm.
+    DB $0E,$08,$22,$7C,$58,$5B,$ED,$64,$5B,$7C,$E7,$46,$8A,$20,$F1,$5B ; HSS generated physical u7+E70; high-scores.asm.
     CHASE_NOTE $67 ; CPU $3C88, physical $BE80: 8 -> 4 ticks
     CHASE_NOTE $A8 ; CPU $3C89, physical $BE81: 32 -> 16 ticks
     CHASE_NOTE $AB ; CPU $3C8A, physical $BE82: 32 -> 16 ticks
@@ -845,7 +845,7 @@ CHIP_U7_START:
     U7_DECODED_BYTE $C3 ; physicalBEBD: challenge CPU3CFD.
     U7_DECODED_BYTE $62 ; physicalBEBE: challenge CPU3CFE.
     U7_DECODED_BYTE $2C ; physicalBEBF: challenge CPU3CFF.
-    DB $10,$10,$10,$90,$52,$5C,$56,$D2,$4E,$4E,$3D,$4E,$5B,$EB,$AF,$F2 ; HSS generated physical u7+EC0; high-scores.asm.
+    DB $10,$10,$10,$90,$52,$5C,$56,$D2,$12,$5C,$18,$10,$A2,$90,$10,$96 ; HSS generated physical u7+EC0; high-scores.asm.
     DB $10,$10,$52,$5C,$56,$D2,$10,$10,$A2,$E2,$E0,$A0,$E4,$A2,$E2,$E0 ; $BED0
     DB $10,$10,$10,$10,$96,$9A,$1A,$6E,$52,$5E,$94,$10,$10,$10,$10,$6E ; $BEE0
     DB $50,$10,$10,$10,$10,$10,$6E,$4F,$16,$50,$12,$96,$1A,$10,$6E,$4F ; $BEF0

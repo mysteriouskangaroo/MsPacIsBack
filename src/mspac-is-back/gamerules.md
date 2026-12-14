@@ -128,7 +128,7 @@ Based on the original `mspacmnf` speedup-chip version.
   or is declined, or after completing Act6. Accepted continues keep the current
   zero-score restart and do not open initials entry.
 - Up/down selects A-Z; holding a direction repeats after 0.4 seconds, then every 0.1 seconds. Either 1P or 2P Start confirms each letter once per press.
-  Selecting back displays BACK; inserted coins update the credit display during entry.
+  Selecting back displays a single left-arrow character; inserted coins update the credit display during entry.
   The selected letter blinks. Show a60-second countdown; at zero, accept the current initials.
 - Entry costs no credit. Complete it before the native handoff to the other
   player. Retired players cannot rejoin; P2 can continue alone on one credit.

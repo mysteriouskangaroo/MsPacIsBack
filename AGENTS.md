@@ -111,6 +111,16 @@ Test all four real coinage DIPs, both starts, intro/help/demo/idle and other
 DIP settings with the exact ZIP before deployment. CI source-only tests may
 assemble this option but never package, deploy, read supplied ROMs or run MAME.
 
+## Protected color PROMs
+
+The user's current hardware constraint protects **only color PROMs4A and7F**
+(`82s126.4a` and `82s123.7f`) from modification: these use different chip types
+on the Ms. Pac-Man board and must not need reburning. Preserve their original
+bytes exactly in every build and package. **Graphics ROMs5E and5F may change**,
+including adding a single-character initials back arrow. This instruction
+supersedes earlier high-score notes requiring5E/5F to stay unchanged. Preserve
+unrelated artwork and audit any reused character slots before changing them.
+
 ## Physical-ROM invariant
 
 The user intends to burn this game onto ROMs for a real Ms. Pac-Man machine.
@@ -793,9 +803,10 @@ checks against the exact built/deployed package. Source-only CI reads no PROMs.
 
 ## Top-five high scores
 
-The user requires both graphics ROMs5E/5F to remain unchanged from the approved
-build. Initials controls must reuse existing artwork. Use native blank40 for the back selector and spell out BACK at x96,y240;
-empty records retain hyphen3B. Never allocate a new arrow tile.
+Only color PROMs4A/7F are immutable. The user explicitly permits graphics
+ROMs5E/5F to change. Show the back selector as one left-arrow character in the
+active initial slot, not a separate BACK caption; empty records retain
+hyphen3B. Use an audited unused glyph and preserve unrelated artwork.
 Blank/A-Z wraps on the first letter; second/third also include transient5B
 after Z. Start on that option clears its slot to blank and edits the previous
 letter. Timeout normalizes a pending back option before saving; never persist
@@ -804,8 +815,8 @@ it as a literal exclamation or reset the absolute3600-tick deadline on editing.
 Readable code/text is asm/high-scores.asm; tools/high_scores.py emits/checks
 the exact source-built physical declarations, reserving its audited pool tails
 as zero padding. Do not reclaim those islands again. Native LOW U7 music,
-HIGH BB80-BB8F/BBA0-BBAF clearing effects,15B4-15E5 cocktail artwork and all
-graphics/PROMs remain exact. The module changes6E/6F/6H/6J/U5/U7.
+HIGH BB80-BB8F/BBA0-BBAF clearing effects,15B4-15E5 cocktail artwork and
+unrelated graphics remain exact;4A/7F must remain original. The module changes6E/6F/6H/6J/U5/U7.
 
 State6 word06CE qualifies only mode3/zero-life final runs, after an expired
 continue or Act6. Accepted continues keep B992/B9B7; never charge for initials
@@ -840,9 +851,9 @@ life flags/opponent/high score. Preserve both native checksum lanes and U5
 scrambling. Above99,999,999 the counter rolls over; no arbitrary RAM expansion.
 
 Keep score rows in fixed eight-cell, zero-suppressed fields, with rank/name
-columns centered as a14-cell block at x56. Center the14-cell title5 BEST PLAYERS at x56;
-controls read UP/DOWN: LETTER (15 cells at x56,y248) and
-1P/2P: ENTER (12 cells at x64,y264). Timer digits are centered at
+columns centered as a14-cell block at x56. Center the18-cell title THE5BESTPLAYERS at x40;
+controls read UP/DOWN: CHANGE LETTER (22 cells at x24,y248) and
+1P/2P: ENTER LETTER (19 cells at x40,y264). Timer digits are centered at
 x104/112,y72 below the heading. Zero displays as one0.
 Attract clear/title and row rendering must run in separate IRQs too.
 Player HUD fields start at43FD (P1) and43EA (P2), one character left of the
@@ -887,7 +898,7 @@ while storing10/60 together, with displaced coinage return now BA9C.
 
 Initials Up/Down holds must edit immediately, pause24 ticks, then repeat every6.
 Changing direction restarts24; released input never edits. Start remains a
-fresh matching edge. Keep the absolute3600-tick deadline. JOY4FD8 and repeat
+fresh edge from either Start button. Keep the absolute3600-tick deadline. JOY4FD8 and repeat
 4FD9 must stay adjacent (source assertion); previous Start is4FDC and is captured
 at entry. The v9 RAM audit already watches4FDC; only native3050/30CB startup
 writes were observed. Do not move the life flags4FDA/DB or change SRAM format.
@@ -895,7 +906,16 @@ writes were observed. Do not move the life flags4FDA/DB or change SRAM format.
 Initials credit redraw calls native2BA1 each tick after the countdown. Leave
 native0267/02AD as the sole IRQ coin-processing calls; never double-convert
 coins. Both1P/2P Start edges confirm a letter (mask60), while continue
-eligibility/cancellation remains matching-player only. BACK is a transient
-text caption, not new graphics. Its native draw/erase record includes both
-2F/8F and2F/80 tails; credit rendering supplies B=0 before the CP5B/RR B
-draw/erase selector. The module currently emits952 of963 reserved bytes.
+eligibility/cancellation remains matching-player only. The prior separate
+BACK caption is retired in favor of a single arrow in the selected initial
+cell. Do not restore that caption or its native draw/erase helper.
+
+The initials left arrow uses5E glyph85 (16 bytes), built from
+graphics/high-score-arrow.asm. Its pen3 strokes inherit the row's native
+color. Retained source-built allocation-v9 has zero rendering writes of85
+across boot/54 boards/all scenes/288 fruit tours/service; exclude only native
+RAM-test pattern writes at3050. Native marquee code3ED0-3F7E stays exact.
+Preserve all other5E bytes,5F, both sound PROMs and especially original4A/7F.
+The HSS code/text module now emits943 bytes within the same963-byte pools.
+B418's jump must remain C3BC38;B41B-41F is already reserved HSS padding/code,
+so do not require that owned tail to remain zero.

@@ -10,6 +10,43 @@ import project
 # Enabled LOW text is U7; HIGH Bxxx is the independent physical 6J.
 POOLS=[(926, 944), (952, 968), (1408, 1413), (1427, 1509), (5776, 5808), (5816, 5846), (5856, 5879), (5888, 5917), (9527, 9533), (14279, 14333), (14802, 14927), (15668, 15676), (15701, 15719), (15734, 15750), (15765, 15781), (1140, 1145), (47920, 48000), (48016, 48032), (46073, 46080), (48048, 48128), (48256, 48350), (10889, 10919), (10927, 10942), (11059, 11068), (47543, 47559), (14755, 14768), (15951, 15964), (47695, 47744), (47776, 47821), (47539, 47543), (46107, 46112), (46626, 46630)]
 
+ARROW_GLYPH=0x85
+ARROW_BEFORE=bytes.fromhex('0000cccc0000000000000c0c00000000')
+ARROW_PIXELS=('........','...##...','..##....','.#######','.#######','..##....','...##...','........')
+
+def assemble_arrow(asm,output,assembler):
+    """Build the one permitted graphics change, including in ROM-free CI."""
+    source=asm/'graphics/high-score-arrow.asm'
+    project.check_source_layout(source,0)
+    target=output/'high-score-arrow.bin'
+    result=subprocess.run([str(assembler),'--nologo',f'--raw={target}',str(source)],capture_output=True,text=True)
+    (output/'high-score-arrow.log').write_text(result.stdout+result.stderr)
+    if result.returncode:raise ValueError('Back-arrow assembly failed: '+result.stdout+result.stderr)
+    raw=target.read_bytes()
+    assert len(raw)==16,'Arrow must fit one8x8 character'
+    for y,row in enumerate(ARROW_PIXELS):
+        for x,c in enumerate(row):
+            n=(7-x)*8+(64,65,66,67,0,1,2,3)[y]
+            pen=sum(((raw[(n+p)//8]>>(7-(n+p)%8))&1)<<i for i,p in enumerate((0,4)))
+            assert pen==(3 if c=='#'else 0),('Back arrow pixels',x,y)
+    return raw
+
+def apply_arrow(original,raw):
+    start=ARROW_GLYPH*16
+    assert len(original)==4096 and len(raw)==16
+    assert original[start:start+16]==ARROW_BEFORE,'Back-arrow allocation guard failed'
+    return original[:start]+raw+original[start+16:]
+
+def arrow_offsets(name):
+    return set(range(ARROW_GLYPH*16,(ARROW_GLYPH+1)*16))if name=='5e'else set()
+
+def verify_graphics(before,after,name):
+    """Permit only the source-built arrow;5F/PROMs/sound stay exact."""
+    if name=='5e':
+        raw=(project.ROOT/'src/mspac-is-back/build/high-score-arrow.bin').read_bytes()
+        assert after==apply_arrow(before,raw),'Unexpected graphics changes outside back arrow'
+    else:assert before==after,name
+
 def assemble(asm, output, assembler):
     output.mkdir(parents=True,exist_ok=True)
     source=asm/'high-scores.asm'
@@ -92,6 +129,17 @@ def physical(values):
 
 def verify(asm,output,assembler,chips,enabled):
     values,sym,spans=assemble(asm,output,assembler)
+    assemble_arrow(asm,output,assembler)
+    # Native marquee odd/even phases only emit these light shapes; each
+    # DEC(HL) follows its odd-phase initializer once. The stock final writer
+    # uses83, leaving85 unused. A future marquee fix must reserve another tile.
+    for address,glyph in ((0x3eee,0x87),(0x3ef6,0x87),(0x3efe,0x8a),
+                          (0x3f06,0x81),(0x3f0e,0x81),(0x3f16,0x84),
+                          (0x3f31,0x88),(0x3f40,0x88),(0x3f4f,0x8b),
+                          (0x3f5e,0x82),(0x3f6d,0x82),(0x3f7c,0x83)):
+        assert enabled[address:address+2]==bytes((0x36,glyph)),('Marquee arrow-allocation guard',hex(address))
+    for address in (0x3f2a,0x3f39,0x3f48,0x3f57,0x3f66,0x3f75):
+        assert enabled[address]==0x35,('Marquee light decrement guard',hex(address))
     for a,v in values.items():
         if enabled[a]!=v:raise ValueError(f'HSS generated source stale or masked by a daughterboard overlay at {a:04X}')
     for name,patch in physical(values).items():
@@ -100,10 +148,10 @@ def verify(asm,output,assembler,chips,enabled):
                 table_ram='4C44-4C66',scratch_ram='4C67-4C6E',ui_ram='4FD2-4FDC',nvram='4B00-4B26',
                 helpers={k:sym[k]for k in ('BOOT','FINISH','INPUT','SAVE','DRAW','HELP_GATE','ATTRACT_START','CONTINUE_CLEAR')},
                 input_repeat={'initial_delay_frames':sym['HOLD_DELAY_FRAMES'],'period_frames':sym['HOLD_REPEAT_FRAMES'],'counter_ram':sym['REPEAT'],'previous_start_ram':sym['BUTTON']},
-                physical_chips=sorted(physical(values)),
+                physical_chips=sorted(physical(values)),arrow_glyph=ARROW_GLYPH,arrow_graphics_chip='5e',
                 limitations='Structure/source equivalence only. Stock MAME lacks the optional Dallas SRAM window; hardware persistence needs a separate adapter model and physical confirmation.')
     project.write(output/'high-scores-structure.json',report)
-    return 'Top-five HSS: exact readable/generated source, bounded audited pools, 35 table bytes, 8 formatting bytes and 11 UI/life-flag/repeat bytes; optional4B00 SRAM signature/checksum; blank and transient back selection, native-font undo marker; no graphics/PROM changes'
+    return 'Top-five HSS: exact readable/generated source, bounded audited pools, 35 table bytes, 8 formatting bytes and 11 UI/life-flag/repeat bytes; optional4B00 SRAM signature/checksum; single8x8 arrow in5E glyph85; original4A/7F preserved'
 
 def emit(asm,output,assembler):
     values,sym,spans=assemble(asm,output,assembler)

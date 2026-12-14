@@ -1,7 +1,7 @@
 """Exact-package HUD meters, life/history spacing, unchanged attract and graphics."""
 from pathlib import Path
 import argparse,hashlib,json,os,subprocess,zipfile
-import project
+import project, high_scores
 from test_hud_border import png
 from test_attract_title import assert_attract_raster
 
@@ -89,6 +89,7 @@ def main():
     for e in json.loads((project.ROOT/'src/mspac-is-back/asm/manifest.json').read_text())['act6_graphics']['glyphs']:allowed.update(range(e['glyph']*16,(e['glyph']+1)*16))
     allowed.update(range(0x7f0,0x800))
     allowed.update(range(0x260,0x270)) # Guarded retired quote -> challenge question mark.
+    allowed.update(high_scores.arrow_offsets('5e'))
     assert all(x==y for i,(x,y) in enumerate(zip(before,after)) if i not in allowed)
     check();r.update(source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),archive=str(archive),installed=args.installed,clone_overrides=overrides,
         initial_ready=startup,game_over=endings,horizontal_gap_pixels=6,outer_padding_pixels=8,vertical_padding_pixels=4,visible_y=[276,283],history_slots=1,meter_group_bounds=[88,151],exact_meter_pixels_checked=checks,attract_rasters_checked=snapshots,audited_attract_frames=10000,limits='Source-built call stubs and board/final-life/remaining-credit seeds; real opening/restart READY and native game-over cleanup. Exact displayed HUD pixels and previous source-built introduction comparison. Not complete gameplay or physical timing.')

@@ -1,11 +1,11 @@
 ; Top five scores: four packed-BCD bytes and three native-font initials.
 ; Valid saved data in optional Dallas SRAM4B00-4B26 is NEVER written on boot.
 ; Native checksum/RAM diagnostics remain intact; the added SRAM is outside
-; their4000/4400/4C00 work/video windows. No graphics/PROM modifications.
+; their4000/4400/4C00 work/video windows. Only arrow glyph85 changes in5E.
 ; Entry: mode3/state6 with no lives, AFTER a declined/expired continue, or
 ; after Act6. Accepted continues remain unchanged and never enter this UI.
 ; Up/down selects blank/A-Z, plus back after Z on letters2/3. Start confirms.
-; A separate BACK caption marks the undo selector, using existing font art.
+; Glyph85 is a single-cell left arrow; native color PROMs stay unchanged.
 ; Back clears its transient slot to blank and returns one position; timeout
 ; normalizes a selected back to blank before saving. No arrow is persisted.
 ; Idle60 seconds accepts the current initials. No credits are spent here.
@@ -72,7 +72,7 @@ SUM_LOOP:
     LD C,A
     RET
 HS_END_SUM:
-    ORG $BBB0
+    ORG $05A0
 ; @hss-block SAVE
 HS_BEGIN_SAVE:
 DONE:
@@ -95,7 +95,7 @@ SAVE:
     CALL $B418                   ; Restore native final-score/game-over presentation.
     JP $0940
 HS_END_SAVE:
-    ORG $05A0
+    ORG $BBE7
 ; @hss-block FINISH
 HS_BEGIN_FINISH:
 FINISH:
@@ -180,7 +180,7 @@ SHOW:
     LD HL,PROMPT_ENTER
     JP $2C62                     ; Second controls line; rows wait for next IRQ.
 HS_END_COPY:
-    ORG $BBDB
+    ORG $BBB0
 ; @hss-block INPUT_HEAD
 HS_BEGIN_INPUT_HEAD:
 INPUT:
@@ -255,14 +255,14 @@ CHECK_BACK:
     LD (HL),$40                 ; Never save or leave a back sentinel behind.
     RET
 HS_END_CHECK_BACK:
-    ORG $3D55
+    ORG $3A21
 ; @hss-block TITLE
 HS_BEGIN_TITLE:
 TITLE:
-    DW $02C5                  ; Center the native-font title above the five rows.
-    DB "5@BEST@PLAYERS",$2F,$8F
+    DW $0305                  ; Center the native-font title above the five rows.
+    DB "THE@5@BEST@PLAYERS",$2F,$8F
 HS_END_TITLE:
-    ORG $16E0
+    ORG $BB90
 ; @hss-block HELP_GATE
 HS_BEGIN_HELP_GATE:
 HELP_GATE:
@@ -284,7 +284,7 @@ ATTRACT_START:
     LD (CLOCK),HL
     JP ATTRACT_SHOW
 HS_END_ATTRACT_START:
-    ORG $16EE
+    ORG $16CD
 ; @hss-block ATTRACT_SHOW
 HS_BEGIN_ATTRACT_SHOW:
 ATTRACT_SHOW:
@@ -315,7 +315,7 @@ DRAW:
     LD BC,$0501                 ; Five rows, starting with rank1.
     JP ROW
 HS_END_DRAW_HEAD:
-    ORG $16CD
+    ORG $BB6E
 ; @hss-block CELL
 HS_BEGIN_CELL:
 
@@ -326,7 +326,7 @@ CELL:
     RES 2,H
     JP $B7C4                    ; Existing preserve-DE/advance-one-cell tail.
 HS_END_CELL:
-    ORG $BCC3
+    ORG $BBCC
 ; @hss-block LETTER_VALUE
 HS_BEGIN_LETTER_VALUE:
 
@@ -346,10 +346,10 @@ LETTER_READ:
     JP Z,LETTER_DASH
     CP $5B
     RET NZ
-    LD A,$40                    ; BACK is spelled out below the table.
+    LD A,$85                    ; Inline left arrow; never stored in initials.
     RET
 HS_END_LETTER_VALUE:
-    ORG $BBF7
+    ORG $BB77
 ; @hss-block HEADER
 HS_BEGIN_HEADER:
 HEADER:
@@ -357,7 +357,7 @@ HEADER:
     LD DE,$4E8B
     JP $2AA7
 HS_END_HEADER:
-    ORG $05B9
+    ORG $3A37
 ; @hss-block TIMER_DRAW
 HS_BEGIN_TIMER_DRAW:
 TIMER_DRAW:
@@ -386,7 +386,7 @@ SCORE_CARRY:
     ADD HL,HL                    ; Displaced first of four native shifts.
     RET
 HS_END_CARRY:
-    ORG $3A34
+    ORG $BCC3
 ; @hss-block FLAG
 HS_BEGIN_FLAG:
 LIFE_FLAG:
@@ -410,7 +410,7 @@ CONTINUE_CLEAR:
     EX DE,HL
     JP $2AAF
 HS_END_CONTINUE_CLEAR:
-    ORG $05CD
+    ORG $BB60
 ; @hss-block JOY_ADDRESS
 HS_BEGIN_JOY_ADDRESS:
 JOY_ADDRESS:
@@ -484,19 +484,19 @@ JOY_TAIL:
     JP Z,DRAW
     JP PICK_LETTER
 HS_END_JOY_TAIL:
-    ORG $3A21
+    ORG $05CB
 ; @hss-block PROMPT
 HS_BEGIN_PROMPT:
 PROMPT:
-    DW $02DD                    ; x56,y248: centered joystick instruction.
-    DB "UP:DOWN",$8F,"@LETTER",$2F,$8F
+    DW $035D                    ; x24,y248: full instruction centered.
+    DB "UP:DOWN",$8F,"@CHANGE@LETTER",$2F,$8F
 HS_END_PROMPT:
-    ORG $3D76
+    ORG $16E0
 ; @hss-block PROMPT_ENTER
 HS_BEGIN_PROMPT_ENTER:
 PROMPT_ENTER:
-    DW $02BF                    ; x64,y264: either Start confirms.
-    DB "1P:2P",$8F,"@ENTER",$2F,$8F
+    DW $031F                    ; x40,y264: either Start confirms.
+    DB "1P:2P",$8F,"@ENTER@LETTER",$2F,$8F
 HS_END_PROMPT_ENTER:
     ORG $39D2
 ; @hss-block DRAW_ROWS
@@ -609,7 +609,7 @@ PORT:
 JOY_CHANGED:
     JP JOY_RELOAD
 HS_END_JOY:
-    ORG $3D95
+    ORG $3D76
 ; @hss-block TWO_DIGITS
 HS_BEGIN_TWO_DIGITS:
 TWO_DIGITS:
@@ -638,7 +638,7 @@ CONTINUE_SCREEN:
     CALL CONTINUE_PRINT
     JP CONTINUE_YES_SCREEN
 HS_END_CONTINUE_SCREEN:
-    ORG $3A3D
+    ORG $BCCC
 ; @hss-block CONTINUE_YES_SCREEN
 HS_BEGIN_CONTINUE_YES_SCREEN:
 CONTINUE_YES_SCREEN:
@@ -655,7 +655,7 @@ CONTINUE_DIGITS:
     CALL TWO_DIGITS
     JP CONTINUE_STATUS
 HS_END_CONTINUE_DIGITS:
-    ORG $BB60
+    ORG $3D55
 ; @hss-block CONTINUE_PRINT
 HS_BEGIN_CONTINUE_PRINT:
 CONTINUE_PRINT:
@@ -693,7 +693,7 @@ CONTINUE_STATUS_DRAW:
     LD HL,$4159
     JP CONTINUE_PRINT
 HS_END_CONTINUE_STATUS:
-    ORG $BB90
+    ORG $3D95
 ; @hss-block CONTINUE_LEFT
 HS_BEGIN_CONTINUE_LEFT:
 CONTINUE_LEFT:
@@ -713,7 +713,7 @@ HS_BEGIN_CONTINUE_YES:
 CONTINUE_YES:
     DB "YES",0
 HS_END_CONTINUE_YES:
-    ORG $3A46
+    ORG $BCD5
 ; @hss-block CONTINUE_INSERT
 HS_BEGIN_CONTINUE_INSERT:
 CONTINUE_INSERT:
@@ -727,26 +727,6 @@ JOY_RELOAD:
     OR A
     JP JOY_TAIL
 HS_END_JOY_RELOAD:
-    ORG $BB72
-; @hss-block BACK_DRAW
-HS_BEGIN_BACK_DRAW:
-BACK_DRAW:
-; Native credit writer leaves B=0. Every candidate is <=5B, so only back
-; clears carry; RR B selects native draw(00) versus erase(80).
-    LD HL,(INITIAL)
-    LD A,(HL)
-    CP $5B
-    RR B
-    LD HL,BACK_CAPTION
-    JP $2C62
-HS_END_BACK_DRAW:
-    ORG $05DB
-; @hss-block BACK_CAPTION
-HS_BEGIN_BACK_CAPTION:
-BACK_CAPTION:
-    DW $023C                    ; Centered BACK status at x96,y240, above controls.
-    DB "BACK",$2F,$8F,$2F,$80
-HS_END_BACK_CAPTION:
     ORG $B622
 ; @hss-block LETTER_DASH
 HS_BEGIN_LETTER_DASH:
@@ -754,10 +734,9 @@ LETTER_DASH:
     LD A,$3B                    ; Empty record retains its native hyphen.
     RET
 HS_END_LETTER_DASH:
-    ORG $B3F9
+    ORG $B41B
 ; @hss-block CREDIT_DRAW
 HS_BEGIN_CREDIT_DRAW:
 CREDIT_DRAW:
-    CALL $2BA1                  ; Native IRQ still owns coin conversion; redraw only.
-    JP BACK_DRAW
+    JP $2BA1                    ; Redraw only; native IRQ owns coin conversion.
 HS_END_CREDIT_DRAW:

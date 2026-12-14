@@ -1,7 +1,7 @@
 """Exact-package attract sheet: real reveals, interruptions, and native artwork."""
 from pathlib import Path
 import argparse, hashlib, json, os, subprocess, tempfile
-import project
+import project, high_scores
 from stock_prom_test_support import stock_cpu_offsets, stock_asset_offsets, assert_stock_asset
 from stage_hud_test_support import stage_hud_offsets
 from continue_test_support import continue_offsets
@@ -92,6 +92,7 @@ def main():
     changed={i for g in (*art['glyphs'],*project.HUD_CENTER_GLYPHS,*project.CLEAR_BONUS_GLYPHS,0x26,*range(0xc8,0xce),*range(0xf6,0xfa)) for i in range(g*16,(g+1)*16)}
     for e in json.loads((asm/'manifest.json').read_text())['act6_graphics']['glyphs']:changed.update(range(e['glyph']*16,(e['glyph']+1)*16))
     changed.update(range(0x260,0x270)) # Guarded unused quote -> question mark.
+    changed.update(high_scores.arrow_offsets('5e'))
     for name,_ in project.ASSETS:
         before=(baseline/'assets'/name).read_bytes();after=(out/'assets'/name).read_bytes()
         assert all(a==b for i,(a,b) in enumerate(zip(before,after)) if i not in (project.GHOST_BLINK_ASSET_OFFSETS.get(name,set())|stock_asset_offsets(name)) and (name!='5e' or i not in changed)),name

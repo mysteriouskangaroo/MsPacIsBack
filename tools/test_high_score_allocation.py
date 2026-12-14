@@ -56,14 +56,17 @@ def verify_existing():
         classified[scenario]=dict(frames=a['frames'],reads=dict(reads),writes=dict(writes))
     old=(BASE/'cpu-enabled.bin').read_bytes();new=(BASE.parent/'cpu-enabled.bin').read_bytes()
     for name in ('5e','5f'):
-        assert (BASE/'assets'/name).read_bytes()==(BASE.parent/'assets'/name).read_bytes(),('Graphics ROM must remain unchanged',name)
+        high_scores.verify_graphics((BASE/'assets'/name).read_bytes(),(BASE.parent/'assets'/name).read_bytes(),name)
+    for scenario,result in r['results'].items():
+        writers={k:n for k,n in result['allocation']['glyph_writes'].items()if k.startswith('85@')and k.split('@')[1]!='3050'}
+        assert not writers,('Arrow glyph has existing rendering writers',scenario,writers)
     for lo,hi in ((0x3b30,0x3ce0),(0xbb80,0xbb90),(0xbba0,0xbbb0),(0x15b4,0x15e6),
-                  (0x3d00,0x3d34),(0x3d3c,0x3d55),(0x3d67,0x3d76),(0x3d86,0x3d95)):
+                  (0x3d00,0x3d34),(0x3d3c,0x3d55),(0x3d67,0x3d76),(0x3d86,0x3d95),(0x3ed0,0x3f7f)):
         assert old[lo:hi]==new[lo:hi],('Preserve live sound/cabinet art',hex(lo))
     project.write(BASE.parent/'high-score-allocation-verified.json',dict(passed=True,
         source_sha256=current['source_sha256'],baseline_source_sha256=baseline['source_sha256'],
         baseline_archive_sha256=r['archive_sha256'],reserved_bytes=sum(hi-lo for lo,hi in high_scores.POOLS),
-        classified=classified,limits='Bounded source-built predecessor read/write audit plus static gate/bank proof. Not every execution path or physical adapter/timing validation.'))
+        classified=classified,arrow_glyph=0x85,arrow_rendering_writes=0,limits='Bounded source-built predecessor read/write/glyph audit plus static gate/bank proof. Not every execution path or physical adapter/timing validation.'))
     print('PASS HSS allocation: cold boot/54 boards/6 scenes/288 fruit tours/service; only classified predecessor accesses; active sounds/cocktail art exact')
 
 def main():

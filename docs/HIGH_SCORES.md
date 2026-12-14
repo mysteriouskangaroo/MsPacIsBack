@@ -1,7 +1,7 @@
 # Five best players
 
 The working source adds five ranked scores with three-character initials, using
-the current character font and original color PROMs. The table appears for ten
+the current character font, a one-cell back arrow and original color PROMs. The table appears for ten
 seconds after the attract instructions. Both players keep their existing
 score headers; the saved top score is restored into the native high-score header.
 
@@ -64,9 +64,9 @@ other hardware depends on that hardware exposing the added SRAM window.
 ## Program space reclaimed
 
 The seven CPU images remain26,624 bytes in their original chip sizes. The HSS
-module emits952 bytes of code/text within963 reserved bytes (including the
+module emits943 bytes of code/text within963 reserved bytes (including the
 16-byte in-place continue reset); remaining tails
-are zero padding. There is no new graphics, color or sound PROM data.
+are zero padding. Only one16-byte5E arrow glyph changes; color and sound PROMs stay exact.
 
 | CPU allocation | Retired contents |
 | --- | --- |
@@ -85,7 +85,7 @@ The clearing cue's live HIGH BB80-BB8F/BBA0-BBAF data, native cocktail sprite
 flips at15B4-15E5, hidden-message data, diagnostics and startup grid remain.
 
 Relative to the pre-HSS build, the changed physical program chips are **6E,
-6F,6H,6J,U5 and U7**. U6,5E,5F,4A,7F and both sound PROMs stay byte-identical.
+6F,6H,6J,U5,U7 and5E**. U6,5F,4A,7F and both sound PROMs stay byte-identical. Only5E glyph85 changes.
 The normal build tests/deploys the flat `mspacman.zip`; this work does not
 automatically create a numbered physical release.
 
@@ -129,8 +129,8 @@ four packed-BCD bytes. The range is0?99,999,999; rollover moves to100,000,000.
 Award values, extra-life thresholds and once-only behavior remain unchanged.
 Rows reserve eight right-aligned score cells, with spaces instead of leading
 zeroes; an empty score displays0. The14-cell rank/score/name block is centered
-at x112. Initials controls read `UP/DOWN: LETTER` and
-`1P/2P: ENTER` on separate lines. The white countdown is centered
+at x112. Initials controls read `UP/DOWN: CHANGE LETTER` and
+`1P/2P: ENTER LETTER` on separate lines. The white countdown is centered
 below the heading at x104/112,y72. It saves the current initials automatically
 at zero; input does not restart the60-second deadline.
 
@@ -161,8 +161,8 @@ timing/retention validation.
 Blank/back verification uses real Up/Down and both Start buttons for both
 players and cocktail P2, revisits both earlier positions, checks first-letter
 wrapping, preserves blanks across a fresh-process adapter-model boot, and
-times out while back is selected. Both5E/5F must match the approved source-built
-predecessor exactly; no new arrow artwork or graphics ROM changes are permitted.
+times out while back is selected. The user clarified that only4A/7F are immutable.5E/5F may change; the current
+implementation changes only glyph85 in5E, with all other artwork preserved.
 
 ## Player score spacing
 
@@ -183,7 +183,7 @@ text was removed for this layout.
 
 
 The current continue captions are implemented in the same readable module.
-Its byte count is reported by high-scores-structure.json (currently952
+Its byte count is reported by high-scores-structure.json (currently943
 emitted bytes in963 reserved bytes). The two-digit BCD output is shared by
 initials and continue clocks; header, joystick and insertion tails are inlined
 where they remove jumps. Continue edges use the same press/hold semantics;
@@ -194,8 +194,7 @@ three exclamation marks, and chose to keep CAN YOU BEAT / ALL54 STAGES?.
 Unused alternate-name PUCKMAN39A3-39AF and OTTOMEN3E4F-3E5B provide26 bytes.
 The retained source-built allocation-v9 audit observed no reads of these
 records in36375 board/attract/scene frames,446172 fruit frames and3361 service
-frames. Diagnostic instructions begin at3E5C and remain intact. Both graphics
-chips and both color PROMs remain byte-identical to the approved predecessor.
+frames. Diagnostic instructions begin at3E5C and remain intact. Both color PROMs remain byte-identical; the later arrow exception changes only5E glyph85.
 
 
 Holding Up or Down now changes once immediately, waits24 video ticks (0.4s),
@@ -209,7 +208,7 @@ Start byte moves to4FDC and is explicitly captured at entry. The retained v9
 write audit already covered4FDC and recorded only native RAM-test/clear writes
 at3050/30CB across all three scenarios. Both per-player life flags remain at
 4FDA/DB. No persistent-memory format change or SRAM initialization was added.
-The module fits952 emitted bytes in its existing963 reserved bytes; the
+The module fits943 emitted bytes in its existing963 reserved bytes; the
 letter-selection branches share one block, and small input tails use existing
 owned islands. No screen text or artwork was removed to fit repeat scrolling.
 
@@ -222,17 +221,33 @@ and cocktail cabinets. Simultaneous starts count once; holding a button does
 not repeatedly confirm. Continue offers still require the correct player
 button and preserve all existing eligibility and credit rules.
 
-Selecting back now blanks the transient initial and shows BACK centered at
-x96,y240, immediately above the controls. Leaving the option erases that
-caption. The heading is shortened to5 BEST PLAYERS and controls read
-UP/DOWN: LETTER and1P/2P: ENTER to fit this caption in the same963 bytes.
-The module uses952 bytes; no art, color PROM, sound, SRAM-format or deadline
-changes were needed. Empty records still show their usual hyphens.
+Selecting back shows a single left-arrow glyph in the active initial cell.
+There is no separate BACK caption. The full THE5BESTPLAYERS heading and
+UP/DOWN: CHANGE LETTER /1P/2P: ENTER LETTER controls are restored. The module
+uses943 of963 reserved bytes; the simpler inline selector frees program
+space. Either Start still confirms, coins update during entry, hold repeat
+and the absolute sixty-second deadline are unchanged.
+
+The user explicitly permits5E/5F modifications; only4A/7F are immutable
+because those color PROMs use different chip types on the Ms. Pac-Man board.
+The arrow occupies16 bytes in5E glyph85;5F is unchanged. It uses existing
+font pen3 and each row's existing palette, so it needs no color PROM change.
+The original85 bitmap is guarded before replacement, and validation permits
+no other5E differences from the approved high-score baseline.
+
+The retained source-built allocation-v9 audit recorded zero rendering writes
+of85 across36375 boot/54-board/all-scene frames,446172 frames for288 fruit
+tours and3361 service frames. Only native RAM-test pattern stores3050 are
+excluded. Native marquee code3ED0-3F7E is unchanged; its odd phases initialize87/87/8A/81/81/84 and the even phases decrement
+those once, then write88/88/8B/82/82/83. The last writer at3F7C uses83,
+leaving85 unused. Build guards pin these writers/decrements, so a future
+marquee correction selecting85 requires a different arrow allocation. This is bounded
+emulator/source evidence, not exhaustive physical-board validation.
 
 The coin bug was a stale display: the native IRQ still debounced and converted
 coins after the initials handler returned, but that handler never redrew the
 credit counter. Each initials tick now calls native2BA1 to redraw CREDIT or
-FREE PLAY, then draws/erases BACK. Native0267/02AD remain the only coin
+FREE PLAY, without drawing a separate caption. Native0267/02AD remain the only coin
 processing calls. Input tests cover held and repeated coins, both players,
 BCD9 to10 and two-coins-per-credit, without changing letters or resetting the
 absolute sixty-second deadline. The screen can trail the native coin update

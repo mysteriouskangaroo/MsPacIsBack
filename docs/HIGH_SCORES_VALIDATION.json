@@ -1,8 +1,8 @@
 {
   "status": "passed",
-  "source_sha256": "3cdfc4332f1e48d3930839f23f93318d10b512924c6326ffdb14764998bd3538",
+  "source_sha256": "7677187010d4cb6e6339d4f4d49888b7c936661619964bfa8b721e42d37e1a8b",
   "installed_archive": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman.zip",
-  "installed_archive_sha256": "eab7761345cace94ee7eed0128b7fb01151912540c4b6d570778524450d15405",
+  "installed_archive_sha256": "5403dae019ad30fdf3bffc8cad88600a1d445ec01b2044ba8f40e5ffe584262d",
   "score_range": [
     0,
     99999999
@@ -11,10 +11,10 @@
   "high_score_scenarios": 59,
   "continue_scenarios": 25,
   "source_only_unit_checks": 57,
-  "high_score_max_measured_irq_cycles": 49001,
+  "high_score_max_measured_irq_cycles": 48141,
   "continue_max_measured_irq_cycles": 48968,
   "irq_frame_budget_cycles": 50688,
-  "module_bytes": 952,
+  "module_bytes": 943,
   "reserved_module_bytes": 963,
   "native_even_odd_sums": {
     "pacman.6e": [
@@ -32,9 +32,13 @@
   },
   "preserved_assets": {
     "5e": {
-      "unchanged_from_approved": true,
-      "sha256": "7112e6a18cbaa680a5b16eee84d47c0c9d646114ddd622d28ee22373fb887754",
-      "bytes": 4096
+      "unchanged_from_approved": false,
+      "sha256": "ea73e68e3995d269db1ca3af434f9baf7e74f09a162a1873c0d1d325b2142b69",
+      "previous_sha256": "7112e6a18cbaa680a5b16eee84d47c0c9d646114ddd622d28ee22373fb887754",
+      "bytes": 4096,
+      "only_changed_glyph": "85",
+      "reserved_glyph_bytes": 16,
+      "different_bytes": 14
     },
     "5f": {
       "unchanged_from_approved": true,
@@ -54,43 +58,43 @@
   },
   "source_reports": {
     "high-scores-installed/report.json": {
-      "sha256": "15fd4e2b1244ddd3d3d4e5fbb60abef182404459e082cef339fcf14901c60716",
+      "sha256": "9cf5167ae9d692db1943de4202780fa35e80d1d8529fdc4e3ee78e223ccb587a",
       "passed": true
     },
     "continue-installed-report.json": {
-      "sha256": "b11313287a6bc794d76e5656c4638b93baf22f3e165b216838096175db3469a2",
+      "sha256": "14d2631d894a6ff1ec0add234b602d0d1de31158a9731f7a18157e7e4d2fef55",
       "passed": true
     },
     "act6-installed-report.json": {
-      "sha256": "0d00160e20e651371bccc0181085f6c183f6f87cba00f48faa79a6df808dc05d",
+      "sha256": "4b6b674e1f1284302bbf3cb9965425b9033bcc3b1970ca329402fa6ce6f24ce9",
       "passed": true
     },
     "board-start-colors-installed-report.json": {
-      "sha256": "1085c1015cdcde6fbb2b3eb5e6dfa8e134f259ef02c51639913a845210fa0598",
+      "sha256": "7cf616ccf85079df490c22b373c8f3de84cc0eae24e9d509912a649feee42de7",
       "passed": true
     },
     "board-rack-skip-installed-report.json": {
-      "sha256": "ee6335a3acb719f3767787398b323ed4def0875be9101608a8aed2e43b2b1087",
+      "sha256": "e7bec25b6294ebc0192f4025668a0859fd0d35e7a26f7bc968a1be530468d9aa",
       "passed": true
     },
     "startup-grid-installed-report.json": {
-      "sha256": "2e8fa34dd2902d7451f8085e07535eab7f6d77a649ffde63a700b2566d0f9f8d",
+      "sha256": "b585c95c55380bfb6b39c56c918687a768dc2fd684be29bb389ca4c0a5fc9195",
       "passed": true
     },
     "attract-instructions-installed-report.json": {
-      "sha256": "7476180022a132d75559c05a1b7533d62257d1b67a739c538bbdc0fbb081dd12",
+      "sha256": "de7ad95eeb17ac83c1caea48a6b862865837a3da907a32b3487d9b335254d1b5",
       "passed": true
     },
     "attract-title-installed-report.json": {
-      "sha256": "fa8426eb06217435f00f8d0ad1e66c1dffa0f7b7e9708858388b9adb8fac6e0b",
+      "sha256": "5a541888e07a54acd228dc8db5a8468a9f1d4be2eaf4b2e25d30adf16078b023",
       "passed": true
     },
     "high-score-allocation-verified.json": {
-      "sha256": "3937c208361018e734b4c129a14828d4af81c74120df807ff4d8e485eb377c32",
+      "sha256": "9595df5c8b4a4a63a7a96d3f4772b7b017d1a0a9728055566b27ef3007b68fb9",
       "passed": true
     },
     "freeplay-attract-installed-report.json": {
-      "sha256": "49f9a27145154a1356a0aeba71eb6bc19800f3d2c95149f85cc058c85fefe52a",
+      "sha256": "1299ac2949cb755db02db959cb42947881dba8332be9bb9d802185bf8ad1a22d",
       "passed": true
     }
   },
@@ -98,8 +102,8 @@
     "continue_left": "UP AND 1P START / NO (2P for player two)",
     "continue_right": "ADD COIN / YES at zero credits; blinking 1P/2P START / YES when credited",
     "initials_controls": [
-      "UP/DOWN: LETTER",
-      "1P/2P: ENTER"
+      "UP/DOWN: CHANGE LETTER",
+      "1P/2P: ENTER LETTER"
     ],
     "initials_timer_xy": [
       104,
@@ -110,8 +114,8 @@
     "title_center_x": 128,
     "instruction_exclamation_marks": 0,
     "challenge_tagline_retained": true,
-    "high_scores_heading": "5 BEST PLAYERS",
-    "back_selector": "blank initial plus BACK caption centered at x96,y240; erased after deselection"
+    "high_scores_heading": "THE 5 BEST PLAYERS",
+    "back_selector": "Single left arrow in active initial slot; no separate caption"
   },
   "physical_changes_relative_to_pre_hss": [
     "6E",
@@ -119,7 +123,8 @@
     "6H",
     "6J",
     "U5",
-    "U7"
+    "U7",
+    "5E"
   ],
   "limits": "Exact source-built physical chips/installed archive; scripted input/seeding and explicit optional SRAM model. No physical-board/adapter-retention or exhaustive human gameplay/audio validation. Native pellet-save IRQ overruns predate UI changes and are excluded from continue timing claims.",
   "ghidra": {
@@ -127,10 +132,10 @@
     "wrapper_exit": 1,
     "wrapper_note": "PowerShell marked Java stderr JAVA_TOOL_OPTIONS banner as NativeCommandError; both imports/scripts/exports succeeded.",
     "instruction_counts": {
-      "enabled": 6773,
-      "disabled": 5424
+      "enabled": 6766,
+      "disabled": 5405
     },
-    "log": "src/mspac-is-back/build/initials-credit-start-ghidra.log"
+    "log": "src/mspac-is-back/build/high-score-arrow-ghidra.log"
   },
   "input_repeat": {
     "initial_delay_frames": 24,
@@ -141,16 +146,16 @@
   "deployed_archives": {
     "mspacman.zip": {
       "path": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman.zip",
-      "sha256": "eab7761345cace94ee7eed0128b7fb01151912540c4b6d570778524450d15405"
+      "sha256": "5403dae019ad30fdf3bffc8cad88600a1d445ec01b2044ba8f40e5ffe584262d"
     },
     "mspacman-bitkit2.zip": {
       "path": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman-bitkit2.zip",
-      "sha256": "c62811ee8f54bd497541a0d80abf6aaf7cc13eea136ee0d22339315cc41b0e9c"
+      "sha256": "19835cc183cae4eea43770d71cb55618e1ef5786ffee3ca99895fe0761cb58dc"
     }
   },
   "initials_confirmation": "Either fresh Start edge (mask60), simultaneous buttons count once; no repeat from a held Start. Continue offers remain matching-player only.",
   "initials_credit_display": {
-    "native_redraw": "2BA1 each entry tick",
+    "native_redraw": "TIMER_DRAW/CREDIT_DRAW tail-jump2BA1 each entry tick",
     "native_coin_processing": "sole0267/02AD after UI dispatch",
     "tested": [
       "P1 and P2",
@@ -164,13 +169,32 @@
   "delta_from_previous_source_module": {
     "source_derived_changed_bytes": {
       "pacman.6e": 75,
-      "pacman.6f": 90,
-      "pacman.6h": 9,
-      "pacman.6j": 177,
+      "pacman.6f": 39,
+      "pacman.6h": 3,
+      "pacman.6j": 173,
       "u5": 2,
       "u6": 0,
-      "u7": 103
+      "u7": 105
     },
-    "note": "Source-assembled HSS physical bytes versus retained preceding module; native checksum compensation is additional. No original CPU ROM inputs."
+    "note": "Compared readable preceding952-byte caption module with current943-byte arrow module; native checksum compensation is additional.5E85 is the only graphics change."
+  },
+  "arrow_allocation": {
+    "glyph": "85",
+    "chip": "5E",
+    "source": "asm/graphics/high-score-arrow.asm",
+    "pixels": [
+      "........",
+      "...##...",
+      "..##....",
+      ".#######",
+      ".#######",
+      "..##....",
+      "...##...",
+      "........"
+    ],
+    "runtime_audit": "Retained source-built allocation-v9: zero85 rendering writes in boot/54boards/allscenes/288fruittours/service; only native RAM-test3050 excluded",
+    "native_marquee": "3ED0-3F7E unchanged. Last writer3F7C uses83 instead of the otherwise unused85. Odd/even phase writers and DEC(HL) instructions pinned by build guards.",
+    "negative_guard_test": "Changing source-built3F7D from83 to85 in a test copy is rejected",
+    "graphics_exception": "User explicitly permits5E/5F changes; only color PROMs4A/7F immutable"
   }
 }

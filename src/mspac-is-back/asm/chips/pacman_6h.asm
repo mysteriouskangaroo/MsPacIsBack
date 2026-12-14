@@ -1341,7 +1341,7 @@ HUD_METERS_ENTRY:
     DB $2B ; $2ADE | reference: dec     hl		; next screen position
     DB $C9 ; $2ADF | reference: ret     		; return
     DB $06,$00 ; $2AE0 | reference: ld      b,#00		; B := #00
-    DB $CD,$F7,$BB ; HSS generated physical pacman.6h+AE2; high-scores.asm.
+    DB $CD,$77,$BB ; HSS generated physical pacman.6h+AE2; high-scores.asm.
     DB $AF ; $2AE5 | reference: xor     a		; A := #00
     DB $21,$80,$4E ; $2AE6 | reference: ld      hl,#4e80	; load HL with player 1 score start address
     DB $06,$08 ; $2AE9 | reference: ld      b,#08		; set counter to 8
@@ -1392,8 +1392,8 @@ HUD_METERS_ENTRY:
     DB $30 ; $2B30
     DW $7650                   ;2B31: eighth bonus,7650 packed-BCD points.
     DB $CD ; HSS generated physical pacman.6h+B33; high-scores.asm.
-    DB $34 ; HSS generated physical pacman.6h+B34; high-scores.asm.
-    DB $3A ; HSS generated physical pacman.6h+B35; high-scores.asm.
+    DB $C3 ; HSS generated physical pacman.6h+B34; high-scores.asm.
+    DB $BC ; HSS generated physical pacman.6h+B35; high-scores.asm.
     DB $CB ; HSS generated physical pacman.6h+B36; high-scores.asm.
     DB $46,$C0 ; HSS generated physical pacman.6h+B37; high-scores.asm.
     DB $CB ; HSS generated physical pacman.6h+B39; high-scores.asm.

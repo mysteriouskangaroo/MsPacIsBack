@@ -1038,7 +1038,7 @@ def build(args):
             for address,expected in ((0x0706,'f204'),(0x0a6d,'5805'),(0x0558,'3ace4fb7ca8bb7fa2ab3'),(0xb789,'180c3a134efe35c26f0ac30fb300'),
                                      (0x04f2,'3ace4fe640ca7c0acd18b4c31ebe'),(0x0456,'3e0632044ec90000' if manifest.get('high_scores') else '3e0632044ec34009'),
                                      (0xb30f,'3e8032ce4f0e0ccd1f36219038cdde943e0632ac423e1632ac46c9'),
-                                     (0xb418,'c3bc380000000000'),(0xbe1e,'32144ec349be'),(0xbe49,'32154ec35604'),
+                                     (0xb418,'c3bc38' if manifest.get('high_scores') else 'c3bc380000000000'),(0xbe1e,'32144ec349be'),(0xbe49,'32154ec35604'),
                                      (0xbcf9,'110050c3652a'),(0x21fa,'32cc4ec3fa2f'),(0x2ffa,'32dc4ec9'),
                                      (0x2d62,'c37016'),(0x1670,'3ace4fb7ca4e3605c50602dfc1c3722d'),
                                      (0x2dc6,'cdb095'),(0x95b0,'c54f3ace4fb779280187dd770cc1c9'),
@@ -1279,6 +1279,9 @@ def build(args):
                     if patched[start:start+16]!=bytes.fromhex(entry['before']):raise ValueError('Act6 legacy glyph guard failed')
                     patched[start:start+16]=act6_graphics[16*i:16*i+16]
                 assets['5e']=bytes(patched)
+            if manifest.get('high_scores'):
+                import high_scores
+                assets['5e']=high_scores.apply_arrow(assets['5e'],(output/'high-score-arrow.bin').read_bytes())
             if manifest.get('startup_grid_graphics'):
                 for entry in manifest['startup_grid_graphics']['glyphs']:
                     start=entry['glyph']*16
