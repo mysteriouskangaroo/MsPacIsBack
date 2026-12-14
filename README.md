@@ -131,6 +131,8 @@ Without it, files are named `mspac-is-back-<socket>-YYYYMMDD.bin`.
 Reusing a date requires the same filenames, preventing stale duplicate images.
 Commit the dated folder when ready.
 Build reports stay under `src/mspac-is-back/build/`.
+Each release also generates and deploys the companion free-play-only
+`build/bitkit2/mspacman-bitkit2.zip`; it stays outside the physical chip folder.
 After generation, mark the current folder with a `-latest` suffix and move
 the previous release into `releases/old/`, keeping its original date and files.
 Update the current-release link and the history in `releases/README.md`.
@@ -163,6 +165,24 @@ The optional `--set mspacmnf` export is `build/bitkit2/mspacmnf.zip`, containing
 `pacfast.6f` instead of `pacman.6f`. Both exports use identical current game
 bytes; only the ZIP name and 6F member name differ. Each ZIP is checked against
 its own MAME set's filename list and tested alone, without a parent archive.
+
+For automatic free play on BitKit2, use the companion distribution:
+
+```powershell
+python tools/package_bitkit2.py --free-play --deploy
+```
+
+This creates `build/bitkit2/mspacman-bitkit2.zip` and copies it to
+`C:/games/mame/MAME 0.158 ROMs/mspacman-bitkit2.zip`. Rename a copy to
+**`mspacman.zip` for uploading as the standard Ms. Pac-Man game**. It has the
+same thirteen root member names. This variant always selects free play,
+keeps attract mode cycling, and accepts 1P/2P starts without credits.
+Lives, bonus life and difficulty still follow the hardware settings.
+It reassembles only6H with `BITKIT_FREEPLAY`, including both startup checksum
+bytes; all other CPU/graphics/color/sound members match the standard build.
+The exporter always tests all four coinage settings, both Start buttons,
+intro/help/demo starts and idle attract in isolated MAME before deployment.
+The standard `mspacman.zip` and nine physical release images retain coin play.
 
 ## Play
 

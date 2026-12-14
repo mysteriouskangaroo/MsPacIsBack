@@ -1117,3 +1117,29 @@ requires native READY/gameplay, correct player count/lives/board, zero scores,
 unchanged high score/credits/assets and no credit page or invalid bank reads.
 Separate continue and attract regressions cover the unchanged neighboring
 flows. These scripted checks do not establish every gameplay or hardware path.
+
+### Optional BitKit2 automatic free play
+
+Only the companion mspacman-bitkit2.zip defines BITKIT_FREEPLAY.26D0 still
+reads5080 intoA and26D3 copies the full hardware DIP byte intoB. At26D4,
+XOR A/NOP replaces AND03 in the same two bytes. Both leave carry clear;
+the forced zero takes the native26D9 creditFF path and26DE conversion sets
+coins-per-credit4E6B=0. Later26EB/26F9/2707/270F still read originalB for
+lives, bonus life, names and difficulty. No paid/free-play input test in the
+attract/continue code changes. The option costs one extra T-state only when
+the native DIP setup task runs; no added IRQ polling, RAM or address changes.
+
+tools/bitkit_freeplay.py reassembles6H twice with the option, then requires
+exactly four changed physical offsets6D4/6D5/FFE/FFF against the normal source
+build. The last two are native even/odd startup checksum compensation; both
+sums remain zero. Structural checks retain all seven chip sizes, entry points,
+decoder patches and the checksum-failure branch. The ZIP retains all thirteen
+root names, twelve unchanged members and original4A/7F/1M/3M. Standard source
+builds omit the define and remain byte-identical to the physical v2.0.3 release.
+
+The exact companion ZIP is loaded alone as mspacman in thirteen real-DIP MAME
+cases: eight starts covering both players and all four coinage settings with
+different lives/bonus-life/difficulty; both starts from help and demo; and two
+idle attract loops. Every case verifies the loaded CPU, graphics and PROM bytes.
+No Lua RAM writes make the ROM work. Normal paid/free-play starts are checked
+separately. These tests do not establish BitKit2 hardware compatibility.

@@ -63,7 +63,7 @@ Retain the full merged mspacman.7z under the source build's mame-roms/ for
 internal regression/history validation. Compare all original/output paths,
 folder structure and unchanged bytes; reject unexpected changes. The user's
 latest deployment instruction supersedes the former merged-archive deployment:
-**only the flat mspacman.zip belongs in C:/games/mame/MAME 0.158 ROMs/**.
+**the flat mspacman.zip is the standard installed game in C:/games/mame/MAME 0.158 ROMs/**.
 Its thirteen original root filenames include the current fast program under
 pacman.6f, with no directories. Run this installed game as mspacman. Normal
 builds must test the exact flat ZIP and deploy it through format=flat-mspacman.
@@ -95,6 +95,21 @@ this export, explicitly select build/bitkit2 as rompath and mspacman as driver.
 `--set mspacmnf` also exports a standalone flat `build/bitkit2/mspacmnf.zip`,
 with the same thirteen files except `pacfast.6f` replaces `pacman.6f`, matching
 the fast-set MAME definition. Validate each against its selected set in isolation.
+
+The user additionally requested a companion `mspacman-bitkit2.zip` that always
+boots into free play, as part of the local distribution and in the configured
+MAME ROM directory. This named ZIP may coexist with the standard mspacman.zip.
+Generate it with package_bitkit2.py --free-play --deploy; release.ps1 includes
+that step. Keep it in build/bitkit2/ and the installed ROM directory, outside
+the physical-chip releases/ folders; do not commit complete ROM archives.
+Its thirteen root member names remain standard mspacman; rename a copy to
+mspacman.zip for uploading/isolated testing. BITKIT_FREEPLAY conditionally
+assembles6H26D4 AND03 as XOR A/NOP, preserving B's real DIP settings. Assemble
+twice and retain native even/odd checksum sums0. Only6H6D4/6D5/FFE/FFF may
+differ from the standard source build. No extra code/RAM/PROM changes.
+Test all four real coinage DIPs, both starts, intro/help/demo/idle and other
+DIP settings with the exact ZIP before deployment. CI source-only tests may
+assemble this option but never package, deploy, read supplied ROMs or run MAME.
 
 ## Physical-ROM invariant
 

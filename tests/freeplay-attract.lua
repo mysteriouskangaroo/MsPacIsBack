@@ -2,11 +2,20 @@
 local cpu=manager.machine.devices[':maincpu'];local mem=cpu.spaces.program
 local action=os.getenv('MSPAC_FREEPLAY_ACTION')or'idle'
 local players=tonumber(os.getenv('MSPAC_FREEPLAY_PLAYERS')or'1')
-local free=action~='paid'
+local forced=os.getenv('MSPAC_FORCE_FREEPLAY')=='1'
+local free=forced or action~='paid'
 local coin=manager.machine.ioport.ports[':IN0'].fields['Coin 1']
 local in1=manager.machine.ioport.ports[':IN1']
 local start=in1.fields[players==2 and '2 Players Start'or'1 Player Start']
-manager.machine.ioport.ports[':DSW1'].fields['Coinage'].user_value=free and 0 or 1
+local dips=manager.machine.ioport.ports[':DSW1'].fields
+local coinage=tonumber(os.getenv('MSPAC_TEST_COINAGE')or(free and '0'or'1'))
+local lives=tonumber(os.getenv('MSPAC_TEST_LIVES')or'8')
+local bonus=tonumber(os.getenv('MSPAC_TEST_BONUS')or'0')
+local difficulty=tonumber(os.getenv('MSPAC_TEST_DIFFICULTY')or'64')
+dips['Coinage'].user_value=coinage
+dips['Lives'].user_value=lives
+dips['Bonus Life'].user_value=bonus
+dips['Difficulty'].user_value=difficulty
 local frame,pressed,active,ready,loops,previous=0,nil,nil,false,0,-1
 local intro,help,demo=false,false,false
 local failures,transitions={},{}
@@ -56,6 +65,11 @@ emu.register_frame_done(function()
  if free and frame>700 and not pressed then
   check(mode==1,'idle free play left attract')
   check(mem:read_u8(0x4e6b)==0 and mem:read_u8(0x4e6e)==0xff,'real free-play DIP not applied')
+  local expected_lives=({[0]=1,[4]=2,[8]=3,[12]=5})[lives]
+  local expected_bonus=({[0]=0x10,[16]=0x15,[32]=0x20,[48]=0xff})[bonus]
+  check(mem:read_u8(0x4e6f)==expected_lives,'Lives DIP changed')
+  check(mem:read_u8(0x4e71)==expected_bonus,'Bonus Life DIP changed')
+  check(mem:read_u16(0x4e73)==(difficulty==64 and 0x68 or 0x7d),'Difficulty DIP changed')
  end
  -- Coins in free play must not open the credit page. Paid cases use real coins.
  if frame==760 or (not free and players==2 and frame==775)then coin:set_value(1)end

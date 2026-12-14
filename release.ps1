@@ -83,6 +83,10 @@ foreach ($image in $images) {
 }
 
 $releaseDirectory = Join-Path (Join-Path $PSScriptRoot 'releases') $Date
+$latestDirectory = "$releaseDirectory-latest"
+if ((Test-Path -LiteralPath $latestDirectory) -and -not (Test-Path -LiteralPath $releaseDirectory)) {
+    $releaseDirectory = $latestDirectory
+}
 if ($verification.stock_color_proms_preserved -and (Test-Path -LiteralPath $releaseDirectory)) {
     if (Get-ChildItem -LiteralPath $releaseDirectory -File | Where-Object { $_.Name -match '-(4a|7f)-\d{8}\.bin$' }) {
         throw 'Use a new release date for the stock-PROM build; preserve the historical color-PROM release.'
@@ -113,6 +117,12 @@ foreach ($image in $images) {
     }
 }
 
+# Include the requested companion ZIP in the local distribution/build and
+# MAME directory. Physical releases/ folders still contain chip images only.
+& python (Join-Path $PSScriptRoot 'tools/package_bitkit2.py') --free-play --deploy
+if ($LASTEXITCODE -ne 0) { throw 'BitKit2 free-play distribution failed; release is incomplete.' }
+$bitkit2Verification = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'build/bitkit2/verification-mspacman-bitkit2.json') -Raw | ConvertFrom-Json
+
 @{
     Version = $version
     Date = $Date
@@ -120,10 +130,13 @@ foreach ($image in $images) {
     SourceSHA256 = $verification.source_sha256
     ArchiveSHA256 = $verification.archive_sha256
     StockColorPROMsPreserved = [bool]$verification.stock_color_proms_preserved
+    BitKit2FreePlayZIP = $bitkit2Verification.archive
+    BitKit2FreePlaySHA256 = $bitkit2Verification.archive_sha256
     Images = $images
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $buildDirectory "release-$Date.json") -Encoding UTF8
 
-Write-Host "Release v${version}: releases/$Date/ ($($images.Count) verified physical chip images only)"
+Write-Host "Release v${version}: $releaseDirectory ($($images.Count) verified physical chip images only)"
+Write-Host "Companion BitKit2 free-play ZIP: $($bitkit2Verification.deployment.archive)"
 if ($CompareTo) {
     Write-Host "Reburn compared with ${CompareTo}: $(($images | Where-Object { $_.Reburn } | ForEach-Object { $_.Socket }) -join ', ')"
     Write-Host "No reburn: $(($images | Where-Object { -not $_.Reburn } | ForEach-Object { $_.Socket }) -join ', ')"

@@ -849,7 +849,12 @@ HUD_METERS_ENTRY:
     DB $C9 ; $26CF | reference: ret     		; return
     DB $3A,$80,$50 ; $26D0 | reference: ld      a,(#5080)	; load A with Dip Switch
     DB $47 ; $26D3 | reference: ld      b,a		; copy to B
-    DB $E6,$03 ; $26D4 | reference: and     #03		; mask bits 0000 0011 - is free play set in the DIP ?
+    IFDEF BITKIT_FREEPLAY
+    XOR A                      ; optional BitKit2 export: force only coinage to0.
+    NOP                        ; keep all addresses; B retains the real DIP byte.
+    ELSE
+    AND $03                    ; standard release: honor the Coinage DIP setting.
+    ENDIF
     DB $C2,$DE,$26 ; $26D6 | reference: jp      nz,#26de	; no, skip ahead
     DB $21,$6E,$4E ; $26D9 | reference: ld      hl,#4e6e	; yes, load HL with credit memory address
     DB $36,$FF ; $26DC | reference: ld      (hl),#ff	; store #FF to indicate free play

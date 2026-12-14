@@ -6,6 +6,15 @@ The current release has a `-latest` suffix; earlier releases are under `old/`.
 Never include `mspacman.7z` or another complete ROM archive in a release.
 The MAME package stays in the local build and installed MAME directories.
 
+The v2.0.3 distribution also includes a separate BitKit2 free-play ZIP:
+`build/bitkit2/mspacman-bitkit2.zip`, copied to
+`C:/games/mame/MAME 0.158 ROMs/mspacman-bitkit2.zip`. It always boots into
+free play and keeps attract mode running until 1P or 2P is pressed.
+Rename a copy to `mspacman.zip` for upload. Only its6H member differs from
+the standard release; original color/sound PROMs and other settings remain.
+It is generated with every release and stays outside the physical-chip
+folders. See the main README for generation and validation instructions.
+
 ## Release history
 
 | Version | Date | Physical chip images |

@@ -5,6 +5,7 @@ CPU bytes come exclusively from the source build, including the fast 6F.
 """
 from pathlib import Path
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import shutil
@@ -13,10 +14,30 @@ import tempfile
 import zipfile
 
 import project
+import bitkit_freeplay
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def deploy_freeplay(archive):
+    """Keep a recoverable previous export before atomically replacing it."""
+    destination=project.resolve(project.config()['deployment']['rom_directory'])/'mspacman-bitkit2.zip'
+    if destination.exists() and sha(destination) != sha(archive):
+        backup = project.ROOT/'build/deployment-backup/bitkit2'
+        backup.mkdir(parents=True, exist_ok=True)
+        previous = backup/('mspacman-bitkit2-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f') + '.zip')
+        shutil.copyfile(destination, previous)
+        if sha(previous) != sha(destination):raise ValueError('BitKit2 backup verification failed')
+    temporary = destination.with_suffix('.zip.deploying')
+    try:
+        shutil.copyfile(archive, temporary)
+        if sha(temporary) != sha(archive):raise ValueError('BitKit2 copy verification failed')
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return dict(archive=str(destination), archive_sha256=sha(destination))
 
 
 def check_mame(archive, output, build, driver):
@@ -82,7 +103,13 @@ def main():
     parser.add_argument('--set', choices=('mspacman', 'mspacmnf'), default='mspacman',
                         help='ZIP/file naming: mspacman uses pacman.6f; mspacmnf uses pacfast.6f (identical custom fast bytes)')
     parser.add_argument('--test-mame', action='store_true', help='Test this exact ZIP alone using the stock mspacman file names')
+    parser.add_argument('--free-play', action='store_true', help='Source-build a free-play-only mspacman-bitkit2.zip; always tests it in MAME')
+    parser.add_argument('--deploy', action='store_true', help='Copy the tested free-play ZIP beside mspacman.zip in the configured ROM directory')
     args = parser.parse_args()
+    if args.deploy and not args.free_play:
+        parser.error('--deploy requires --free-play')
+    if args.free_play and args.set != 'mspacman':
+        parser.error('--free-play uses the standard mspacman member names')
     build = project.ROOT / 'src/mspac-is-back/build'
     verification = json.loads((build / 'verification.json').read_text())
     if not (verification['status'] == 'passed' and verification.get('stock_color_proms_preserved') and verification.get('startup_smoke_validated')):
@@ -116,11 +143,19 @@ def main():
         data[name] = path.read_bytes()
         if len(data[name]) != size:
             raise ValueError('Incorrect chip size: ' + name)
+    variant = None
+    if args.free_play:
+        data['pacman.6h'], variant = bitkit_freeplay.assemble(
+            project.ROOT/'src/mspac-is-back/asm', output/'freeplay-build', data['pacman.6h'])
+        chips = {name: data[name] for name, _, _ in project.CHIPS}
+        disabled, enabled = project.decode(chips)
+        variant['structural_checks'] = project.structural(chips, disabled, enabled)
     for name in ('82s123.7f', '82s126.4a', '82s126.1m', '82s126.3m'):
         if data[name] != (inputs / name).read_bytes():
             raise ValueError('Original color/sound PROM changed: ' + name)
-    archive = output / (args.set + '.zip')
-    temporary = output / (args.set + '.packaging.zip')
+    export_name = 'mspacman-bitkit2' if args.free_play else args.set
+    archive = output / (export_name + '.zip')
+    temporary = output / (export_name + '.packaging.zip')
     with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as package:
         for name, value in sorted(data.items()):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
@@ -132,6 +167,7 @@ def main():
         for item in package.infolist():
             if item.is_dir() or '/' in item.filename or '\\' in item.filename or package.read(item) != data[item.filename]:
                 raise ValueError('Unexpected ZIP path or bytes: ' + item.filename)
+    forced_tests = bitkit_freeplay.check_archive(temporary, output, chips, data) if args.free_play else None
     temporary.replace(archive)
     digest = sha(archive)
     report = dict(passed=True, created_utc=project.now(), version=(project.ROOT / 'VERSION').read_text().strip(),
@@ -140,11 +176,16 @@ def main():
                   members={name: dict(size=len(value), sha256=hashlib.sha256(value).hexdigest()) for name, value in sorted(data.items())},
                   fast_6f_name=fast_name, original_color_and_sound_proms_preserved=True,
                   bitkit2_hardware_validated=False)
-    if args.test_mame:
+    if args.free_play:
+        report.update(free_play_only=True, assembly=variant, mame=forced_tests,
+                      upload_name='mspacman.zip', changed_from_standard=['pacman.6h'])
+    elif args.test_mame:
         report['mame'] = check_mame(archive, output, build, args.set)
     if sha(archive) != digest:
         raise ValueError('Flat ZIP changed during validation')
-    project.write(output / ('verification-' + args.set + '.json'), report)
+    if args.deploy:
+        report['deployment']=deploy_freeplay(archive)
+    project.write(output / ('verification-' + export_name + '.json'), report)
     print('PASS flat BitKit2 export: ' + str(archive) + ' (13 selected-set ROM names; no subfolders)')
 
 
