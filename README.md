@@ -35,6 +35,13 @@ celebrate with family jumps and baby Galaga spins, the final score appears, and 
 plays at its normal pace. That player's run ends; the other player continues
 in a two-player game. See [ending implementation and checks](docs/ACT6_YOU_WIN.md).
 
+The current source adds a **top-five table with three-letter initials** after
+declined continues and board54 wins. Scores support eight digits without leading
+zeroes, with a centered table and visible60-second initials timer. Hold Up and
+press your Start to cancel a continue; Start alone accepts. It uses the existing graphics and color
+PROMs, with optional saving through the Dallas SRAM adapter. See
+[high-score controls, hardware and verification](docs/HIGH_SCORES.md).
+
 The maze sequence repeats every **18 boards**, with one stage per presentation:
 
 1. Boards 1-4: the four original Ms. Pac-Man layouts.

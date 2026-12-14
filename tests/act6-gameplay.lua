@@ -17,8 +17,8 @@ local max_scene_irq,irq_owned=0,false
 local max_irq,irq_start,min_sp,awards,other_frames=0,nil,0x4fc0,0,0
 local function check(ok,s)if not ok and #failures<30 then failures[#failures+1]=s..' frame '..frame end end
 local function hex(a,n)local t={};for i=0,n-1 do t[#t+1]=string.format('%02x',mem:read_u8(a+i))end;return table.concat(t)end
-local function bcd(a)local n,m=0,1;for i=0,2 do local v=mem:read_u8(a+i);n=n+((v>>4)*10+(v&15))*m;m=m*100 end;return n end
-local function score(a,n)for i=0,2 do local d=n%100;mem:write_u8(a+i,(d//10)*16+d%10);n=n//100 end end
+local function bcd(a)local n,m=0,1;for i=0,3 do local v=mem:read_u8(a+i);n=n+((v>>4)*10+(v&15))*m;m=m*100 end;return n end
+local function score(a,n)for i=0,3 do local d=n%100;mem:write_u8(a+i,(d//10)*16+d%10);n=n//100 end end
 local function encode(v)
  if type(v)=='string' then return string.format('%q',v) end
  if type(v)~='table' then return tostring(v) end
@@ -41,17 +41,17 @@ local function seed(base)
  score(0x4e80+4*p,base)
  local elapsed=case=='p1' and 4500 or 0
  mem:write_u8(0x4fc3+2*p,elapsed&255);mem:write_u8(0x4fc4+2*p,elapsed>>8)
- current={player=p,initial=base,expected=(base+100000+(elapsed==0 and case~='rack' and 7500 or 0))%1000000,start=0,frames=0,poses={},tiles={}}
+ current={player=p,initial=base,expected=(base+100000+(elapsed==0 and case~='rack' and 7500 or 0))%100000000,start=0,frames=0,poses={},tiles={}}
  phase='win';phase_frame=frame
 end
 local function digits()
- local t={};for i=0,5 do local v=mem:read_u8(0x425a-32*i);t[#t+1]=v==0x40 and ' ' or tostring(v)end;return table.concat(t)
+ local t={};for i=0,7 do local v=mem:read_u8(0x427a-32*i);t[#t+1]=v==0x40 and ' ' or tostring(v)end;return table.concat(t)
 end
 local function gameover_check()
  local elapsed=frame-current.finish
  if elapsed<3 then return end -- allow the native task queue and sprite buffers to publish.
  current.gameover_frames=(current.gameover_frames or 0)+1
- check(digits()==string.format('%6d',current.expected),'game over retains winner final score')
+ check(digits()==string.format('%8d',current.expected),'game over retains winner final score')
  check(hex(0x4d00,10)==string.rep('00',10)and hex(0x4dd2,2)=='0000','game over retires all actors')
  check(mem:read_u8(0x4f00)==0,'game over stops scene publication')
  local allowed={}
@@ -62,7 +62,7 @@ local function gameover_check()
    allowed[a]=true;check(mem:read_u8(a)==g,'game over text '..line[3])
   end
  end
- for i=0,5 do allowed[0x425a-32*i]=true end
+ for i=0,7 do allowed[0x427a-32*i]=true end
  for a=0x4040,0x43bf do check(allowed[a]or mem:read_u8(a)==0x40,'game over contains leftover tile '..string.format('%04x',a))end
  if current.gameover_frames==4 or current.gameover_frames==30 then screen:snapshot('gameover-player-'..(current.player+1)..'-'..current.gameover_frames..'.png')end
 end
@@ -130,7 +130,7 @@ emu.register_frame_done(function()
    current.frames=current.frames+1
    if flag==0x40 and current.frames>25 then
     check(bcd(0x4e80+4*p)==current.expected,'score includes clear bonus and win award')
-    check(digits()==string.format('%6d',current.expected),'dedicated final score readout')
+    check(digits()==string.format('%8d',current.expected),'dedicated final score readout')
     check(hex(0x4f50,12)=='20012203240526072d091909','six cast sprite frames/palettes')
     check(hex(0x4ff2,12)=='8001880390059807b4096409','six actual hardware sprite selectors/palettes')
     for _,item in ipairs({{0x42d2,0x1b,0x16},{0x42b2,0x1d,9},{0x4252,nil,0x18}})do
@@ -178,6 +178,11 @@ emu.register_frame_done(function()
    phase='handoff';phase_frame=frame
   end
  elseif phase=='handoff' then
+  -- Save default initials through real Start inputs before checking the
+  -- original winner-only game-over/opponent handoff below.
+  local hss_start=manager.machine.ioport.ports[':IN1'].fields[p==0 and '1 Player Start'or'2 Players Start']
+  if mem:read_u8(0x4fd2)==1 then hss_start:set_value((frame-phase_frame)%12<4 and 1 or 0)
+  else hss_start:set_value(0)end
   check(not(mode==3 and state==3 and p==current.player),'finished winner resumed')
   if mode==3 and state==7 then gameover_check()end
   if mode==3 and state==3 and p~=current.player then

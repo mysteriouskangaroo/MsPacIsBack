@@ -3,6 +3,8 @@ import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile
 from pathlib import Path
 import project
 from freeplay_test_support import freeplay_offsets
+from high_score_test_support import high_score_offsets
+from continue_test_support import continue_offsets
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--installed',action='store_true');args=p.parse_args()
@@ -15,9 +17,9 @@ def main():
     for name,_,size in project.CHIPS:
         a=(base/'chips'/name).read_bytes();b=(out/'chips'/name).read_bytes()
         offsets={i for i,(x,y)in enumerate(zip(a,b))if x!=y}
-        assert len(a)==len(b)==size and offsets<=freeplay_offsets(name),(name,offsets)
+        assert len(a)==len(b)==size and offsets<=(freeplay_offsets(name)|high_score_offsets(name)|continue_offsets(name)),(name,offsets)
         if offsets:differences[name]=sorted(offsets)
-    assert set(differences)=={'pacman.6e','pacman.6j'}
+    assert set(differences)==({'pacman.6e','pacman.6j'}|{n for n,_,_ in project.CHIPS if high_score_offsets(n)})
     for a in (base/'assets').rglob('*'):
         if a.is_file():assert a.read_bytes()==(out/'assets'/a.relative_to(base/'assets')).read_bytes(),a
     cases=[('idle',1)]+[(action,players)for action in ('intro','help','demo','paid')for players in (1,2)]

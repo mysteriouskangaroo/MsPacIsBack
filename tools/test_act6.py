@@ -126,7 +126,7 @@ def main():
                 rows=png(where/f"snap/gameover-player-{winner['player']+1}-{sample}.png")[2]
                 for y in range(288):
                     for x in range(224):
-                        allowed=(72<=x<152 and 160<=y<168)or(64<=x<160 and 208<=y<216)or(88<=x<136 and 224<=y<232)or(0<=x<112 and 280<=y<288)
+                        allowed=(72<=x<152 and 160<=y<168)or(64<=x<160 and 208<=y<216)or(80<=x<144 and 224<=y<232)or(0<=x<112 and 280<=y<288)
                         if not allowed:assert rows[y][x]==(0,0,0),('Leftover game-over pixel',case,sample,x,y)
                 # Stable snapshots prove no cast/frame remains animated behind the text.
                 samples.append(rows)

@@ -380,26 +380,26 @@ RESET:
     DB $FD,$36,$01,$40 ; $0394 | reference: ld      (iy+#01),#40	; ' '
     DB $FD,$36,$02,$40 ; $0398 | reference: ld      (iy+#02),#40	; ' '
     DB $C9 ; $039C | reference: ret
-    DB $3A,$06,$4E ; $039D | reference: ld      a,(#4e06)	; load A with 1st intermission counter
-    DB $D6,$05 ; $03A0 | reference: sub     #05		; is big-pac onscreen ?
-    DB $D8 ; $03A2 | reference: ret     c		; no, return.  (always returns in ms. pacman)
-    DB $2A,$08,$4D ; $03A3 | reference: ld      hl,(#4d08)
-    DB $06,$08 ; $03A6 | reference: ld      b,#08
-    DB $0E,$10 ; $03A8 | reference: ld      c,#10
-    DB $7D ; $03AA | reference: ld      a,l
-    DB $32,$06,$4D ; $03AB | reference: ld      (#4d06),a
-    DB $32,$D2,$4D ; $03AE | reference: ld      (#4dd2),a
+    DB $C9,$CD,$76 ; HSS generated physical pacman.6e+39D; high-scores.asm.
+    DB $BA,$21 ; HSS generated physical pacman.6e+3A0; high-scores.asm.
+    DB $D3 ; HSS generated physical pacman.6e+3A2; high-scores.asm.
+    DB $4F,$CA,$80 ; HSS generated physical pacman.6e+3A3; high-scores.asm.
+    DB $05,$35 ; HSS generated physical pacman.6e+3A6; high-scores.asm.
+    DB $CA,$B0 ; HSS generated physical pacman.6e+3A8; high-scores.asm.
+    DB $BB ; HSS generated physical pacman.6e+3AA; high-scores.asm.
+    DB $23,$34,$C3 ; HSS generated physical pacman.6e+3AB; high-scores.asm.
+    DB $93,$05,$4D ; HSS generated physical pacman.6e+3AE; high-scores.asm.
     DB $91 ; $03B1 | reference: sub     c
     DB $32,$02,$4D ; $03B2 | reference: ld      (#4d02),a
     DB $32,$04,$4D ; $03B5 | reference: ld      (#4d04),a
-    DB $7C ; $03B8 | reference: ld      a,h
-    DB $80 ; $03B9 | reference: add     a,b
-    DB $32,$03,$4D ; $03BA | reference: ld      (#4d03),a
-    DB $32,$07,$4D ; $03BD | reference: ld      (#4d07),a
-    DB $91 ; $03C0 | reference: sub     c
-    DB $32,$05,$4D ; $03C1 | reference: ld      (#4d05),a
-    DB $32,$D3,$4D ; $03C4 | reference: ld      (#4dd3),a
-    DB $C9 ; $03C7 | reference: ret
+    DB $AF ; HSS generated physical pacman.6e+3B8; high-scores.asm.
+    DB $32 ; HSS generated physical pacman.6e+3B9; high-scores.asm.
+    DB $07,$4F,$32 ; HSS generated physical pacman.6e+3BA; high-scores.asm.
+    DB $D4,$4F,$21 ; HSS generated physical pacman.6e+3BD; high-scores.asm.
+    DB $58 ; HSS generated physical pacman.6e+3C0; high-scores.asm.
+    DB $02,$22,$D6 ; HSS generated physical pacman.6e+3C1; high-scores.asm.
+    DB $4F,$C3,$EE ; HSS generated physical pacman.6e+3C4; high-scores.asm.
+    DB $16 ; HSS generated physical pacman.6e+3C7; high-scores.asm.
     DB $3A,$00,$4E ; $03C8 | reference: ld      a,(#4e00)	; load A with game mode
     DB $E7 ; $03CB | reference: rst     #20		; jump based on A
     DB $D4 ; $03CC | reference: 03				;#03D4		;#4E00 = 0	;GAME POWER ON
@@ -502,7 +502,7 @@ CLEAR_BONUS_RECOLOR_DONE:
 ACT6_HANDOFF:
     LD A,6
     LD ($4E04),A
-    JP $0940                   ; native one/two-player handoff; finished player has zero lives.
+    DB $C9,$00,$00 ; HSS generated physical pacman.6e+45B; high-scores.asm.
     DS $045F-$,$00
     DB $EF ; $045F | reference: rst     #28		; insert task #00 - clears the maze
     DB $00 ; $0460 | reference: 01
@@ -527,9 +527,9 @@ ACT6_HANDOFF:
 ; IRQ caller0192 has interrupts masked: clear once, then at most one text
 ; record plus its small illustration per frame. No new interrupt/I/O code.
 ATTRACT_INSTRUCTIONS_GATE:
-    LD A,($4F01)
-    CP $FF
-    JP Z,$3EC9
+    DB $C3,$E0,$16 ; HSS generated physical pacman.6e+471; high-scores.asm.
+    DB $70,$B7 ; HSS generated physical pacman.6e+474; high-scores.asm.
+    DB $C3,$37,$25 ; HSS generated physical pacman.6e+476; high-scores.asm.
     BIT 7,A
     JR NZ,HELP_TICK
     LD A,$80
@@ -582,10 +582,10 @@ HELP_FULLY_REVEALED:
     LD HL,900                  ; fully visible for15 seconds, eyes keep blinking.
     JR HELP_SET_DELAY
 HELP_FINISHED:
-    LD A,$FF
+    DB $3E,$FE ; HSS generated physical pacman.6e+4DF; high-scores.asm.
     LD ($4F01),A
     CALL $2675                 ; retire illustrated ghost before native demo setup.
-    JP $3EC9                   ; unchanged demo entry clears lives and runs057C.
+    DB $C3,$B8,$03 ; HSS generated physical pacman.6e+4E7; high-scores.asm.
     ASSERT $ <= $0500
     ASSERT $ == $04EA
 ; Release8784 calls here before the existing obsolete-popup timer scan.
@@ -695,9 +695,9 @@ ACT6_FRAME:
     DS $057C-$,$00
     DB $CD,$BE,$06 ; $057C | reference: call    #06be		; jump to new subroutine based on game state
     DB $C9 ; $057F | reference: ret   			; returns to #0195
-    DB $3A,$75,$4E ; $0580 | reference: ld      a,(#4e75)	; load A with ghost name mode (0 or 1)
-    DB $81 ; $0583 | reference: add     a,c
-    DB $4F ; $0584 | reference: ld      c,a
+    DB $34,$23,$35 ; HSS generated physical pacman.6e+580; high-scores.asm.
+    DB $18 ; HSS generated physical pacman.6e+583; high-scores.asm.
+    DB $0E ; HSS generated physical pacman.6e+584; high-scores.asm.
     DB $06,$1C ; $0585 | reference: ld      b,#1c		; load B with task code for text display
     DB $CD,$42,$00 ; $0587 | reference: call    #0042		; insert task to display text, parameter = variable text
     DB $F7 ; $058A | reference: rst     #30		; insert timed task to increase the main routine # (#4E02)
@@ -706,56 +706,56 @@ ACT6_FRAME:
     DB $21,$02,$4E ; $058E | reference: ld      hl,#4E02	; load HL with main routine 1, subroutine #
     DB $34 ; $0591 | reference: inc     (hl)		; increase
     DB $C9 ; $0592 | reference: ret     		; return
-    DB $3A,$75,$4E ; $0593 | reference: ld      a,(#4e75)	; Load A with ghost name mode (0 or 1)
-    DB $81 ; $0596 | reference: add     a,c		; add to C
-    DB $4F ; $0597 | reference: ld      c,a		; load result into C
-    DB $06,$1C ; $0598 | reference: ld      b,#1c		; load B with task code for text display
-    DB $CD,$42,$00 ; $059A | reference: call    #0042		; set task to display ghost name
-    DB $F7 ; $059D | reference: rst     #30		; set timed task to increase the main routine # (#4E02)
-    DB $45 ; $059E | reference: 02 00     			; data for rst #30 above.  timer=45, task=2, param=0
-    DB $02,$00 ; $059F
-    DB $CD,$8E,$05 ; $05A1 | reference: call    #058e		; increase main routine 1, subroutine # (#4E02)
-    DB $C9 ; $05A4 | reference: ret     		; return
-    DB $3A,$B5,$4D ; $05A5 | reference: ld      a,(#4db5)	; load A with pacman change orientation flag
-    DB $A7 ; $05A8 | reference: and     a		; == #00 ?
-    DB $C8 ; $05A9 | reference: ret     z		; yes, return
-    DB $AF ; $05AA | reference: xor     a		; no, A := #00
-    DB $32,$B5,$4D ; $05AB | reference: ld      (#4db5),a	; store into pacman change orientation flag
-    DB $3A,$30,$4D ; $05AE | reference: ld      a,(#4d30)	; load A with pacman orientation
-    DB $EE,$02 ; $05B1 | reference: xor     #02		; flip bit = change direction
-    DB $32,$3C,$4D ; $05B3 | reference: ld      (#4d3c),a	; store into wanted pacman orientation
-    DB $47 ; $05B6 | reference: ld      b,a		; store into B
-    DB $21,$FF,$32 ; $05B7 | reference: ld      hl,#32ff	; load HL with tile direction table
-    DB $DF ; $05BA | reference: rst     #18		; load HL with tile direction based on direction
-    DB $22,$26,$4D ; $05BB | reference: ld      (#4d26),hl	; store into wanted pacman tile changes
-    DB $C9 ; $05BE | reference: ret     		; return
-    DB $36,$B1 ; $05BF | reference: ld      (hl),#b1	; draw first part of ghost
-    DB $2C ; $05C1 | reference: inc     l
-    DB $36,$B3 ; $05C2 | reference: ld      (hl),#b3	; draw 2nd part of ghost
-    DB $2C ; $05C4 | reference: inc     l
-    DB $36,$B5 ; $05C5 | reference: ld      (hl),#b5	; draw 3rd part of ghost
-    DB $01,$1E,$00 ; $05C7 | reference: ld      bc,#001e	; load BC with offset for next column
-    DB $09 ; $05CA | reference: add     hl,bc		; add offset
-    DB $36,$B0 ; $05CB | reference: ld      (hl),#b0	; draw 4th part of ghost
-    DB $2C ; $05CD | reference: inc     l
-    DB $36,$B2 ; $05CE | reference: ld      (hl),#b2	; draw 5th part of ghost
-    DB $2C ; $05D0 | reference: inc     l
-    DB $36,$B4 ; $05D1 | reference: ld      (hl),#b4	; draw last part of ghost
-    DB $11,$00,$04 ; $05D3 | reference: ld      de,#0400
-    DB $19 ; $05D6 | reference: add     hl,de		; add offset for color
-    DB $77 ; $05D7 | reference: ld      (hl),a		; color last part of ghost
-    DB $2D ; $05D8 | reference: dec     l
-    DB $77 ; $05D9 | reference: ld      (hl),a		; color 5th part of ghost
-    DB $2D ; $05DA | reference: dec     l
-    DB $77 ; $05DB | reference: ld      (hl),a		; color 4th part of ghost
-    DB $A7 ; $05DC | reference: and     a		; clear carry flag
-    DB $ED,$42 ; $05DD | reference: sbc     hl,bc		; subtract offset for previous column
-    DB $77 ; $05DF | reference: ld      (hl),a		; color 3rd part of ghost
-    DB $2D ; $05E0 | reference: dec     l
-    DB $77 ; $05E1 | reference: ld      (hl),a		; color 2nd part of ghost
-    DB $2D ; $05E2 | reference: dec     l
-    DB $77 ; $05E3 | reference: ld      (hl),a		; color first part of ghost
-    DB $C9 ; $05E4 | reference: ret     		; return
+    DB $DD,$21,$44 ; HSS generated physical pacman.6e+593; high-scores.asm.
+    DB $4C ; HSS generated physical pacman.6e+596; high-scores.asm.
+    DB $21 ; HSS generated physical pacman.6e+597; high-scores.asm.
+    DB $CA,$42 ; HSS generated physical pacman.6e+598; high-scores.asm.
+    DB $01,$01,$05 ; HSS generated physical pacman.6e+59A; high-scores.asm.
+    DB $C3 ; HSS generated physical pacman.6e+59D; high-scores.asm.
+    DB $D2 ; HSS generated physical pacman.6e+59E; high-scores.asm.
+    DB $39,$3A ; HSS generated physical pacman.6e+59F; high-scores.asm.
+    DB $00,$4E,$FE ; HSS generated physical pacman.6e+5A1; high-scores.asm.
+    DB $03 ; HSS generated physical pacman.6e+5A4; high-scores.asm.
+    DB $C2,$40,$09 ; HSS generated physical pacman.6e+5A5; high-scores.asm.
+    DB $3A ; HSS generated physical pacman.6e+5A8; high-scores.asm.
+    DB $D2 ; HSS generated physical pacman.6e+5A9; high-scores.asm.
+    DB $4F ; HSS generated physical pacman.6e+5AA; high-scores.asm.
+    DB $B7,$C2,$DB ; HSS generated physical pacman.6e+5AB; high-scores.asm.
+    DB $BB,$3A,$14 ; HSS generated physical pacman.6e+5AE; high-scores.asm.
+    DB $4E,$B7 ; HSS generated physical pacman.6e+5B1; high-scores.asm.
+    DB $C2,$40,$09 ; HSS generated physical pacman.6e+5B3; high-scores.asm.
+    DB $C3 ; HSS generated physical pacman.6e+5B6; high-scores.asm.
+    DB $A0,$BA,$2B ; HSS generated physical pacman.6e+5B7; high-scores.asm.
+    DB $0E ; HSS generated physical pacman.6e+5BA; high-scores.asm.
+    DB $3C,$CD,$DC ; HSS generated physical pacman.6e+5BB; high-scores.asm.
+    DB $B8 ; HSS generated physical pacman.6e+5BE; high-scores.asm.
+    DB $7D,$3C ; HSS generated physical pacman.6e+5BF; high-scores.asm.
+    DB $CD ; HSS generated physical pacman.6e+5C1; high-scores.asm.
+    DB $44,$2C ; HSS generated physical pacman.6e+5C2; high-scores.asm.
+    DB $21 ; HSS generated physical pacman.6e+5C4; high-scores.asm.
+    DB $07,$42 ; HSS generated physical pacman.6e+5C5; high-scores.asm.
+    DB $CD,$95,$3D ; HSS generated physical pacman.6e+5C7; high-scores.asm.
+    DB $C3 ; HSS generated physical pacman.6e+5CA; high-scores.asm.
+    DB $F9,$B3 ; HSS generated physical pacman.6e+5CB; high-scores.asm.
+    DB $3A ; HSS generated physical pacman.6e+5CD; high-scores.asm.
+    DB $09,$4E ; HSS generated physical pacman.6e+5CE; high-scores.asm.
+    DB $21 ; HSS generated physical pacman.6e+5D0; high-scores.asm.
+    DB $72,$4E ; HSS generated physical pacman.6e+5D1; high-scores.asm.
+    DB $A6,$21,$00 ; HSS generated physical pacman.6e+5D3; high-scores.asm.
+    DB $50 ; HSS generated physical pacman.6e+5D6; high-scores.asm.
+    DB $C8 ; HSS generated physical pacman.6e+5D7; high-scores.asm.
+    DB $2E ; HSS generated physical pacman.6e+5D8; high-scores.asm.
+    DB $40 ; HSS generated physical pacman.6e+5D9; high-scores.asm.
+    DB $C9 ; HSS generated physical pacman.6e+5DA; high-scores.asm.
+    DB $3C ; HSS generated physical pacman.6e+5DB; high-scores.asm.
+    DB $02 ; HSS generated physical pacman.6e+5DC; high-scores.asm.
+    DB $42,$41 ; HSS generated physical pacman.6e+5DD; high-scores.asm.
+    DB $43 ; HSS generated physical pacman.6e+5DF; high-scores.asm.
+    DB $4B ; HSS generated physical pacman.6e+5E0; high-scores.asm.
+    DB $2F ; HSS generated physical pacman.6e+5E1; high-scores.asm.
+    DB $8F ; HSS generated physical pacman.6e+5E2; high-scores.asm.
+    DB $2F ; HSS generated physical pacman.6e+5E3; high-scores.asm.
+    DB $80 ; HSS generated physical pacman.6e+5E4; high-scores.asm.
     DB $3A,$03,$4E,$E7,$F3,$05,$1B,$06,$74,$06,$0C,$00,$A8,$06,$CD,$A1 ; $05E5
     DB $2B,$EF,$00,$01,$EF,$01,$00,$EF,$1C,$07,$EF,$1C,$0B,$EF,$1E,$00 ; $05F5
     DB $21,$03,$4E,$34,$3E,$01,$32,$D6,$4D,$3A,$71,$4E,$FE,$FF,$C8,$EF ; $0605
@@ -857,7 +857,7 @@ ACT6_FRAME:
     ASSERT $ == $06CC
 CONTINUE_TICK_VECTOR:
     DW $B957                  ; state5 offers a continue; nonlast deaths skip to6.
-    DB $40,$09,$0C,$00,$72,$09,$88,$09,$0C,$00,$D2,$09,$D8,$09,$0C,$00 ; $06CE
+    DB $A0,$05,$0C,$00,$72,$09,$88,$09,$0C,$00,$D2,$09,$D8,$09,$0C,$00 ; HSS generated physical pacman.6e+6CE; high-scores.asm.
     DB $E8,$09,$0C,$00,$FE,$09,$0C,$00,$02,$0A,$0C,$00,$04,$0A,$0C,$00 ; $06DE
     DB $06,$0A,$0C,$00,$08,$0A,$0C,$00,$0A,$0A,$0C,$00,$0C,$0A,$0C,$00 ; $06EE
     DB $0E,$0A,$0C,$00,$2C,$0A,$0C,$00 ; $06FE: original states30..33.

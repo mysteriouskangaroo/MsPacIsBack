@@ -929,10 +929,10 @@ Tableau B343 requests Chase, publishes six frame/color pairs, and draws compact 
 4FCE=54..41 decrements before twenty BCF9->2A65 packed-BCD5000 awards, preserving
 native extra-life/high-score/carry/rollover behavior. At40, B3DA selects the
 winning player's native score-header glyphs43FC(P1) or43E9(P2) using4E09, copies
-six digits/spaces toward decreasing32-byte playfield columns at425A, and uses
+eight digits/spaces toward decreasing32-byte playfield columns at427A, and uses
 B7BD for white colors. FINAL SCORE therefore includes the actual clearing and
 final awards, rather than an independently computed total. Native scores retain
-six-digit rollover. Every message line fits the224-pixel visible playfield.
+eight-digit rollover at100,000,000. Every message line fits the224-pixel visible playfield.
 
 The enabled Ms.Pac-Man overlay0A34 jumps over the Pac-Man music stores. Unlike
 a stock script scene, this intro enters361F after the native song stores; tableau21FA/2FFA explicitly request
@@ -1019,7 +1019,7 @@ count/divider. A held coin has no repeated conversions.
 
 B957 detects active-low Start press edges, selects bit5/6 from current4E09,
 and spends exactly one BCD credit with ADD99/DAA unless free-play4E6B=0.
-On accepted Start, B996 calls HIGH B9B7: clear4FCF, use native2B0B to select
+On accepted Start, B992 calls HIGH B9B7: clear4FCF, use native2B0B to select
 4E80/P1 or4E84/P2, zero exactly three BCD bytes and redraw via native2AAF.
 The fourth-byte extra-life flag, opponent and high-score bytes4E88-4E8A stay
 untouched. Restore4E6F lives into4E14 and count-1 into4E15, then set state9.
@@ -1143,3 +1143,149 @@ different lives/bonus-life/difficulty; both starts from help and demo; and two
 idle attract loops. Every case verifies the loaded CPU, graphics and PROM bytes.
 No Lua RAM writes make the ROM work. Normal paid/free-play starts are checked
 separately. These tests do not establish BitKit2 hardware compatibility.
+
+## Top-five initials and optional Dallas SRAM
+
+The readable variation module is `asm/high-scores.asm`; `tools/high_scores.py`
+checks its generated physical declarations and actual enabled-bank addresses.
+The native main loop still reaches03C8/06BE normally. Only state6's word06CE
+now selects HSS FINISH. Mode1/demo and nonfinal deaths with4E14 nonzero retain
+0940. Final ordinary deaths still offer B957/state5 first. Acceptance retains
+B992/B9B7's one-credit, same-player zero-score restart. Expiration092B selects
+state6; only then does a qualifying run enter initials before0940 can swap
+players or queue GAME OVER. Consequently P1 retirement, P2 continuing alone
+on one credit, and the prohibition on new players joining remain native.
+
+Act6's original04F2 cleanup retires the winner and sets state6 through0456.
+Its new RET returns to the IRQ; qualification happens the following IRQ.
+This avoids combining scene cleanup and initials setup in one video frame.
+On save, the existing B418/38BC cleanup restores FINAL SCORE and the correct
+player's header digits before0940. The winner never receives a continue or
+advances to board55. The natural final score includes the existing timed
+clearing award as well as the100000 victory award.
+
+Working entries at4C44 are five seven-byte records: four-byte packed BCD
+score, three font letters. Compare most-significant BCD byte first and insert
+before the first strictly lower score. LDDR moves the remaining entries down;
+the fifth is discarded. An equal fifth score does not qualify.4FD2 owns entry,
+4FD3 counts remaining positions3/2/1,4FD4/5 temporarily holds the score pointer and then the
+current letter pointer.4FD6/7 is the3600-tick entry timer,4FD8 previous joystick,
+4FD9 hold-repeat counter,4FDC previous Start. Either Start edge advances the letter;
+it never invokes credit arithmetic. Upright uses IN0; cocktail P2 uses IN1.
+Up/down wraps blank/A-Z; positions two/three add back sentinel5B. CHECK_BACK
+clears that sentinel to native space40 and returns Z, selecting the backward
+path or normalizing timeout. Rendering blanks the selector and spells out BACK at x96,y240. No back value is saved. The absolute timer never resets; the native-font row blinks the selected letter. Timer expiry
+saves current letters. Setup clears/draws text first, with row drawing on the
+next IRQ through the idle-joystick path. The native score header is refreshed
+through2AE2's wrapper and2AA7 using the four-byte score extension.
+
+The stage10 help gate0471 retains its original0479 controller.4F01=80 still
+means the paced instruction sheet. Completion now publishes FE and displays
+the high-score table for600 frames; FF then enters the original3EC9 demo.
+Coins/free-play Start/service still run through their upstream native paths.
+Entry and attract share the table renderer and existing glyphs/palettes.
+
+The optional adapter adds SRAM outside the native RAM-test bank.2376 calls
+HSS BOOT after native RAM diagnostics/clears; its displaced watchdog write is
+retained. It reads4B25/26 `HQ`, checks the sum of4B00-4B22 against4B23, and
+copies valid records into working RAM and native4E88. It never writes SRAM on
+boot, including invalid data. Saves invalidate the signature, copy35 bytes,
+write checksum, publish signature last.4B24 is unused/retained. Unmapped stock
+hardware/MAME gets a session table because writes to that window are ignored.
+See `docs/HIGH_SCORES.md` for adapter evidence and the interrupted-save limit.
+
+The952-byte module reserves963 bytes, including the in-place16-byte continue reset, plus exact hooks/operands. It reuses obsolete Pac-Man
+helpers, unused Japanese/alternate names, and independent HIGH6J duplicate
+sound data. Live LOW U7 sound, HIGH clearing effects BB80-BB8F/BBA0-BBAF,
+15B4-15E5 cabinet artwork, native diagnostics/traps/hidden-message data stay
+exact. Only program6E/6F/6H/6J/U5/U7 change; U6 and all graphics/PROMs do not.
+The source-built predecessor audit covers cold boot/attract, all54 starts and
+six scenes,288 fruit tours, and service. The final report classifies startup
+checksum/RAM-test reads and the retired039D guard separately; bounds and ROM
+data PRNG reads are not claims of exhaustive execution or physical safety.
+
+
+The score extension retains native item/clearing/win award values.2A78 calls
+SCORE_CARRY with carry from the third-byte DAA. It propagates into the fourth
+BCD byte, restores the displaced high-byte/life-threshold/shift inputs, and
+returns to2A7B. Native extra-life once-only bits move to4FDA/DB;2B33's first
+five enabled bytes also reside in U5's8113-17 overlay and must match.2A89
+compares four bytes, preserving earlier high scores across million-point carries.
+2AA7/2AAF/2ABE and new-game initialization draw eight-digit fields; B3DA copies
+eight glyphs to427A for the centered finale.4E83/87 are now score bytes.
+
+B980 checks cancellation only after the native matching Start edge. The shared
+cabinet/player port selector picks IN0 or cocktail P2 IN1. Up active-low discards
+only the new helper's return address and tail-jumps092B; no coinage/credit path
+runs. Released Up returns through BA9E's displaced coinage load. B9C2's new tail
+clears score byte4 as well as the original three, without clearing extra-life flags.
+
+The table renderer uses native2ABE with BC0407 in scratch4C67-6E, then transposes
+the eight zero-suppressed glyphs to fixed columns. This displays a single zero
+for empty scores. Row14-cell block starts42CA/x56; title0305/x40 and prompt031E/x40
+share x112 center. Each entry tick computes ceil(remaining/60) through existing
+B8DC and draws the two white countdown digits at4207/41E7 (x104/112,y72), centered below the heading. Controls occupy two lines: UP/DOWN: LETTER and1P/2P: ENTER. Expiry saves current letters
+at exactly3600 video ticks. Attract clear/title returns before row drawing on
+subsequent ticks, keeping the expanded renderer within one-frame IRQ bounds.
+
+The extended allocation audit preserves all live native bonus/copyright/ghost
+name records. Only orphan3D34-3B, redundant3D55-56, replaced starring3D95-A4
+and retired0474-78 are added to the HSS pools.2C62 draw/erase paths finish
+before the orphan tails; pointer33 now selects B630. Attract sets INITIAL low
+to0, outside every working-record initial pointer, so it never blinks a stale
+selection. Native font/palettes and both graphics chips remain byte-identical.
+
+
+The current continue UI uses UP AND matching1P/2P START above NO on the left,
+and ADD COIN at zero credits or a blinking matching1P/2P START above YES on
+the right. Native PLAYER ONE/TWO, GAME OVER and the ten-second countdown remain.
+The duplicate CONTINUE? line and PRESS wording were omitted under the user's
+choice to keep the attract challenge and simplify prompts. These labels use
+text digits31/32 to align with P; graphics and both color PROMs are unchanged.
+The title now has one exclamation mark and the help sheet has none.
+
+The shared high-scores.asm module owns these caption routines and the common
+two-digit BCD tail, with fixed screen entry BA4F and count entry BA6A. Tick edge
+compaction retires four instructions before the clock tail, moving acceptance
+B996 to B992 and the matching-Start cancellation call B984 to B980. The coin
+hook BA80 preserves HL around a word-store of10/60; its displaced coinage return
+moves BA9E to BA9C. No new input/state/RAM semantics are introduced.
+
+Allocation-v9 extends the source-built predecessor audit to orphan LOW
+PUCKMAN39A3-39AF and OTTOMEN3E4F-3E5B. Neither record is targeted by the active
+native text pointers, and there were no recorded reads across boot/attract,
+all54 boards/all scenes,288 full fruit lifecycles and service. Diagnostic
+instructions3E5C onward, live music/clearing cues, Blinky/Pinky/copyright/bonus
+records and the independent HIGH helper tables remain intact. Module setup,
+row rendering and decline/accept paths retain their separate bounded IRQs.
+
+
+Initials Up/Down hold repeat uses4FD8 for the current direction and adjacent
+4FD9 for its countdown. A direction change edits immediately and sets24; an
+unchanged direction decrements the counter, reloads6 and edits when it reaches
+zero. Idle input may wrap the counter, but its zero direction routes only to
+DRAW. A later press always resets the delay before editing. Matching Start
+still uses fresh edges; its prior-byte storage moves to4FDC and COPY captures
+it on entry. The existing3600-tick absolute deadline remains authoritative.
+The v9 predecessor write audit includes4FDC and observes only startup RAM-test
+and clear writes at3050/30CB. Extra-life flags4FDA/DB and all SRAM bytes retain
+their roles. Real held-input tests cover both players, cocktail selection,
+reversal, release, blank/back/alphabet wrapping, Start holds and timeout.
+
+
+Initials coin display and either-button confirmation
+---------------------------------------------------
+
+The main IRQ dispatches UI at0192 before its sole0267/02AD coin processing
+calls at01A4/01A7. Credits4E6E were incrementing during initials, but4033/4034
+were stale. TIMER_DRAW now finishes through CREDIT_DRAW: CALL2BA1 refreshes
+the native counter/free-play label without converting or spending credits.
+BACK_DRAW uses that renderer's B=0: CP5B/RR B chooses native draw00 or erase80
+for the caption. Its record includes the full draw and erase palette tails.
+LETTER_VALUE renders a selected5B as blank40; zero records still use3B.
+
+INPUT_SELECT masks fresh edges with60, so either start confirms exactly once.
+It no longer selects a Start based on current player; JOY_ADDRESS still
+selects upright/cocktail joystick correctly. Continue code is unchanged.
+The compact14-cell heading and15/12-cell controls free space for BACK while
+keeping the963-byte allocation and all graphics/PROM bytes unchanged.

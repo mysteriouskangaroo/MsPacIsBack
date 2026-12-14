@@ -42,7 +42,7 @@
     {
       "x": 56,
       "y": 176,
-      "text": "ABOUT TO TURN AROUND!",
+      "text": "ABOUT TO TURN AROUND",
       "color": 15,
       "visual": 0,
       "delay": 45,
@@ -55,16 +55,16 @@
       "color": 15,
       "visual": 5,
       "delay": 45,
-      "record": 46537
+      "record": 46536
     },
     {
       "x": 56,
       "y": 224,
-      "text": "DECREASES BONUS!",
+      "text": "DECREASES BONUS",
       "color": 15,
       "visual": 0,
       "delay": 45,
-      "record": 46560
+      "record": 46559
     },
     {
       "x": 56,
@@ -73,16 +73,16 @@
       "color": 7,
       "visual": 0,
       "delay": 45,
-      "record": 46581
+      "record": 46579
     },
     {
       "x": 16,
       "y": 256,
-      "text": "COMPLETING LEVELS FAST!",
+      "text": "COMPLETING LEVELS FAST",
       "color": 15,
       "visual": 0,
       "delay": 45,
-      "record": 46600
+      "record": 46598
     }
   ],
   "fruit_icons": [
@@ -271,7 +271,7 @@
       "address": 17178
     }
   ],
-  "data_end": 46629,
+  "data_end": 46626,
   "speed_example": {
     "x": 19,
     "y": 104,

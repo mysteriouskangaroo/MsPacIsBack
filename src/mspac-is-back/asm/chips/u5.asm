@@ -97,7 +97,7 @@ RISK_HISTORY_COLOR:
     CALL $2B80                 ; native palette for all four quadrants.
     JP RISK_COLOR_CORNER
     DS $8110-$,$FF
-    DB $50,$50,$76,$13,$6B,$62,$1B,$CB,$32,$BC,$4E,$18,$06,$32,$CC,$4E ; $8110
+    DB $50,$50,$76,$CD,$34,$3A,$CB,$46,$32,$BC,$4E,$18,$06,$32,$CC,$4E ; HSS generated physical u5+110; high-scores.asm.
     DB $44,$C3,$24,$95,$20,$02,$3E,$00 ; original8120-8127 overlay storage.
     ASSERT $ == $8128
 SELECT_ENERGIZER_BONUS:

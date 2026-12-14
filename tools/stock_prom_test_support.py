@@ -2,7 +2,8 @@
 import project
 
 def stock_cpu_offsets(name):
-    return {'pacman.6h':{0x160,0x27f,0xffe,0xfff},'pacman.6j':{0x3d6,0x438},'u5':{0x53c}}.get(name,set())
+    from high_score_test_support import high_score_offsets
+    return {'pacman.6h':{0x160,0x27f,0xffe,0xfff},'pacman.6j':{0x3d6,0x438},'u5':{0x53c}}.get(name,set())|high_score_offsets(name)
 
 def stock_asset_offsets(name):
     return {'5e':set(range(0x7f0,0x800)), 'risk-corners.bin':set(range(48,64)),

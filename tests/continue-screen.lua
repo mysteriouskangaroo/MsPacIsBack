@@ -7,6 +7,7 @@ if reference_power then hybrid.power_pointer=function()return reference_power en
 local cpu=manager.machine.devices[':maincpu'];local mem=cpu.spaces.program
 local screen=manager.machine.screens[':screen']
 local baseline=os.getenv('MSPAC_CONTINUE_BASELINE')=='1'
+local wide=mem:read_u8(0x2aa9)==4
 local action=os.getenv('MSPAC_CONTINUE_ACTION')or'resume'
 local player=tonumber(os.getenv('MSPAC_CONTINUE_PLAYER')or'0')
 local level=tonumber(os.getenv('MSPAC_CONTINUE_LEVEL')or'0')
@@ -28,11 +29,18 @@ local service_seen=false;local active_since=nil
 local resumes,score_resets=0,0
 local p1_retired,solo_ending=false,false
 local max_continue_irq,irq_continue=0,false
+local prompt_on,prompt_off,prompt_coin=0,0,0
 local max_eyes_irq,irq_eyes=0,false
 local eyes=nil
 local function check(ok,s)if not ok and #failures<20 then failures[#failures+1]=s..' at frame'..frame end end
 local function bytes(a,n)local s={};for i=0,n-1 do s[#s+1]=string.char(mem:read_u8(a+i))end;return table.concat(s)end
 local function finish()
+ if wide and resumes>0 and action~='demo'and action~='nonlast'and action~='service'then
+  check(prompt_on>0 and prompt_off>0,'credited start prompt never blinked')
+ end
+ if wide and(action=='no-credit'or action=='coin-reset'or action=='two-coins')then
+  check(prompt_coin>0,'zero-credit coin prompt never appeared')
+ end
  check(max_continue_irq<50688,'continue IRQ exceeded one video frame '..irq_detail)
  check(max_eyes_irq<50688,'energizer/eyes IRQ exceeded one video frame')
  check(min_sp>=0x4f60,'stack crossed native animation guard')
@@ -45,9 +53,9 @@ local function text(a,s)
  for i=1,#s do check(mem:read_u8(a-32*(i-1))==s:byte(i),'continue text '..s)end
 end
 local function seed_score(a,n,anchor)
- local s=string.format('%06d',n)
- for i=0,2 do local d=n%100;mem:write_u8(a+i,(d//10)*16+d%10);n=n//100 end
- for i=1,6 do mem:write_u8(anchor-i+1,tonumber(s:sub(i,i)))end
+ local s=string.format(wide and '%8d'or'%06d',n)
+ for i=0,(wide and 3 or 2)do local d=n%100;mem:write_u8(a+i,(d//10)*16+d%10);n=n//100 end
+ for i=1,(wide and 8 or 6)do local c=s:sub(i,i);mem:write_u8(anchor-i+1,c==' 'and 0x40 or tonumber(c))end
 end
 emu.register_frame_done(function()
  frame=frame+1
@@ -89,9 +97,9 @@ emu.register_frame_done(function()
   mem:write_u8(0x4e0e,8)
   -- Nonzero scores expose the old bug; retain unequal opponent/high scores
   -- and both native extra-life flag states while clearing only three bytes.
-  seed_score(0x4e80,123450,0x43fc);mem:write_u8(0x4e83,1)
-  seed_score(0x4e84,234560,0x43e9);mem:write_u8(0x4e87,0)
-  seed_score(0x4e88,345670,0x43f2)
+  seed_score(0x4e80,123450,wide and 0x43fd or 0x43fc);mem:write_u8(wide and 0x4fda or 0x4e83,1)
+  seed_score(0x4e84,234560,wide and 0x43ea or 0x43e9);mem:write_u8(wide and 0x4fdb or 0x4e87,0)
+  seed_score(0x4e88,345670,wide and 0x43f3 or 0x43f2)
   score=bytes(0x4e80,12);other=bytes(0x4e38,46)
   clock=mem:read_u16(0x4fc3+2*player)
   mem:write_u8(0x4e6e,credits)
@@ -120,8 +128,24 @@ emu.register_frame_done(function()
  elseif phase=='offer'then
   local elapsed=frame-offer;local n=mem:read_u8(0x4fcf)
   if mode==3 and state==5 then
-   text(0x4294,'CONTINUE');check(mem:read_u8(0x4194)==0x26,'missing question mark')
-   text(0x42b9,'INSERT@COIN');text(0x42bb,'PRESS@START')
+   if wide then
+    local role=tostring(mem:read_u8(0x4e09)+1)..'P@START'
+    text(0x4399,'UP@AND@'..role)
+    text(0x42bb,'NO');text(0x411b,'YES')
+    -- The screen is rendered before this IRQ processes a coin/start, so
+    -- permit one frame for a newly accepted credit to update its caption.
+    if bytes(0x4159,1)==string.char(0x41)then
+     text(0x4159,'ADD@COIN');prompt_coin=prompt_coin+1
+    else
+     text(0x4159,role)
+     local color=mem:read_u8(0x4559)
+     check(color==0 or color==15,'invalid blinking start palette')
+     if color==0 then prompt_off=prompt_off+1 else prompt_on=prompt_on+1 end
+    end
+   else
+    text(0x4294,'CONTINUE');check(mem:read_u8(0x4194)==0x26,'missing question mark')
+    text(0x42b9,'INSERT@COIN');text(0x42bb,'PRESS@START')
+   end
    check(bytes(0x4e80,12)==score,'scores changed while waiting')
    check(bytes(0x4e38,46)==other,'opponent changed while waiting')
    check(mem:read_u16(0x4fc3+2*player)==clock,'stage stopwatch advanced while waiting')
@@ -158,10 +182,13 @@ emu.register_frame_done(function()
    elseif n==0 and state==9 then
     resume=frame;resumes=resumes+1;phase='resume'
     local offset=4*player
-    score=score:sub(1,offset)..string.rep(string.char(0),3)..score:sub(offset+4)
+    score=score:sub(1,offset)..string.rep(string.char(0),wide and 4 or 3)..score:sub(offset+(wide and 5 or 4))
     check(bytes(0x4e80,12)==score,'continue must zero only the accepting score and preserve flags/opponent/high score')
     local anchor=player==0 and 0x43fc or 0x43e9
-    check(bytes(anchor-5,6)==string.char(0,0,0x40,0x40,0x40,0x40),'continued score header did not redraw zero')
+    if wide then anchor=anchor+1 end
+    check(bytes(anchor-(wide and 7 or 5),wide and 8 or 6)==(wide and string.char(0)..string.rep(string.char(0x40),7)or string.char(0,0,0x40,0x40,0x40,0x40)),'continued score header did not redraw zero')
+    if wide then check(mem:read_u8(anchor-8)==0x40,'score must leave its former rightmost cell blank')end
+    if wide then check(mem:read_u8(0x4fda)==1 and mem:read_u8(0x4fdb)==0,'continue changed per-player extra-life flags')end
     score_resets=score_resets+1
     check(bytes(0x4e38,46)==other,'opponent changed on continue')
     check(mem:read_u8(0x4e14)==mem:read_u8(0x4e6f),'configured lives not restored')
@@ -198,7 +225,14 @@ emu.register_frame_done(function()
  elseif phase=='ghost-eyes'then
   if eyes.tick(frame)then finish()end
  elseif phase=='timeout'then
-  if solo_ending then
+  -- A qualifying declined run now enters initials before the native handoff.
+  -- Use real matching Start edges; accepted-continue assertions stay above.
+  if mem:read_u8(0x4fd2)==1 then
+   matching:set_value((frame-timeout_frame)%12<4 and 1 or 0)
+  else matching:set_value(0)end
+  if action=='timeout'and mode==3 and state==3 and mem:read_u8(0x4e09)~=player then
+   check(mem:read_u8(0x4e6e)==credits,'timeout consumed opponent credit');finish()
+  elseif solo_ending then
    if mode==1 or mode==2 then
     check(mem:read_u8(0x4e6e)==credits,'solo timeout consumed credits');finish()
    end
@@ -224,5 +258,5 @@ emu.register_frame_done(function()
   if elapsed==600 then service:set_value(1)elseif elapsed==604 then service:set_value(0)end
   if elapsed>1200 and mode~=0 then check(service_seen,'service mode not reached');check(mem:read_u8(0x4fcf)==0,'continue state survived service exit');finish()end
  end
- if frame>6000 and phase~='done'then check(false,'scenario timeout phase '..phase);finish()end
+ if frame>6000 and phase~='done'then check(false,'scenario timeout phase '..phase..' mode '..mode..' state '..state..' player '..mem:read_u8(0x4e09)..' HSS '..mem:read_u8(0x4fd2)..' lives '..mem:read_u8(0x4e14)..' other '..mem:read_u8(0x4e42));finish()end
 end,'frame')

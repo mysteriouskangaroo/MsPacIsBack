@@ -1,0 +1,176 @@
+{
+  "status": "passed",
+  "source_sha256": "3cdfc4332f1e48d3930839f23f93318d10b512924c6326ffdb14764998bd3538",
+  "installed_archive": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman.zip",
+  "installed_archive_sha256": "eab7761345cace94ee7eed0128b7fb01151912540c4b6d570778524450d15405",
+  "score_range": [
+    0,
+    99999999
+  ],
+  "entry_frames": 3600,
+  "high_score_scenarios": 59,
+  "continue_scenarios": 25,
+  "source_only_unit_checks": 57,
+  "high_score_max_measured_irq_cycles": 49001,
+  "continue_max_measured_irq_cycles": 48968,
+  "irq_frame_budget_cycles": 50688,
+  "module_bytes": 952,
+  "reserved_module_bytes": 963,
+  "native_even_odd_sums": {
+    "pacman.6e": [
+      0,
+      0
+    ],
+    "pacman.6f": [
+      0,
+      0
+    ],
+    "pacman.6h": [
+      0,
+      0
+    ]
+  },
+  "preserved_assets": {
+    "5e": {
+      "unchanged_from_approved": true,
+      "sha256": "7112e6a18cbaa680a5b16eee84d47c0c9d646114ddd622d28ee22373fb887754",
+      "bytes": 4096
+    },
+    "5f": {
+      "unchanged_from_approved": true,
+      "sha256": "e4595dc7d5286bed0a40d31196135eb36aa409a8afd8a67278b14860abaa994f",
+      "bytes": 4096
+    },
+    "82s123.7f": {
+      "unchanged_from_approved": true,
+      "sha256": "48fe0b01d68e3d702019ca715f7266c8e3261c769509b281720f53ca0a1cc8fb",
+      "bytes": 32
+    },
+    "82s126.4a": {
+      "unchanged_from_approved": true,
+      "sha256": "ef8f7a3b0c10f787d9cc1cbc5cc266fcc1afadb24c3b4d610fe252b9c3df1d76",
+      "bytes": 256
+    }
+  },
+  "source_reports": {
+    "high-scores-installed/report.json": {
+      "sha256": "15fd4e2b1244ddd3d3d4e5fbb60abef182404459e082cef339fcf14901c60716",
+      "passed": true
+    },
+    "continue-installed-report.json": {
+      "sha256": "b11313287a6bc794d76e5656c4638b93baf22f3e165b216838096175db3469a2",
+      "passed": true
+    },
+    "act6-installed-report.json": {
+      "sha256": "0d00160e20e651371bccc0181085f6c183f6f87cba00f48faa79a6df808dc05d",
+      "passed": true
+    },
+    "board-start-colors-installed-report.json": {
+      "sha256": "1085c1015cdcde6fbb2b3eb5e6dfa8e134f259ef02c51639913a845210fa0598",
+      "passed": true
+    },
+    "board-rack-skip-installed-report.json": {
+      "sha256": "ee6335a3acb719f3767787398b323ed4def0875be9101608a8aed2e43b2b1087",
+      "passed": true
+    },
+    "startup-grid-installed-report.json": {
+      "sha256": "2e8fa34dd2902d7451f8085e07535eab7f6d77a649ffde63a700b2566d0f9f8d",
+      "passed": true
+    },
+    "attract-instructions-installed-report.json": {
+      "sha256": "7476180022a132d75559c05a1b7533d62257d1b67a739c538bbdc0fbb081dd12",
+      "passed": true
+    },
+    "attract-title-installed-report.json": {
+      "sha256": "fa8426eb06217435f00f8d0ad1e66c1dffa0f7b7e9708858388b9adb8fac6e0b",
+      "passed": true
+    },
+    "high-score-allocation-verified.json": {
+      "sha256": "3937c208361018e734b4c129a14828d4af81c74120df807ff4d8e485eb377c32",
+      "passed": true
+    },
+    "freeplay-attract-installed-report.json": {
+      "sha256": "49f9a27145154a1356a0aeba71eb6bc19800f3d2c95149f85cc058c85fefe52a",
+      "passed": true
+    }
+  },
+  "text_layout": {
+    "continue_left": "UP AND 1P START / NO (2P for player two)",
+    "continue_right": "ADD COIN / YES at zero credits; blinking 1P/2P START / YES when credited",
+    "initials_controls": [
+      "UP/DOWN: LETTER",
+      "1P/2P: ENTER"
+    ],
+    "initials_timer_xy": [
+      104,
+      72
+    ],
+    "button_digits": "ASCII31/32 text glyphs",
+    "title": "MS. PAC IS BACK!",
+    "title_center_x": 128,
+    "instruction_exclamation_marks": 0,
+    "challenge_tagline_retained": true,
+    "high_scores_heading": "5 BEST PLAYERS",
+    "back_selector": "blank initial plus BACK caption centered at x96,y240; erased after deselection"
+  },
+  "physical_changes_relative_to_pre_hss": [
+    "6E",
+    "6F",
+    "6H",
+    "6J",
+    "U5",
+    "U7"
+  ],
+  "limits": "Exact source-built physical chips/installed archive; scripted input/seeding and explicit optional SRAM model. No physical-board/adapter-retention or exhaustive human gameplay/audio validation. Native pellet-save IRQ overruns predate UI changes and are excluded from continue timing claims.",
+  "ghidra": {
+    "both_banks": "imported, annotated and exported",
+    "wrapper_exit": 1,
+    "wrapper_note": "PowerShell marked Java stderr JAVA_TOOL_OPTIONS banner as NativeCommandError; both imports/scripts/exports succeeded.",
+    "instruction_counts": {
+      "enabled": 6773,
+      "disabled": 5424
+    },
+    "log": "src/mspac-is-back/build/initials-credit-start-ghidra.log"
+  },
+  "input_repeat": {
+    "initial_delay_frames": 24,
+    "period_frames": 6,
+    "counter_ram": 20441,
+    "previous_start_ram": 20444
+  },
+  "deployed_archives": {
+    "mspacman.zip": {
+      "path": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman.zip",
+      "sha256": "eab7761345cace94ee7eed0128b7fb01151912540c4b6d570778524450d15405"
+    },
+    "mspacman-bitkit2.zip": {
+      "path": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman-bitkit2.zip",
+      "sha256": "c62811ee8f54bd497541a0d80abf6aaf7cc13eea136ee0d22339315cc41b0e9c"
+    }
+  },
+  "initials_confirmation": "Either fresh Start edge (mask60), simultaneous buttons count once; no repeat from a held Start. Continue offers remain matching-player only.",
+  "initials_credit_display": {
+    "native_redraw": "2BA1 each entry tick",
+    "native_coin_processing": "sole0267/02AD after UI dispatch",
+    "tested": [
+      "P1 and P2",
+      "held/repeated coin inputs",
+      "BCD9 to10",
+      "2 coins per credit",
+      "60-second deadline and initials preserved"
+    ],
+    "pre_fix_observation": "Native RAM credits increased1 then2 while4033 display stayed stale."
+  },
+  "delta_from_previous_source_module": {
+    "source_derived_changed_bytes": {
+      "pacman.6e": 75,
+      "pacman.6f": 90,
+      "pacman.6h": 9,
+      "pacman.6j": 177,
+      "u5": 2,
+      "u6": 0,
+      "u7": 103
+    },
+    "note": "Source-assembled HSS physical bytes versus retained preceding module; native checksum compensation is additional. No original CPU ROM inputs."
+  }
+}

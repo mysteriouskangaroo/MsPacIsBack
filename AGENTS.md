@@ -194,7 +194,7 @@ exit selection, no U-turns and full wall checks in both orientations.
 Preserve executable island93DC-93F8. HIGH6J B7CB-B909 holds bounded
 helpers; never confuse its physical bytes with enabled lowU7 code. Preserve
 startup pointer table36A5, diagnostics390A-39D1, Easter egg3A4F+, sound/music
-3B30-3CDF, physical6J fruit repair at HIGH BCE0-BCF8, diagnostic3E4F and all decode traps.
+3B30-3CDF, physical6J fruit repair at HIGH BCE0-BCF8, diagnostic3E5C and all decode traps.
 
 The distinctive set additionally reclaims U5 entrance-pointer contents87F8-87FF,
 unused greeting tail97F8-97FF AFTER the97F0-97F7 trap, and HIGH6J legacy text
@@ -677,8 +677,8 @@ With4FCE=0, HIGHB78B checks completed overall4E13=53 and initializes Act6
 for BOTH natural completion and rack skip; other boards retain0A6F.
 4FCE=54..41 awards twenty native5000-point BCD adds,
 40 displays the completed total. Use native scoring/high-score/extra-life paths.
-Final score remains native six-digit BCD with native rollover. New-game BE9B
-clears twelve bytes4FC3-4FCE; retain both existing per-player clearing timers.
+Final score now uses the four-byte/eight-digit BCD extension described below. New-game BE9B
+clears25 bytes4FC3-4FDB; retain both existing per-player clearing timers.
 
 Use physical6J330F-33FF only through HIGHB30F. Adjacent32FF-330E direction tables are LIVE and must remain. Preserve U7's independent active low330F movement tables, startup/service data and all decode traps. The source also retains its reviewed prior padding helpers. New U7 decoded3818-38BB replaces audited unused legacy Pac-Man text: readable act6-overlay.asm assembles independently and must match generated physical U7 declarations exactly. Regenerate with tools/generate_act6_overlay.py --write after editing that module. Native Ms. text/pointers remain intact.
 
@@ -737,7 +737,7 @@ Native coin conversion02DF calls BA80: mode3/state5/active offer only, reset
 restore displaced A=(4E6B), preserve BC/DE/HL. Held coins do not loop-reset.
 Match fresh active-low Start bits5/6 to4E09; spend ONE BCD credit or free play.
 New-game BE9B clears15 bytes4FC3..4FD1. Keep both player states intact.
-AcceptB996 calls B9B7: native2B0B selects4E80/4E84, clear three BCD bytes,
+AcceptB992 calls B9B7: native2B0B selects4E80/4E84, clear three BCD bytes,
 then2AAF redraws only that header. The fourth-byte extra-life flag stays.
 Never clear scores on offers, coins, rejected Start presses or timeout.
 Saved-maze enqueue B8B6 tail-jumps B9C7 to blank the native credit ones digit
@@ -790,3 +790,112 @@ emit nine replacement images; historical eleven-image releases are immutable.
 Run test_stock_color_proms.py, blink, Galaxian, Missy, Act6, HUD, board colors,
 maze palettes, rotation, returning eyes, continues, bonus, attract and package
 checks against the exact built/deployed package. Source-only CI reads no PROMs.
+
+## Top-five high scores
+
+The user requires both graphics ROMs5E/5F to remain unchanged from the approved
+build. Initials controls must reuse existing artwork. Use native blank40 for the back selector and spell out BACK at x96,y240;
+empty records retain hyphen3B. Never allocate a new arrow tile.
+Blank/A-Z wraps on the first letter; second/third also include transient5B
+after Z. Start on that option clears its slot to blank and edits the previous
+letter. Timeout normalizes a pending back option before saving; never persist
+it as a literal exclamation or reset the absolute3600-tick deadline on editing.
+
+Readable code/text is asm/high-scores.asm; tools/high_scores.py emits/checks
+the exact source-built physical declarations, reserving its audited pool tails
+as zero padding. Do not reclaim those islands again. Native LOW U7 music,
+HIGH BB80-BB8F/BBA0-BBAF clearing effects,15B4-15E5 cocktail artwork and all
+graphics/PROMs remain exact. The module changes6E/6F/6H/6J/U5/U7.
+
+State6 word06CE qualifies only mode3/zero-life final runs, after an expired
+continue or Act6. Accepted continues keep B992/B9B7; never charge for initials
+or admit retired/new players. Act6's0456 sets state6 then returns so HSS setup
+does not share its cleanup IRQ. Keep clear/text setup and rows in separate IRQs.
+Use up/down and either fresh Start for each letter or back; a visible3600-frame/60sec timer saves current initials.
+Attract0471/4F01=FE adds600 frames after the original900-frame help hold.
+
+4C44-4C66 is the35-byte session table;4C67-4C6E formats eight digits.
+4FD2-4FD9 is entry/repeat state,4FDC previous Start;4FDA/DB are per-player extra-life flags. Optional Dallas
+SRAM4B00-4B26 is outside the native RAM-test bank. Never write it on boot.
+Validate HQ format signature and payload sum, load valid records after native clears,
+and restore4E88 through the native header renderer. Without the adapter the
+same ROM must run with a session-only table. Tests may explicitly model the
+added adapter window; runtime injection is not a requirement of shipped ROMs.
+Physical adapter decoding/retention is still unverified.
+
+Run test_high_scores.py normally/--installed, continue/Act6/attract/freeplay,
+natural/rack54-board starts, startup grid, sound and package checks. Preserve
+source-built high-score-baseline and allocation-v5 evidence; classify native
+startup reads/clears and retired039D guard, and require no other claimed-code
+reads or working-RAM writers. Keep source-only CI free of ROM inputs. See
+docs/HIGH_SCORES.md and variation-only AnnotateMsPacManHighScores.java.
+
+
+Eight-digit scoring uses4E80-83/4E84-87 and4E88-8B as four-byte BCD.
+2A78 carries into byte4 without changing awards;2A89 compares/copies all4 bytes.
+Move the old extra-life bits to4FDA/DB through the enabled2B33 U5 overlay;
+never treat the fourth score byte as a life flag. New-game BE9B clears25 bytes,
+while accepted continues clear all4 current-player score bytes and keep both
+life flags/opponent/high score. Preserve both native checksum lanes and U5
+scrambling. Above99,999,999 the counter rolls over; no arbitrary RAM expansion.
+
+Keep score rows in fixed eight-cell, zero-suppressed fields, with rank/name
+columns centered as a14-cell block at x56. Center the14-cell title5 BEST PLAYERS at x56;
+controls read UP/DOWN: LETTER (15 cells at x56,y248) and
+1P/2P: ENTER (12 cells at x64,y264). Timer digits are centered at
+x104/112,y72 below the heading. Zero displays as one0.
+Attract clear/title and row rendering must run in separate IRQs too.
+Player HUD fields start at43FD (P1) and43EA (P2), one character left of the
+native anchors. Keep initial draws, current-score updates and Act6's source
+copy aligned; the high-score digits also move one character left to43F3.
+
+During a continue, Up plus a fresh matching Start declines through092B BEFORE
+coinage checks or credit subtraction. Start alone accepts; wrong Start and
+held Start retain their existing behavior. Upright shares IN0; cocktail P2 uses
+IN1. Keep on-screen YES/NO instructions and cancellation tests for both players.
+Extra audited allocations are LOW39D2-3A4E (alternate-name text), orphan
+3D34-3D3B after the complete native bonus record including erase terminator,
+redundant copyright tail3D55-56 after its complete erase record, old starring
+3D95-3DA4 whose pointer33 already targets B630, retired hook tail0474-78,
+and skipped2537-3C
+(door helper returns at253D), and HIGH B3F9-B3FF (after Act6's tail JP2400).
+Never allocate16B4-7,16DC-F or16FD-FF: daughterboard overlays own those bytes.
+Allocation v8 extends the retained v5 predecessor audit across3D00-3DA4.
+Keep active bonus3D00-3D33, copyright3D3C-3D54 and Blinky/Pinky3D67-75/3D86-94
+byte-identical. Use test_high_score_allocation.py --verify-existing to classify
+startup/PRNG accesses and host fixture bulk-clears separately from native writers.
+
+HSS controls layout retains all814 previously reserved bytes and owns the
+existing16-byte continue reset at HIGH B9B7-B9C6 in place. Native2359-2361
+already clears4C00-4FBD, so BOOT need not clear the session table twice.
+SUM requires A=0 from either BOOT's state/signature path or SAVE's signature
+invalidation through LDIR; returns checksum in A/C and HL at payload end.
+BACK at0580 uses a relative branch to DRAW at0593; preserve their placement.
+CELL and blank-column skips share the existing HIGH B7C4 advance tail.
+
+Continue caption layout shares the HSS readable source and digit writer. Keep
+UP AND matching1P/2P START above NO, with ADD COIN or blinking matching Start
+above YES. Use ASCII31/32 text digits so P aligns. GAME OVER and the countdown
+identify the offer; the duplicate CONTINUE line was removed under the user's
+instruction to simplify prompts and keep the attract challenge tagline.
+The user also approved one title exclamation and none on the help sheet.
+LOW39A3-39AF and3E4F-3E5B are audited orphan PUCKMAN/OTTOMEN records,
+not diagnostic instructions; allocation-v9 observes no predecessor reads.
+Preserve diagnostic3E5C onward. Continue edge compaction moves acceptance
+B996->B992 and the cancel call B984->B980; BA80 coin reset preserves HL
+while storing10/60 together, with displaced coinage return now BA9C.
+
+Initials Up/Down holds must edit immediately, pause24 ticks, then repeat every6.
+Changing direction restarts24; released input never edits. Start remains a
+fresh matching edge. Keep the absolute3600-tick deadline. JOY4FD8 and repeat
+4FD9 must stay adjacent (source assertion); previous Start is4FDC and is captured
+at entry. The v9 RAM audit already watches4FDC; only native3050/30CB startup
+writes were observed. Do not move the life flags4FDA/DB or change SRAM format.
+
+Initials credit redraw calls native2BA1 each tick after the countdown. Leave
+native0267/02AD as the sole IRQ coin-processing calls; never double-convert
+coins. Both1P/2P Start edges confirm a letter (mask60), while continue
+eligibility/cancellation remains matching-player only. BACK is a transient
+text caption, not new graphics. Its native draw/erase record includes both
+2F/8F and2F/80 tails; credit rendering supplies B=0 before the CP5B/RR B
+draw/erase selector. The module currently emits952 of963 reserved bytes.

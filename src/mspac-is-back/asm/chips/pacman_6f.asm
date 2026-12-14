@@ -728,72 +728,72 @@ HUD_ENERGY_DRAW:
     DB $C9 ; $168B | reference: ret
     DB $3A,$09,$4D ; $168C
     DB $E6 ; $168F
-    DB $07 ; $1690 | reference: ; junk from pac-man
-    DB $FE,$06 ; $1691 | reference: cp      #06
-    DB $38,$05 ; $1693 | reference: jr      c,#169a         ;
-    DB $DD,$36,$0A,$30 ; $1695 | reference: ld      (ix+#0a),#30
-    DB $C9 ; $1699 | reference: ret
-    DB $FE,$04 ; $169A | reference: cp      #04
-    DB $38,$05 ; $169C | reference: jr      c,#16a3         ;
-    DB $DD,$36,$0A,$2E ; $169E | reference: ld      (ix+#0a),#2e
-    DB $C9 ; $16A2 | reference: ret
-    DB $FE,$02 ; $16A3 | reference: cp      #02
-    DB $38,$05 ; $16A5 | reference: jr      c,#16ac         ;
-    DB $DD,$36,$0A,$2C ; $16A7 | reference: ld      (ix+#0a),#2c
-    DB $C9 ; $16AB | reference: ret
-    DB $DD,$36,$0A,$2E ; $16AC | reference: ld      (ix+#0a),#2e
+    DB $E6 ; HSS generated physical pacman.6f+690; high-scores.asm.
+    DB $60,$C2 ; HSS generated physical pacman.6f+691; high-scores.asm.
+    DB $9E,$03 ; HSS generated physical pacman.6f+693; high-scores.asm.
+    DB $CD,$CD,$05,$7E ; HSS generated physical pacman.6f+695; high-scores.asm.
+    DB $2F ; HSS generated physical pacman.6f+699; high-scores.asm.
+    DB $E6,$09 ; HSS generated physical pacman.6f+69A; high-scores.asm.
+    DB $4F,$21 ; HSS generated physical pacman.6f+69C; high-scores.asm.
+    DB $D8,$4F,$BE,$71 ; HSS generated physical pacman.6f+69E; high-scores.asm.
+    DB $23 ; HSS generated physical pacman.6f+6A2; high-scores.asm.
+    DB $06,$18 ; HSS generated physical pacman.6f+6A3; high-scores.asm.
+    DB $20,$06 ; HSS generated physical pacman.6f+6A5; high-scores.asm.
+    DB $35,$C2,$93,$05 ; HSS generated physical pacman.6f+6A7; high-scores.asm.
+    DB $06 ; HSS generated physical pacman.6f+6AB; high-scores.asm.
+    DB $06,$C3,$74,$04 ; HSS generated physical pacman.6f+6AC; high-scores.asm.
     DB $C9 ; $16B0 | reference: ret
     DB $3A,$08,$4D ; $16B1
-    DB $E6 ; $16B4
-    DB $07 ; $16B5 | reference: ; junk from pac-man
-    DB $FE,$06 ; $16B6 | reference: cp      #06
-    DB $38,$05 ; $16B8 | reference: jr      c,#16bf         ;
-    DB $DD,$36,$0A,$2F ; $16BA | reference: ld      (ix+#0a),#2f
-    DB $C9 ; $16BE | reference: ret
-    DB $FE,$04 ; $16BF | reference: cp      #04
-    DB $38,$05 ; $16C1 | reference: jr      c,#16c8         ;
-    DB $DD,$36,$0A,$2D ; $16C3 | reference: ld      (ix+#0a),#2d
-    DB $C9 ; $16C7 | reference: ret
-    DB $FE,$02 ; $16C8 | reference: cp      #02
-    DB $38,$05 ; $16CA | reference: jr      c,#16d1         ;
-    DB $DD,$36,$0A,$2F ; $16CC | reference: ld      (ix+#0a),#2f
-    DB $C9 ; $16D0 | reference: ret
-    DB $DD,$36,$0A,$30 ; $16D1 | reference: ld      (ix+#0a),#30
-    DB $C9 ; $16D5 | reference: ret
+    DB $E6 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $07 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $FE,$06 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $3E,$60 ; HSS generated physical pacman.6f+6B8; high-scores.asm.
+    DB $DD,$95,$CA,$80 ; HSS generated physical pacman.6f+6BA; high-scores.asm.
+    DB $BC ; HSS generated physical pacman.6f+6BE; high-scores.asm.
+    DB $4F,$06 ; HSS generated physical pacman.6f+6BF; high-scores.asm.
+    DB $00,$21 ; HSS generated physical pacman.6f+6C1; high-scores.asm.
+    DB $5F,$4C,$11,$66 ; HSS generated physical pacman.6f+6C3; high-scores.asm.
+    DB $4C ; HSS generated physical pacman.6f+6C7; high-scores.asm.
+    DB $ED,$B8 ; HSS generated physical pacman.6f+6C8; high-scores.asm.
+    DB $C3,$80 ; HSS generated physical pacman.6f+6CA; high-scores.asm.
+    DB $BC,$77,$CB,$D4 ; HSS generated physical pacman.6f+6CC; high-scores.asm.
+    DB $73 ; HSS generated physical pacman.6f+6D0; high-scores.asm.
+    DB $CB,$94,$C3,$C4 ; HSS generated physical pacman.6f+6D1; high-scores.asm.
+    DB $B7 ; HSS generated physical pacman.6f+6D5; high-scores.asm.
     DB $3A,$09,$4D ; $16D6 | reference: ld      a,(#4d09)
     DB $E6,$07,$FE ; $16D9
-    DB $06 ; $16DC
-    DB $38,$08 ; $16DD | reference: jr      c,#16e7         ;
-    DB $1E,$2E ; $16DF | reference: ld      e,#2e
-    DB $CB,$FB ; $16E1 | reference: set     7,e
-    DB $DD,$73,$0A ; $16E3 | reference: ld      (ix+#0a),e
-    DB $C9 ; $16E6 | reference: ret
-    DB $FE,$04 ; $16E7 | reference: cp      #04
-    DB $38,$04 ; $16E9 | reference: jr      c,#16ef         ;
-    DB $1E,$2C ; $16EB | reference: ld      e,#2c
-    DB $18,$F2 ; $16ED | reference: jr      #16e1           ;
-    DB $FE,$02 ; $16EF | reference: cp      #02
-    DB $30,$EC ; $16F1 | reference: jr      nc,#16df        ;
-    DB $1E,$30 ; $16F3 | reference: ld      e,#30
-    DB $18,$EA ; $16F5 | reference: jr      #16e1           ;
+    DB $06 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $38,$08 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $1E,$3A ; HSS generated physical pacman.6f+6DF; high-scores.asm.
+    DB $01,$4F ; HSS generated physical pacman.6f+6E1; high-scores.asm.
+    DB $3C,$CA,$C9 ; HSS generated physical pacman.6f+6E3; high-scores.asm.
+    DB $3E ; HSS generated physical pacman.6f+6E6; high-scores.asm.
+    DB $3C,$CA ; HSS generated physical pacman.6f+6E7; high-scores.asm.
+    DB $EC,$37 ; HSS generated physical pacman.6f+6E9; high-scores.asm.
+    DB $C3,$79 ; HSS generated physical pacman.6f+6EB; high-scores.asm.
+    DB $04,$CD ; HSS generated physical pacman.6f+6ED; high-scores.asm.
+    DB $00,$24 ; HSS generated physical pacman.6f+6EF; high-scores.asm.
+    DB $21,$55 ; HSS generated physical pacman.6f+6F1; high-scores.asm.
+    DB $3D,$C3 ; HSS generated physical pacman.6f+6F3; high-scores.asm.
+    DB $62,$2C ; HSS generated physical pacman.6f+6F5; high-scores.asm.
     DB $3A,$08,$4D ; $16F7 | reference: ld      a,(#4d08)
     DB $E6,$07,$FE ; $16FA
-    DB $06 ; $16FD
-    DB $38,$05 ; $16FE | reference: jr      c,#1705         ;
-    DB $DD,$36,$0A,$30 ; $1700 | reference: ld      (ix+#0a),#30
-    DB $C9 ; $1704 | reference: ret
-    DB $FE,$04 ; $1705 | reference: cp      #04
-    DB $38,$08 ; $1707 | reference: jr      c,#1711         ; (8)
-    DB $1E,$2F ; $1709 | reference: ld      e,#2f
-    DB $CB,$F3 ; $170B | reference: set     6,e
-    DB $DD,$73,$0A ; $170D | reference: ld      (ix+#0a),e
-    DB $C9 ; $1710 | reference: ret
-    DB $FE,$02 ; $1711 | reference: cp      #02
-    DB $38,$04 ; $1713 | reference: jr      c,#1719         ; (4)
-    DB $1E,$2D ; $1715 | reference: ld      e,#2d
-    DB $18,$F2 ; $1717 | reference: jr      #170b           ; (-14)
-    DB $1E,$2F ; $1719 | reference: ld      e,#2f
-    DB $18,$EE ; $171B | reference: jr      #170b           ; (-18)
+    DB $06 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $38,$05 ; Disabled native overlay bytes retained from source-built predecessor.
+    DB $1E,$0F,$01,$46 ; HSS generated physical pacman.6f+700; high-scores.asm.
+    DB $3A ; HSS generated physical pacman.6f+704; high-scores.asm.
+    DB $3A,$6E ; HSS generated physical pacman.6f+705; high-scores.asm.
+    DB $4E,$B7 ; HSS generated physical pacman.6f+707; high-scores.asm.
+    DB $28,$0C ; HSS generated physical pacman.6f+709; high-scores.asm.
+    DB $3A,$D0 ; HSS generated physical pacman.6f+70B; high-scores.asm.
+    DB $4F,$FE,$1F ; HSS generated physical pacman.6f+70D; high-scores.asm.
+    DB $9F ; HSS generated physical pacman.6f+710; high-scores.asm.
+    DB $E6,$0F ; HSS generated physical pacman.6f+711; high-scores.asm.
+    DB $5F,$01 ; HSS generated physical pacman.6f+713; high-scores.asm.
+    DB $97,$BB ; HSS generated physical pacman.6f+715; high-scores.asm.
+    DB $21,$59 ; HSS generated physical pacman.6f+717; high-scores.asm.
+    DB $41,$C3 ; HSS generated physical pacman.6f+719; high-scores.asm.
+    DB $60,$BB ; HSS generated physical pacman.6f+71B; high-scores.asm.
     DB $06,$04 ; $171D | reference: ld      b,#04		; B := #04
     DB $ED,$5B,$39,$4D ; $171F | reference: ld      de,(#4d39)	; load DE with pacman Y and X tile positions
     DB $3A,$AF,$4D ; $1723 | reference: ld      a,(#4daf)	; load A with orange ghost state

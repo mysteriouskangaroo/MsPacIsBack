@@ -120,6 +120,22 @@ Based on the original `mspacmnf` speedup-chip version.
   The winner's run ends; in a two-player game the other player continues with
   their own board, lives and score. No winning player advances to board55.
 
+## Five Best Players
+
+- Show five ranked scores with three-letter initials in attract mode after
+  the instructions, for ten seconds.
+- Offer initials for a qualifying score after a last-life continue expires
+  or is declined, or after completing Act6. Accepted continues keep the current
+  zero-score restart and do not open initials entry.
+- Up/down selects A-Z; holding a direction repeats after 0.4 seconds, then every 0.1 seconds. Either 1P or 2P Start confirms each letter once per press.
+  Selecting back displays BACK; inserted coins update the credit display during entry.
+  The selected letter blinks. Show a60-second countdown; at zero, accept the current initials.
+- Entry costs no credit. Complete it before the native handoff to the other
+  player. Retired players cannot rejoin; P2 can continue alone on one credit.
+- Save using the Dallas SRAM adapter's additional memory. Never initialize
+  valid saved data on boot. Without that memory, keep the table for this session.
+- Keep5E,5F,4A,7F and sound PROMs unchanged. See `../../docs/HIGH_SCORES.md`.
+
 ## Board Parameter Configuration
 
 The reversal ranges below apply after the fixed opening pursuit at4 seconds, warning at
@@ -161,12 +177,10 @@ See `../../docs/CLEARING_BONUS.md` for timing, sounds and test limits.
 The source build, smoke test and controlled scenarios pass locally. Interactive
 gameplay, service diagnostics, audio playback and board timing remain unverified.
 
-The normal build deploys the full merged `mspacman.7z` to
-`C:/games/mame/MAME 0.158 ROMs/`, retaining all original member paths and
-variation folders. It overwrites `mspacmnf/pacfast.6f` and the ten shared root
-program/graphics/color ROMs our version needs. Other entries stay unchanged;
-shared replacements also affect variants that use them. Copy just that archive
-to share the game; launch driver `mspacmnf`.
+The normal build retains the full merged `mspacman.7z` internally and deploys
+the flat, thirteen-file `mspacman.zip` to `C:/games/mame/MAME 0.158 ROMs/`.
+Launch the installed game with `mspacman`. The original color/sound PROMs stay
+unchanged; conflicting older sets are retained in recoverable build backups.
 The speed tiers use the overall board number; maze loops never reset them.
 Blue ghosts keep their stock speed.
 
@@ -178,3 +192,14 @@ Rotation checks: `python tools/test_playfield_rotation.py` and
 Intermission checks: `python tools/test_missy_intermission.py --installed`.
 See `../../docs/MISSY_INTERMISSION.md` for the implementation, screenshots,
 physical-chip outputs and test limits.
+
+
+Scores use eight digits (up to99,999,999), with leading zeroes suppressed.
+The five-row table, heading and controls are centered. During a continue,
+hold Up and press your own Start to decline without spending credit; Start
+alone accepts. Qualifying declined runs still enter initials.
+
+Initials include blank and A-Z. On the second or third character, select the
+`-` option labeled BACK and press your Start to edit the previous character.
+The60-second deadline keeps running; a pending back option becomes blank at
+timeout. These controls reuse the existing font; both graphics ROMs stay unchanged.

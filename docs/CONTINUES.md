@@ -21,7 +21,9 @@ An expired run stays retired for the rest of that game. The surviving player
 may continue alone; the other Start button never joins or takes over a prompt.
 
 The screen keeps scores, identifies PLAYER ONE/TWO, shows GAME OVER,
-CONTINUE?, the count, INSERT COIN and PRESS START. Native credits replace the
+the count and two columns. Left: UP AND1P START (or2P) above NO. Right:
+ADD COIN at zero credits, otherwise a blinking1P START or2P START, above YES.
+These compact labels replace the duplicate CONTINUE? line and longer prompt. Native credits replace the
 gameplay meters/stage display during the offer. The complete gameplay HUD
 returns with the normal READY and saved-maze redraw.
 
@@ -34,10 +36,10 @@ its first invocation draws the offer through B92A. Drawing is separated from
 the existing expensive pellet-save IRQ. Later invocations handle inputs and
 the60-video-tick divider. Zero reaches092B/state6 and original0940. Accept
 sets state9 without swapping players, using native0988 and saved240-bit dots.
-Before that handoff, B996's CALL B9B7 retires the offer and uses native2B0B
-to select4E80 or4E84. It clears exactly three packed-BCD bytes, leaves the
-fourth-byte extra-life flag intact, then tail-jumps native2AAF to redraw the
-accepting player's six score cells. It never calls the scoring/extra-life
+Before that handoff, B992's CALL B9B7 retires the offer and uses native2B0B
+to select4E80 or4E84. It clears all four packed-BCD bytes, leaves the
+separate extra-life flags4FDA/DB intact, then tail-jumps native2AAF to redraw the
+accepting player's eight score cells. It never calls the scoring/extra-life
 award path or touches4E88 high score. This16-byte helper occupies existing
 read-audited padding B9B7-B9C6, within the original continue allocation.
 Relative to its preceding build, the score-reset portion changes only19 bytes
@@ -138,3 +140,17 @@ unchanged. --quick --reproduce-only requires the preserved source-built
 pre-fix package and must observe body frames; repaired runs require zero.
 Use --reference to reproduce all four ghosts on the source-built unchanged
 speedup package without continuing, confirming the defect predates our changes.
+
+
+The latest caption layout is generated from asm/high-scores.asm. Its allocator
+also owns the continued-screen text/BCD writer. See docs/HIGH_SCORES.md for the
+additional source-built orphan-text audit and shared code changes. Current
+source-built CPU offsets and the exact caption metadata are verified at build;
+all graphics, color PROMs and attract challenge text are retained.
+
+
+Current caption code and text are generated from asm/high-scores.asm. See
+HIGH_SCORES.md for its additional orphan-text audit and shared BCD writer.
+Both graphics ROMs, both color PROMs and the attract challenge text are retained.
+The legacy two-chip change description above records the original continue
+feature; the current HSS/caption module spans six CPU chips.

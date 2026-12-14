@@ -92,3 +92,15 @@ board-start colors and HUD regressions also run against built and installed
 sets. Audio is disabled in these checks; interactive gameplay and physical
 board/chip/timing review remain necessary before declaring the game ready
 to play or burn/install.
+
+The later initials blank/back editor reclaims the replaced3D95-3DA4 record;
+pointer33 still selects the exact live B630 MS. PAC-MAN record. Its isolated
+title test retains the live starring record/helper code in both packages and
+restores only the main historical title/manufacturer fields for comparison.
+
+
+The current title reads MS. PAC IS BACK! and remains centered at x128. The user
+approved removing the other two exclamation marks and all three on the help
+sheet while retaining the challenge tagline. The existing21-cell title record
+keeps its two retired punctuation cells as spaces; its origin moves8px right.
+No graphics or PROM data changes.

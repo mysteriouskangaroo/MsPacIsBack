@@ -72,3 +72,14 @@ The continue screen allocates `4FCF-4FD1` for countdown, divider and prior
 Start bits, also above the stack; see `GAME_RULE_TRACES.md`.
 It leaves `4FF0+` sprite RAM untouched. Detailed cadence and
 movement evidence belongs in `GAME_RULE_TRACES.md` and assembly comments.
+
+## Optional Dallas SRAM adapter
+
+The user identified Slava Madrit's DS1220 adapter: original2114s at4K/4N are
+retained on the adapter, with its select wire at74LS1395L pin10. The matching
+[published wiring](https://arcade.souzaonline.com/nvram.html) selects an added
+1KiB4800-4BFF window with A10 tied low. This variation uses4B00-4B26 for HSS;
+stock MAME leaves the window unmapped. Actual adapter decoding, installation
+and retention still require physical confirmation. HSS working RAM is
+4C44-4C66 (table),4C67-4C6E (number scratch),4FD2-4FD9 (entry/repeat),4FDC (previous Start), and
+4FDA/4FDB (P1/P2 extra-life flags); see `GAME_RULE_TRACES.md` and `docs/HIGH_SCORES.md`.

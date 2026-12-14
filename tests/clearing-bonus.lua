@@ -21,7 +21,7 @@ local function check(ok,s)if not ok and #failures<30 then failures[#failures+1]=
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
 local function rw(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function bcd(a,n)local v,m=0,1;for i=0,n-1 do local x=mem:read_u8(a+i);v=v+m*((x&15)+10*(x>>4));m=m*100 end;return v end
-local function score(a,v)for i=0,2 do local d=v%100;mem:write_u8(a+i,(d//10)*16+d%10);v=v//100 end end
+local function score(a,v)for i=0,3 do local d=v%100;mem:write_u8(a+i,(d//10)*16+d%10);v=v//100 end end
 local function bonus(t)return math.max(0,7500-100*math.floor(t/60))end
 local function finish()
  local e={};for _,s in ipairs(failures)do e[#e+1]=string.format('%q',s)end
@@ -47,7 +47,7 @@ local function begin()
   run(0xb713)
  elseif c.kind=='award' then
   for a=0x4000,0x47ff do mem:write_u8(a,0x40)end
-  for a=0x4e80,0x4e8b do mem:write_u8(a,0)end
+  for a=0x4e80,0x4e8b do mem:write_u8(a,0)end;mem:write_u8(0x4fda,0);mem:write_u8(0x4fdb,0)
   score(0x4e80+4*c.p,c.initial);mem:write_u8(0x4e14,3);mem:write_u8(0x4e15,3);mem:write_u8(0x4e71,0x10)
   mem:write_u8(0x4e00,3);mem:write_u8(0x4e04,14);mem:write_u8(0x4e13,c.level)
   mem:write_u8(0x4fce,0);mem:write_u8(0x4f00,0);mem:write_u8(0x4fc7,1);mem:write_u8(0x4ebc,0);word(0x4fc3+2*c.p,c.ticks)
@@ -55,7 +55,7 @@ local function begin()
   mem:write_u8(0x4e9c,0x80) -- unrelated channel1 requests must remain intact.
   run(0xb716,true);cpu.state.BC.value=0x0102 -- both calls queue native white flash.
  elseif c.kind=='ordinary' then
-  for a=0x4e80,0x4e8b do mem:write_u8(a,0)end
+  for a=0x4e80,0x4e8b do mem:write_u8(a,0)end;mem:write_u8(0x4fda,0);mem:write_u8(0x4fdb,0)
   score(0x4e80+4*c.p,9950);mem:write_u8(0x4e14,3);mem:write_u8(0x4e15,3);mem:write_u8(0x4e71,0x10)
   mem:write_u8(0x4e00,3);mem:write_u8(0x4e04,3);mem:write_u8(0x4e9c,0x80)
   run(0x2a65);cpu.state.DE.value=0x0050
@@ -85,16 +85,16 @@ emu.register_frame_done(function()
   check(cpu.state.HL.value==0xabcd and cpu.state.BC.value==0x1234 and cpu.state.DE.value==0x5678 and (cpu.state.AF.value&255)==0xd7,'timer register/flag contract')
  elseif c.kind=='award' then
   check(mem:read_u8(0x4fce)==0,'clearing award leaves shared cutscene ownership untouched')
-  local points=bonus(c.ticks);local expected=(c.initial+points)%1000000
-  check(bcd(0x4e80+4*c.p,3)==expected,'award/carry/rollover/duplicate')
-  check(bcd(0x4e80+4*(1-c.p),3)==0,'inactive score')
+  local points=bonus(c.ticks);local expected=(c.initial+points)%100000000
+  check(bcd(0x4e80+4*c.p,4)==expected,'award/carry/rollover/duplicate')
+  check(bcd(0x4e80+4*(1-c.p),4)==0,'inactive score')
   local cue=points>0 and 2 or 16
   local earned=mem:read_u8(0x4e14)==4
   check(mem:read_u8(0x4fc7)==0 and mem:read_u8(0x4ebc)==(earned and 0 or cue) and mem:read_u8(0x4fcd)==cue and cpu.state.BC.value==0x0102,'one-shot latch/Pac-Man cue/extra-life priority/flash contract')
   local extra=c.initial<10000 and c.initial+points>=10000
   if c.initial<10000 then check(mem:read_u8(0x4e14)==(extra and 4 or 3),'extra life threshold')end
   check(mem:read_u8(0x4e9c)==(earned and 0x81 or 0x80),'clearing award must retain the priority extra-life jingle')
-  check(bcd(0x4e88,3)==expected,'high score native single award')
+  check(bcd(0x4e88,4)==expected,'high score native single award')
   local anchor=c.level%18>=9 and 0x4250 or 0x424e
   local seconds=math.floor(c.ticks/60)
   local time=string.format('%4d',seconds);local award=string.format('%4d',points)
@@ -108,7 +108,7 @@ emu.register_frame_done(function()
   check(mem:read_u8(anchor-128)==0x0a and mem:read_u8(anchor-160)==0x0b,'lowercase sec suffix')
   check(mem:read_u8(anchor+2-128)==0x0c and mem:read_u8(anchor+2-160)==0x0d,'lowercase pts! suffix')
  elseif c.kind=='reset' then check(rw(0x4fc3+2*c.p)==0 and rw(0x4fc3+2*(1-c.p))==(c.p==0 and 4321 or 1234) and cpu.state.HL.value==0x4e13,'new-board player reset')
- elseif c.kind=='ordinary' then check(bcd(0x4e80+4*c.p,3)==10000 and mem:read_u8(0x4e14)==4 and mem:read_u8(0x4e9c)==0x81,'ordinary extra-life award must retain its jingle')
+ elseif c.kind=='ordinary' then check(bcd(0x4e80+4*c.p,4)==10000 and mem:read_u8(0x4e14)==4 and mem:read_u8(0x4e9c)==0x81,'ordinary extra-life award must retain its jingle')
  elseif c.kind=='sound' then check(cpu.state.HL.value==(c.owner~=0 and c.mask~=0 and 0xbb80 or 0x3b80) and mem:read_u8(0x4fcd)==(c.mask~=0 and c.owner or 0),'original/ordinary sound ownership')
  elseif c.kind=='latch' then check(cpu.state.HL.value==0x4e04 and mem:read_u8(0x4fc7)==(c.mode==3 and 3 or 0),'demo completion must not arm real-game award')
  else check(rw(0x4fc3)==0 and rw(0x4fc5)==0 and mem:read_u8(0x4fc7)==0 and mem:read_u8(0x4fcd)==0 and rw(0x4cc0)==0,'new-game timers and native screen clear task')end

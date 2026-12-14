@@ -507,7 +507,7 @@ HUD_METERS_ENTRY:
     DB $32,$C0,$50 ; $236E | reference: ld      (#50c0),a	; kick dog
     DB $06,$00 ; $2371 | reference: ld      b,#00		; set parameter to clear entire screen
     DB $CD,$ED,$23 ; $2373 | reference: call    #23ed		; clear entire screen
-    DB $32,$C0,$50 ; $2376 | reference: ld      (#50c0),a	; kick dog
+    DB $CD,$30,$BB ; HSS generated physical pacman.6h+376; high-scores.asm.
     DB $21,$C0,$4C ; $2379 | reference: ld      hl,#4cc0	; HL := #4CC0
     DB $22,$80,$4C ; $237C | reference: ld      (#4c80),hl	; store into  pointer to the end of the tasks list
     DB $22,$82,$4C ; $237F | reference: ld      (#4c82),hl	; store into  pointer to the beginning of the tasks list
@@ -697,7 +697,7 @@ HUD_METERS_ENTRY:
     DB $DD,$19 ; $2530 | reference: add     ix,de		; add offset for next column
     DB $10,$F3 ; $2532 | reference: djnz    #2527           ; loop until done
     JP $BE74 ; place the pink ghost-house door color with the maze.
-    DS 6,$00
+    DB $CA,$93,$05,$C3,$C7,$37 ; HSS generated physical pacman.6h+537; high-scores.asm.
     CALL $93DC                 ; retire stale cutscene sprites before actor colors reset.
     NOP
     DB $DD,$36,$02,$20 ; $2541 | reference: ld      (ix+#02),#20	; set red ghost sprite
@@ -1279,9 +1279,9 @@ HUD_METERS_ENTRY:
     DB $8E ; $2A75 | reference: adc     a,(hl)		; add with carry third byte of score into A.  This will only add a carry bit if needed
     DB $27 ; $2A76 | reference: daa     		; decimal adjust
     DB $77 ; $2A77 | reference: ld      (hl),a		; store result into third byte of score
-    DB $57 ; $2A78 | reference: ld      d,a		; load D with A.  DE now has third and second bytes of score
-    DB $EB ; $2A79 | reference: ex      de,hl		; exchange DE with HL
-    DB $29 ; $2A7A | reference: add     hl,hl		; double HL
+    DB $CD ; HSS generated physical pacman.6h+A78; high-scores.asm.
+    DB $4F ; HSS generated physical pacman.6h+A79; high-scores.asm.
+    DB $3E ; HSS generated physical pacman.6h+A7A; high-scores.asm.
     DB $29 ; $2A7B | reference: add     hl,hl		; double HL
     DB $29 ; $2A7C | reference: add     hl,hl		; double HL
     DB $29 ; $2A7D | reference: add     hl,hl		; HL now has 16 times what it had before
@@ -1290,33 +1290,33 @@ HUD_METERS_ENTRY:
     DB $BC ; $2A82 | reference: cp      h		; compare with H.  Is the players score higher than that needed for extra life?
     DB $DC,$33,$2B ; $2A83 | reference: call    c,#2b33		; if yes, call sub to continue check for extra life
     DB $CD,$AF,$2A ; $2A86 | reference: call    #2aaf		; draw player score onscreen
-    DB $13 ; $2A89 | reference: inc     de		;
-    DB $13 ; $2A8A | reference: inc     de
-    DB $13 ; $2A8B | reference: inc     de		; DE now has msb byte of player's score
-    DB $21,$8A,$4E ; $2A8C | reference: ld      hl,#4e8a	; load HL with msb high score ram area
-    DB $06,$03 ; $2A8F | reference: ld      b,#03		; For B = 1 to 3 digits to check
-    DB $1A ; $2A91 | reference: ld      a,(de)		; load a with score digit
-    DB $BE ; $2A92 | reference: cp      (hl)		; compare to high score digit
-    DB $D8 ; $2A93 | reference: ret     c		; return if high score not beat
-    DB $20,$05 ; $2A94 | reference: jr      nz,#2a9b        ; if they are equal, continue, else update the high score
-    DB $1B ; $2A96 | reference: dec     de		; next digit
-    DB $2B ; $2A97 | reference: dec     hl		; next digit
-    DB $10,$F7 ; $2A98 | reference: djnz    #2a91           ; next B
-    DB $C9 ; $2A9A | reference: ret     		; return
-    DB $CD,$0B,$2B ; $2A9B | reference: call    #2b0b		; load HL with score address for current player
-    DB $11,$88,$4E ; $2A9E | reference: ld      de,#4e88	; load DE with lsb high score memory
-    DB $01,$03,$00 ; $2AA1 | reference: ld      bc,#0003	; counter  = 3 bytes
-    DB $ED,$B0 ; $2AA4 | reference: ldir    		; copy score to high score
-    DB $1B ; $2AA6 | reference: dec     de		; DE now has high score
-    DB $01,$04,$03 ; $2AA7 | reference: ld      bc,#0304	; set up counters
-    DB $21,$F2,$43 ; $2AAA | reference: ld      hl,#43f2	; load HL with start of screen memory for high score
+    DB $13 ; HSS generated physical pacman.6h+A89; high-scores.asm.
+    DB $13 ; HSS generated physical pacman.6h+A8A; high-scores.asm.
+    DB $13 ; HSS generated physical pacman.6h+A8B; high-scores.asm.
+    DB $13,$21,$8B ; HSS generated physical pacman.6h+A8C; high-scores.asm.
+    DB $4E,$06 ; HSS generated physical pacman.6h+A8F; high-scores.asm.
+    DB $04 ; HSS generated physical pacman.6h+A91; high-scores.asm.
+    DB $1A ; HSS generated physical pacman.6h+A92; high-scores.asm.
+    DB $BE ; HSS generated physical pacman.6h+A93; high-scores.asm.
+    DB $D8,$20 ; HSS generated physical pacman.6h+A94; high-scores.asm.
+    DB $04 ; HSS generated physical pacman.6h+A96; high-scores.asm.
+    DB $1B ; HSS generated physical pacman.6h+A97; high-scores.asm.
+    DB $2B,$10 ; HSS generated physical pacman.6h+A98; high-scores.asm.
+    DB $F7 ; HSS generated physical pacman.6h+A9A; high-scores.asm.
+    DB $CD,$0B,$2B ; HSS generated physical pacman.6h+A9B; high-scores.asm.
+    DB $11,$88,$4E ; HSS generated physical pacman.6h+A9E; high-scores.asm.
+    DB $01,$04,$00 ; HSS generated physical pacman.6h+AA1; high-scores.asm.
+    DB $ED,$B0 ; HSS generated physical pacman.6h+AA4; high-scores.asm.
+    DB $1B ; HSS generated physical pacman.6h+AA6; high-scores.asm.
+    DB $01,$07,$04 ; HSS generated physical pacman.6h+AA7; high-scores.asm.
+    DB $21,$F3,$43 ; HSS generated physical pacman.6h+AAA; high-scores.asm.
     DB $18,$0F ; $2AAD | reference: jr      #2abe           ; draw high score to screen and return
-    DB $3A,$09,$4E ; $2AAF | reference: ld      a,(#4e09)	; load A with current player number:  0=P1, 1=P2
-    DB $01,$04,$03 ; $2AB2 | reference: ld      bc,#0304	; load counters
-    DB $21,$FC,$43 ; $2AB5 | reference: ld      hl,#43fc	; screen pos for player 1 score
-    DB $A7 ; $2AB8 | reference: and     a		; is this player 1 ?
-    DB $28,$03 ; $2AB9 | reference: jr      z,#2abe         ; yes, skip ahead
-    DB $21,$E9,$43 ; $2ABB | reference: ld      hl,#43e9	; else load HL with screen pos for player 2 score
+    DB $13,$3A,$09 ; HSS generated physical pacman.6h+AAF; high-scores.asm.
+    DB $4E,$01,$07 ; HSS generated physical pacman.6h+AB2; high-scores.asm.
+    DB $04,$21,$FD ; HSS generated physical pacman.6h+AB5; high-scores.asm.
+    DB $43 ; HSS generated physical pacman.6h+AB8; high-scores.asm.
+    DB $B7,$28 ; HSS generated physical pacman.6h+AB9; high-scores.asm.
+    DB $02,$2E,$EA ; HSS generated physical pacman.6h+ABB; high-scores.asm.
     DB $1A ; $2ABE | reference: ld      a,(de)		; load A with byte of score
     DB $0F ; $2ABF | reference: rrca
     DB $0F ; $2AC0 | reference: rrca
@@ -1341,22 +1341,22 @@ HUD_METERS_ENTRY:
     DB $2B ; $2ADE | reference: dec     hl		; next screen position
     DB $C9 ; $2ADF | reference: ret     		; return
     DB $06,$00 ; $2AE0 | reference: ld      b,#00		; B := #00
-    DB $CD,$5E,$2C ; $2AE2 | reference: call    #2c5e		; print HIGH SCORE
+    DB $CD,$F7,$BB ; HSS generated physical pacman.6h+AE2; high-scores.asm.
     DB $AF ; $2AE5 | reference: xor     a		; A := #00
     DB $21,$80,$4E ; $2AE6 | reference: ld      hl,#4e80	; load HL with player 1 score start address
     DB $06,$08 ; $2AE9 | reference: ld      b,#08		; set counter to 8
     DB $CF ; $2AEB | reference: rst     #8		; clear player 1 and player 2 scores to zero
-    DB $01,$04,$03 ; $2AEC | reference: ld      bc,#0304	; load BC with counters
-    DB $11,$82,$4E ; $2AEF | reference: ld      de,#4e82	; load DE with p1 msb of score
-    DB $21,$FC,$43 ; $2AF2 | reference: ld      hl,#43fc	; load HL with screen pos for p1 current score
+    DB $01,$07,$04 ; HSS generated physical pacman.6h+AEC; high-scores.asm.
+    DB $11,$83,$4E ; HSS generated physical pacman.6h+AEF; high-scores.asm.
+    DB $21,$FD,$43 ; HSS generated physical pacman.6h+AF2; high-scores.asm.
     DB $CD,$BE,$2A ; $2AF5 | reference: call    #2abe		; draw score to screen
-    DB $01,$04,$03 ; $2AF8 | reference: ld      bc,#0304	; load BC with counters
-    DB $11,$86,$4E ; $2AFB | reference: ld      de,#4e86	; load DE with player 2 address
-    DB $21,$E9,$43 ; $2AFE | reference: ld      hl,#43e9	; load HL with screen pos for player 2 score
+    DB $01,$07,$04 ; HSS generated physical pacman.6h+AF8; high-scores.asm.
+    DB $11,$87,$4E ; HSS generated physical pacman.6h+AFB; high-scores.asm.
+    DB $21,$EA,$43 ; HSS generated physical pacman.6h+AFE; high-scores.asm.
     DB $3A,$70,$4E ; $2B01 | reference: ld      a,(#4e70)	; load A with number of players (0=1 player, 1=2 players)
     DB $A7 ; $2B04 | reference: and     a		; is this a 1 player game?
     DB $20,$B7 ; $2B05 | reference: jr      nz,#2abe        ; no, draw player 2 score and return
-    DB $0E,$06 ; $2B07 | reference: ld      c,#06		; else C := #06
+    DB $0E,$08 ; HSS generated physical pacman.6h+B07; high-scores.asm.
     DB $18,$B3 ; $2B09 | reference: jr      #2abe           ; draw player 2 score and return
     DB $3A,$09,$4E ; $2B0B | reference: ld      a,(#4e09)	; load A with current player number:  0=P1, 1=P2
     DB $21,$80,$4E ; $2B0E | reference: ld      hl,#4e80	; load HL with player 1 score start address
@@ -1391,13 +1391,13 @@ HUD_METERS_ENTRY:
     DB $00 ; $2B2F | reference: 50              		; Banana     	= 5000	c	; 3000 in pac-man
     DB $30 ; $2B30
     DW $7650                   ;2B31: eighth bonus,7650 packed-BCD points.
-    DB $13 ; $2B33 | reference: INC	DE		; increment DE, it now points to fourth byte of score.  This is used only for extra life check
-    DB $6B ; $2B34 | reference: ld      l,e		; load L with E
-    DB $62 ; $2B35 | reference: ld      h,d		; load H with D.  HL now has a copy of DE, which is the fourth byte of score
-    DB $1B ; $2B36 | reference: dec     de		; decrement DE, this now points to third byte again
-    DB $CB,$46 ; $2B37 | reference: bit     0,(hl)		; test bit 0 of this score.  is it already set?
-    DB $C0 ; $2B39 | reference: ret     nz		; no, return.  extra life has already been awarded
-    DB $CB,$C6 ; $2B3A | reference: set     0,(hl)		; set bit 0 of HL. this will deny any future extra lives
+    DB $CD ; HSS generated physical pacman.6h+B33; high-scores.asm.
+    DB $34 ; HSS generated physical pacman.6h+B34; high-scores.asm.
+    DB $3A ; HSS generated physical pacman.6h+B35; high-scores.asm.
+    DB $CB ; HSS generated physical pacman.6h+B36; high-scores.asm.
+    DB $46,$C0 ; HSS generated physical pacman.6h+B37; high-scores.asm.
+    DB $CB ; HSS generated physical pacman.6h+B39; high-scores.asm.
+    DB $C6,$00 ; HSS generated physical pacman.6h+B3A; high-scores.asm.
     DB $21,$9C,$4E ; $2B3C | reference: ld      hl,#4e9c	; set sound 0
     DB $CB,$C6 ; $2B3F | reference: set     0,(hl)		; play bonus life sound
     DB $21,$14,$4E ; $2B41 | reference: ld      hl,#4e14	; load HL with number of lives left

@@ -508,7 +508,9 @@ def verify_attract_instructions(enabled, asm):
     specification=json.loads((asm/'attract-instructions.json').read_text())
     if specification['hold_frames']!=900 or specification['reveal_frames']!=45 or specification['entry']!=0xb55e:
         raise ValueError('Attract instructions require one illustrated sheet at B55E with paced reveals')
-    if enabled[0x3e88:0x3e8a]!=bytes.fromhex('7104') or enabled[0x0471:0x0474]!=bytes.fromhex('3a014f'):
+    high_scores=json.loads((asm/'manifest.json').read_text()).get('high_scores')
+    gate_ok=enabled[0x0471]==0xc3 if high_scores else enabled[0x0471:0x0474]==bytes.fromhex('3a014f')
+    if enabled[0x3e88:0x3e8a]!=bytes.fromhex('7104') or not gate_ok:
         raise ValueError('Attract instructions must hook only native stage10 after Ms Pac animation')
     if enabled[0x3ec9:0x3ed0]!=bytes.fromhex('af32144ec37c05'):
         raise ValueError('Original attract demo entry must remain intact')
@@ -533,7 +535,7 @@ def verify_attract_instructions(enabled, asm):
     cursor+=1
     if cursor!=specification['data_end'] or cursor>0xb626:
         raise ValueError('Help data overlaps the preserved Act6 actor positions')
-    return f'Attract instructions: nine draw-only native records at B55E-B624, including TIME BONUS FOR / COMPLETING LEVELS FAST!;45-frame reveals/900-frame hold; {cursor-0xb400}/677 bytes at B400; original bounded bonus formatter through B54E trampoline/HIGH BB08-BB2F audited inactive history copy; fixed Act6 tables at B626; legacy0471-057B controller/retired4F01-07 RAM/native demo retained; no graphics/PROM changes'
+    return f'Attract instructions: nine draw-only native records at B55E-B624, including TIME BONUS FOR / COMPLETING LEVELS FAST;45-frame reveals/900-frame hold; {cursor-0xb400}/677 bytes at B400; original bounded bonus formatter through B54E trampoline/HIGH BB08-BB2F audited inactive history copy; fixed Act6 tables at B626; legacy0471-057B controller/retired4F01-07 RAM/native demo retained; no graphics/PROM changes'
 
 
 def seven_zip(arguments, output, log_name):
@@ -1013,6 +1015,10 @@ def build(args):
                 raise ValueError('Preserve every native startup grid glyph3C-3F')
         disabled,enabled=decode(chips)
         checks=structural(chips,disabled,enabled)
+        if manifest.get('high_scores'):
+            import high_scores
+            checks.append(high_scores.verify(asm,output,assembler,chips,enabled))
+            hss_helpers=json.loads((output/'high-scores-structure.json').read_text())['helpers']
         if manifest.get('attract_challenge'):
             if enabled[0x3e86:0x3e88]!=bytes.fromhex('1a3b') or enabled[0x3497:0x349c]!=bytes.fromhex('0e54c39c34'):
                 raise ValueError('Attract challenge must hook only stage0F and preserve native Ms.Pac-Man animation')
@@ -1030,14 +1036,14 @@ def build(args):
             if (finale['completed_board'],finale['bonus_points'],finale['native_award_points'],finale['award_frames'],finale['music_ticks'])!=(54,100000,5000,20,1280):
                 raise ValueError('Act6 must finish board54 with twenty native5000 awards and normal1280-tick Chase')
             for address,expected in ((0x0706,'f204'),(0x0a6d,'5805'),(0x0558,'3ace4fb7ca8bb7fa2ab3'),(0xb789,'180c3a134efe35c26f0ac30fb300'),
-                                     (0x04f2,'3ace4fe640ca7c0acd18b4c31ebe'),(0x0456,'3e0632044ec34009'),
+                                     (0x04f2,'3ace4fe640ca7c0acd18b4c31ebe'),(0x0456,'3e0632044ec90000' if manifest.get('high_scores') else '3e0632044ec34009'),
                                      (0xb30f,'3e8032ce4f0e0ccd1f36219038cdde943e0632ac423e1632ac46c9'),
                                      (0xb418,'c3bc380000000000'),(0xbe1e,'32144ec349be'),(0xbe49,'32154ec35604'),
                                      (0xbcf9,'110050c3652a'),(0x21fa,'32cc4ec3fa2f'),(0x2ffa,'32dc4ec9'),
                                      (0x2d62,'c37016'),(0x1670,'3ace4fb7ca4e3605c50602dfc1c3722d'),
                                      (0x2dc6,'cdb095'),(0x95b0,'c54f3ace4fb779280187dd770cc1c9'),
                                      (0x97e3,'20012203240526072d091909'),(0xb374,'3a024fe63ffe203802ee3f'),
-                                     (0xb3da,'3a094eb711fc4328021ee9215a4206061acdbdb71b10f9c9')):
+                                     (0xb3da,'3a094eb711fd4328021eea217a4206081acdbdb71b10f9c9' if manifest.get('high_scores') else '3a094eb711fc4328021ee9215a4206061acdbdb71b10f9c9')):
                 expected=bytes.fromhex(expected)
                 if enabled[address:address+len(expected)]!=expected:raise ValueError(f'Act6 hook/allocation mismatch at{address:04X}')
             # The adjacent direction tables are LIVE in service/attract. Only
@@ -1064,7 +1070,7 @@ def build(args):
             if cursor!=0x388f or enabled[cursor]!=0:raise ValueError('Act6 text overlaps intro/animation helper')
             for address,expected in ((0xbde0,'fe12d8110a00fe24'),(0xbe2f,'fe12'),(0xbe35,'fe24')):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):raise ValueError('Speed/HUD tiers must change at boards19 and37')
-            checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; six-digit current-player final score below9-character cast; all four family jump, baby rises upright32 frames, holds24px high for64 frames completing two spins, then descends upright32 frames in128-frame cycles; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six retired5E glyphs27/11/1F/2F/77/8F; native startup grid3C-3F retained; live32FF tables/decoder traps retained')
+            checks.append('Act6: native six-channel ACT6/THE END clapper; shared natural/rack board54 owner4FCE,20x5000 native BCD awards,1280-tick normal Chase; current-player final score below9-character cast (eight digits with HSS); all four family jump, baby rises upright32 frames, holds24px high for64 frames completing two spins, then descends upright32 frames in128-frame cycles; native2195/0940 winner-only handoff; bounded high6J330F-33FF and audited unused U7 text3818-38BB; six retired5E glyphs27/11/1F/2F/77/8F; native startup grid3C-3F retained; live32FF tables/decoder traps retained')
         if args.tree=='mspac-is-back':
             if enabled[0x0837:0x083a]!=bytes.fromhex('c34021') or enabled[0x0e62:0x0e65]!=bytes.fromhex('c33021') or enabled[0x2130:0x2145]!=bytes.fromhex('f53a044efe03cc00bcf1210101c3650eedb0c305bc'):
                 raise ValueError('Reversals require fixed opening setup and recurring random selection after timed matches')
@@ -1101,10 +1107,10 @@ def build(args):
         if manifest.get('continue_screen'):
             expected={'seconds':10,'frames_per_second':60,'init':0xb92a,'tick':0xb957,'coin':0xba80,'ram_start':0x4fcf,'ram_end':0x4fd2,'high_spans':[[0xb92a,0xb9d2],[0xba4f,0xbae2]]}
             if manifest['continue_screen']!=expected:raise ValueError('Continue metadata differs from the reviewed physical allocation')
-            for address,value in ((0x02df,'cd80ba'),(0x06cc,'57b9'),(0x0919,'3a004efe03c23e093a144eb7c23e09c33409cd00243e0632044ec9cd7526af32d04fc90000'),(0xb92a,'cd7526cd0024cd00053a094ec60347cd5e2c0605cd5e2ccd4fba3a4050e66032d14f210a3c22cf4f3e0ac36aba'),(0xb957,'3ad04fb7ca2ab9cda12b'),(0xb996,'afcdb7b9'),(0xb9b7,'32cf4fcd0b2baf7723772377ebc3af2a'),(0xba6a,'cd442c4f0f0f0f0fe60f213642cdbdb779e60fc3bdb7'),(0xba80,'3a004efe0320173a044efe0520103acf4fb7280a3e0a32cf4f3e3c32d04f3a6b4ec9')):
+            for address,value in ((0x02df,'cd80ba'),(0x06cc,'57b9'),(0x0919,'3a004efe03c23e093a144eb7c23e09c33409cd00243e0632044ec9cd7526af32d04fc90000'),(0xb92a,'cd7526cd0024cd00053a094ec60347cd5e2c0605cd5e2ccd4fba3a4050e66032d14f210a3c22cf4f3e0ac36aba'),(0xb957,'3ad04fb7ca2ab9cda12b'),(0xb992,'afcdb7b9'),(0xb9b7,'32cf4fcd0b2baf0604cf2b2bebc3af2a' if manifest.get('high_scores') else '32cf4fcd0b2baf7723772377ebc3af2a'),(0xba6a,'cd442c213642'),(0xba80,'3a004efe0320153a044efe05200e3acf4fb72808e5210a3c22cf4fe13a6b4ec9')):
                 raw=bytes.fromhex(value)
                 if enabled[address:address+len(raw)]!=raw:raise ValueError(f'Continue helper mismatch at{address:04X}')
-            checks.append('Continue: real last-life0919 gate; next-frame screen via state5/B957;10x60 video ticks; accepted debounced coin02DF resets count/divider only during offer; matching Start press edge spends one native BCD credit or free play; B9B7 clears only accepting player three-byte BCD score selected by native2B0B and redraws via2AAF; high score/opponent/extra-life flags/stage/timer/saved dots retained; configured lives restored/current-player state9 redraw; stage54 victory bypasses gate; three RAM bytes4FCF-D1 above stack; audited HIGH6J B92A-B9D1/BA4F-BAE1 only, LOW U7 diagnostics/Easter egg and physical startup stack table unchanged')
+            checks.append('Continue: real last-life0919 gate; next-frame screen via state5/B957;10x60 video ticks; accepted debounced coin02DF resets count/divider only during offer; matching Start press edge spends one native BCD credit or free play; B9B7 clears only the accepting player BCD score selected by native2B0B (four bytes with HSS), redraws via2AAF, and keeps the separate HSS life flags; high score/opponent/extra-life flags/stage/timer/saved dots retained; configured lives restored/current-player state9 redraw; stage54 victory bypasses gate; three RAM bytes4FCF-D1 above stack; audited HIGH6J B92A-B9D1/BA4F-BAE1 only, LOW U7 diagnostics/Easter egg and physical startup stack table unchanged')
             if enabled[0xb8b6:0xb8bb]!=bytes.fromhex('c3c7b90000') or enabled[0xb9c7:0xb9d1]!=bytes.fromhex('3e40323340f1ef0001c9'):
                 raise ValueError('Saved-maze redraw must blank only credit gap4033, restore AF and retain native task00/01')
             checks.append('Continue HUD: B8B6 tail-jumps B9C7 in existing audited padding; blank native credit ones digit4033 before saved-maze redraw for accepted continues and player handoffs; restore all registers/native task00/01; no score/credit/gameplay RAM changes; native life redraw replaces credit tens4034')
@@ -1114,7 +1120,7 @@ def build(args):
         if hud_patch is not None:
             if enabled[0x0792:0x0795]!=bytes.fromhex('cdfd22') or enabled[0xbfe9:0xbfec]!=bytes.fromhex('2abd4d'):
                 raise ValueError('HUD meters require loaded-difficulty hook and safe high-mirror duration helper')
-            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f060fcfef0000c9'if manifest.get('continue_screen')else'af21c34f060ccfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
+            screen_clear=(enabled[0x0674:0x0677]==bytes.fromhex('cd9bbe') and enabled[0xbe9b:0xbea6]==bytes.fromhex('af21c34f0619cfef0000c9'if manifest.get('high_scores')else'af21c34f060fcfef0000c9'if manifest.get('continue_screen')else'af21c34f060ccfef0000c9')) if manifest.get('clearing_bonus') else enabled[0x0676]==0
             if enabled[0x2bfd:0x2bff]!=bytes.fromhex('0e01') or enabled[0x2b4b]!=0x1c or enabled[0x2b73]!=0x14 or enabled[0x2c00]!=8 or enabled[0x23de:0x23e0]!=bytes.fromhex('fd22') or not screen_clear:
                 raise ValueError('HUD meters must keep five lives at left and one current bonus at right')
             if enabled[0x2110:0x2113]!=bytes.fromhex('211240') or enabled[0x1680:0x1683]!=bytes.fromhex('210e40'):
@@ -1128,7 +1134,7 @@ def build(args):
             for address,expected in ((0x06be,'cd13b7'),(0x08e5,'cd19b7'),(0x09e8,'0e020601cd16b7'),(0x09d9,'42'),(0x09f0,'45'),(0x24f3,'cd2004'),(0x0a90,'cdb0be'),(0x2d2e,'cde9b8'),(0xb8ff,'3a9c4ee6013dc83acd4fc9'),(0xbcf9,'110050c3652a'),(0xbb88,'4204030600030c00'),(0xbba0,'4120ff86fe1c0fff'),(0xb8bb,'219411b7ed523004210000c9113b00190e3ccddcb8545d2919292929192929c900')):
                 if enabled[address:address+len(bytes.fromhex(expected))]!=bytes.fromhex(expected):
                     raise ValueError(f'Clearing bonus hook/data mismatch at {address:04X}')
-            if enabled[0xbe9b:0xbebc]!=bytes.fromhex(('af21c34f060f'if manifest.get('continue_screen')else'af21c34f060c')+'cfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
+            if enabled[0xbe9b:0xbebc]!=bytes.fromhex(('af21c34f0619'if manifest.get('high_scores')else'af21c34f060f'if manifest.get('continue_screen')else'af21c34f060c')+'cfef0000c93a094e87c6c36f264fc9cda6be360023360021134ec9'):
                 raise ValueError('Clearing bonus must reset both players at a new game and only the clearing player on the next board')
             checks.append('Clearing bonus: 60Hz once/frame hook06BE, excluding4DA4 ghost-eaten pause/4DA5 death and non-active states; P1/P2 saturated16-bit clocks4FC3-6; natural-clear latch4FC7; scratch4FC8-CC/sound owner4FCD above downward4FC0 stack; whole100-point steps from7500 to0 at75 completed game seconds, matching the displayed floor(frames/60); 17sec always5800,18sec5700; fixedB8BB-B8DB allocation/sharedB8DC divide retained; native BCD/high-score/extra-life path; two upright rows with lowercase sec/pts!,240-tick flash hold; positive=three complete ORIGINAL Pac-Man dot sweeps via high BB8D repeat count3, zero=ORIGINAL Pac-Man death via preserved HIGH6J BB80; clear-only B8FF selector gives the original extra-life jingle priority over the clearing cue; ordinary Ms. Pac-Man sounds retained')
             checks.append('Clearing bonus allocations: high physical6J B713-B7CA audited duplicated text, B54E-B57F/B8BB-B909/BE9B-BEBD prior padding; BCF9-BCFF Act6 native5000 award in audited post-fruit padding; low6E051F-057B retired Pac-Man attract code; generated maze engine ends38BB; native U7 text, raw36A5 pointer table, diagnostics, sound streams and decoder traps retained')

@@ -361,5 +361,6 @@
       ]
     ]
   },
-  "stock_color_proms": true
+  "stock_color_proms": true,
+  "high_scores": true
 }

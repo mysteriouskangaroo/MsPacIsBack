@@ -24,7 +24,7 @@ local readout,visible_frames,latch_at={},0,0
 local dot_starts,death_starts,life_jingles,before_lives=0,0,0,0
 local function rw(a)return mem:read_u8(a)+256*mem:read_u8(a+1)end
 local function word(a,v)mem:write_u8(a,v&255);mem:write_u8(a+1,(v>>8)&255)end
-local function bcd(a)local n,m=0,1;for i=0,2 do local d=mem:read_u8(a+i);n=n+m*((d&15)+10*(d>>4));m=m*100 end;return n end
+local function bcd(a)local n,m=0,1;for i=0,3 do local d=mem:read_u8(a+i);n=n+m*((d&15)+10*(d>>4));m=m*100 end;return n end
 local function check(ok,s)if not ok and #failures<30 then failures[#failures+1]=phase..':'..s end end
 local function score()return bcd(0x4e80+4*mem:read_u8(0x4e09))end
 local function finish()

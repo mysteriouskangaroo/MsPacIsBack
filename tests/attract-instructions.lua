@@ -82,7 +82,7 @@ emu.register_frame_done(function()
    action_at=frame
    if action:sub(1,4)=="coin" then coin:set_value(1) else service:set_value(1) end
   end
- elseif mode==1 and stage==16 and (baseline or phase==0xff) then
+ elseif mode==1 and stage==16 and (baseline or phase==0xfe or phase==0xff) then
   if active_page then
    pages[#pages+1]=string.format('{"cycle":%d,"page":%d,"ready":%d,"end":%d,"hold":%d}',cycles+1,active_page,ready_at or -1,frame,ready_at and frame-ready_at or -1)
    active_page=nil;ready_at=nil;cycles=cycles+1;last_phase=-1;last_pointer=-1

@@ -4,6 +4,8 @@ import argparse,hashlib,json,os,subprocess,tempfile
 import project
 from test_fruit_collision import collision_changes
 from test_ghost_collision import ghost_collision_changes
+from continue_test_support import continue_offsets
+from freeplay_test_support import freeplay_offsets
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -23,13 +25,18 @@ def main():
             assert hashlib.sha256(path.read_bytes()).hexdigest()==entry['sha256']
     verify()
     if not args.reproduce_only:
+        # Keep the original reproduction immutable. Later maze/HUD/rules changes
+        # are already present in the source-built pre-HSS predecessor; compare
+        # current additions against that bounded baseline, not every later mod.
+        comparison=out/'high-score-baseline' if json.loads((out.parent/'asm/manifest.json').read_text()).get('high_scores')else baseline
         for name,_,_ in project.CHIPS:
-            old=(baseline/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
+            old=(comparison/'chips'/name).read_bytes();new=(out/'chips'/name).read_bytes()
             allowed=set(range(0x4ea,0x4f2))|{0xffe,0xfff}if name=='pacman.6e'else{project.bitswap(a-0x8000,(8,7,5,9,10,6,3,4,2,1,0))for a in range(0x8784,0x8787)}if name=='u5'else set()
+            allowed.update(continue_offsets(name)|freeplay_offsets(name))
             allowed.update(collision_changes(name)) # Independently bounded/tested in-place pickup fix.
             allowed.update(ghost_collision_changes(name)) # Independent8-byte post-player contact guard.
             assert len(old)==len(new)and all(a==b or i in allowed for i,(a,b)in enumerate(zip(old,new))),name
-        for name,_ in project.ASSETS:assert(baseline/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
+        for name,_ in project.ASSETS:assert(comparison/'assets'/name).read_bytes()==(out/'assets'/name).read_bytes(),name
     where=out/('fruit-sound-reproduction'if args.reproduce_only else'fruit-sound-installed'if args.installed else'fruit-sound')
     where.mkdir(exist_ok=True)
     for name in('fruit-popup-result.json','fruit-sound-trace.json'):(where/name).unlink(missing_ok=True)
