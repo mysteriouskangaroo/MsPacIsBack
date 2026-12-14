@@ -6,7 +6,7 @@ The current release has a `-latest` suffix; earlier releases are under `old/`.
 Never include `mspacman.7z` or another complete ROM archive in a release.
 The MAME package stays in the local build and installed MAME directories.
 
-The v2.0.3 distribution also includes a separate BitKit2 free-play ZIP:
+The v2.0.4 distribution also includes a separate BitKit2 free-play ZIP:
 `build/bitkit2/mspacman-bitkit2.zip`, copied to
 `C:/games/mame/MAME 0.158 ROMs/mspacman-bitkit2.zip`. It always boots into
 free play and keeps attract mode running until 1P or 2P is pressed.
@@ -19,11 +19,44 @@ folders. See the main README for generation and validation instructions.
 
 | Version | Date | Physical chip images |
 | --- | --- | --- |
-| **2.0.3** | December 13, 2026 | [20261213-latest](20261213-latest/) |
+| **2.0.4** | December 14, 2026 | [20261214-latest](20261214-latest/) |
+| 2.0.3 | December 13, 2026 | [20261213](old/20261213/) |
 | 2.0.2 | December 11, 2026 | [20261211](old/20261211/) |
 | 2.0.1 | December 10, 2026 | [20261210](old/20261210/) |
 | 2.0.0 | December 6, 2026 | [20261206](old/20261206/) |
 | Earlier snapshot | December 2, 2026 | [20261202](old/20261202/) |
+
+Version 2.0.4 adds five ranked scores with initials, eight-digit scoring and
+optional Dallas SRAM persistence. Boot validates existing saved data without
+writing it. Without the adapter, the table works for the powered session.
+Either Start confirms initials; Up/Down selects letters with hold repeat.
+Positions two and three include a single-character back arrow after space.
+Inserted coins update the credits while entering initials.
+
+Accepting a continue saves any qualifying completed score with three blank
+initials before resetting only that player's score. An earlier higher run
+remains in the table if the next run scores less. Final qualifying runs still
+receive initials after a declined/expired continue or Act6. P2 can continue
+alone for one credit; retired or new players cannot join a continue prompt.
+
+The v2.0.4 filenames describe upgrading **from v2.0.3**:
+
+| Sockets | Filename suffix / action |
+| --- | --- |
+| **6E, 6F, 6H, 6J, U5, U7, 5E** | **`CHANGED-REBURN.bin`** - replace these seven images |
+| U6, 5F | `UNCHANGED-NO-REBURN.bin` - identical to v2.0.3 |
+| **4A, 7F** | No replacement images: keep the **original** color PROMs |
+
+For a first installation from stock Ms. Pac-Man, all nine program/graphics
+images are required. The suffix compares only with v2.0.3. The5E change is
+one arrow character; unrelated artwork and5F stay unchanged. Both color PROMs
+and the sound PROMs retain their original bytes.
+
+Validation covers84 installed high-score scenarios,25 continue scenarios,
+startup checks, natural/rack board54 transitions, attract, startup grid and
+13 forced-free-play scenarios. The release's program/graphics bytes match
+the tested stable build; see [high-score validation](../docs/HIGH_SCORES.md).
+Physical adapter retention and physical-board timing remain unverified.
 
 Version 2.0.3 keeps the introduction, rules screen and demo game cycling in
 free play. Pressing 1P or 2P starts that game directly through the normal
@@ -83,7 +116,7 @@ Pursuit onset and timed reversal deadlines are unchanged.
 ## Chips needed
 
 For an original Pac-Man main board with the Ms. Pac-Man daughterboard,
-install the nine v2.0.3 images below, retaining both original color PROMs:
+install the nine v2.0.4 images below, retaining both original color PROMs:
 
 | Board | Sockets / filename labels | Image size per chip |
 | --- | --- | ---: |
@@ -106,7 +139,7 @@ It includes both our game changes and the fast-chip behavior. Its bytes
 match `mspacmnf/pacfast.6f` inside the generated MAME package. `mspacmnf` is
 the MAME set name; there is no additional chip with that name.
 
-**4A (82S126 class) and 7F (82S123 class) are bipolar PROMs. Version 2.0.3
+**4A (82S126 class) and 7F (82S123 class) are bipolar PROMs. Version 2.0.4
 preserves their original contents byte for byte, so neither needs reburning.**
 The release has source-build and MAME validation; physical-board timing and
 installation remain unverified.
