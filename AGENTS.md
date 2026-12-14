@@ -807,8 +807,8 @@ Only color PROMs4A/7F are immutable. The user explicitly permits graphics
 ROMs5E/5F to change. Show the back selector as one left-arrow character in the
 active initial slot, not a separate BACK caption; empty records retain
 hyphen3B. Use an audited unused glyph and preserve unrelated artwork.
-Blank/A-Z wraps on the first letter; second/third also include transient5B
-after Z. Start on that option clears its slot to blank and edits the previous
+Blank/A-Z wraps on the first letter. Second/third cycle blank, back, A..Z;
+back remains transient5B internally, so one Down from A selects it. Start on that option clears its slot to blank and edits the previous
 letter. Timeout normalizes a pending back option before saving; never persist
 it as a literal exclamation or reset the absolute3600-tick deadline on editing.
 
@@ -819,7 +819,9 @@ HIGH BB80-BB8F/BBA0-BBAF clearing effects,15B4-15E5 cocktail artwork and
 unrelated graphics remain exact;4A/7F must remain original. The module changes6E/6F/6H/6J/U5/U7.
 
 State6 word06CE qualifies only mode3/zero-life final runs, after an expired
-continue or Act6. Accepted continues keep B992/B9B7; never charge for initials
+continue or Act6. Accepted continues keep B992/B9B7, but first rank/save the completed run
+with three native spaces40/40/40 before clearing the current score. Never open
+initials or spend an extra credit for that save; never charge for initials
 or admit retired/new players. Act6's0456 sets state6 then returns so HSS setup
 does not share its cleanup IRQ. Keep clear/text setup and rows in separate IRQs.
 Use up/down and either fresh Start for each letter or back; a visible3600-frame/60sec timer saves current initials.
@@ -851,7 +853,7 @@ life flags/opponent/high score. Preserve both native checksum lanes and U5
 scrambling. Above99,999,999 the counter rolls over; no arbitrary RAM expansion.
 
 Keep score rows in fixed eight-cell, zero-suppressed fields, with rank/name
-columns centered as a14-cell block at x56. Center the18-cell title THE5BESTPLAYERS at x40;
+columns centered as a14-cell block at x56. Center the14-cell title5BESTPLAYERS at x56;
 controls read UP/DOWN: CHANGE LETTER (22 cells at x24,y248) and
 1P/2P: ENTER LETTER (19 cells at x40,y264). Timer digits are centered at
 x104/112,y72 below the heading. Zero displays as one0.
@@ -916,6 +918,25 @@ color. Retained source-built allocation-v9 has zero rendering writes of85
 across boot/54 boards/all scenes/288 fruit tours/service; exclude only native
 RAM-test pattern writes at3050. Native marquee code3ED0-3F7E stays exact.
 Preserve all other5E bytes,5F, both sound PROMs and especially original4A/7F.
-The HSS code/text module now emits943 bytes within the same963-byte pools.
+The HSS code/text module now emits954 bytes within the same963-byte pools.
 B418's jump must remain C3BC38;B41B-41F is already reserved HSS padding/code,
 so do not require that owned tail to remain zero.
+
+PICK_LETTER shares CHECK_BACK's sentinel test, then chooses lower bound40
+for first initial and41 for later initials using CP3 carry/RL B. Later
+blank+Up and A+Down select5B; leaving5B selects A with Up or blank with Down.
+Blank+Down wraps Z and Z+Up wraps blank. Keep both starts/hold repeat/deadline
+unchanged. Entry clear/title shares ATTRACT_SHOW; TIMER_DIVIDE is a small
+owned-island helper. No further graphics/PROM changes are needed for ordering.
+
+Accepted-continue ranking and final initials must share FIND_SETUP/INSERT/COPY.
+Carry means no qualifier (leave table/SRAM alone); success returns HL at the
+initials and B=3, with carry cleared by native2B0B and preserved by LDIR/loads.
+CONTINUE_SAVE fills three spaces and calls the same PERSIST transaction as
+completed initials. Clear only the accepting score afterward, then native2AEC
+redraws existing headers (skip2AE5, which clears both scores). Preserve the
+native high-score header, opponent, life flags, credits and same-player restart.
+Retarget B941/B954/B964 through source-built symbols when relocating the
+continue captions/clocks; their exact hooks remain verified. Test both players,
+320 then continue then310, repeated/higher/tied/nonqualifying runs, P2 solo and
+fresh-process SRAM reload. No new RAM or graphics/PROM changes for this fix.

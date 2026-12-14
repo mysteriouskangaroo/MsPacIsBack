@@ -53,11 +53,12 @@ def main():
         valid=model and initial[37:]==b'HQ'and sum(initial[:35])&255==initial[35]
         expected_boot=initial[:35]if valid else bytes(35)
         assert bytes.fromhex(r['boot_table'])==expected_boot,(case,'boot table')
-        if (action in ('decline','idle','win','cocktail','cancel','cancel-cocktail','cancel-no-credit','cancel-freeplay','timeout-edit','edit','edit-cocktail','blank-first','timeout-back','hold','hold-cocktail','hold-timeout','start1','start2','both-starts')or action.startswith('coins'))and qualify:
+        if (action in ('decline','idle','win','cocktail','cancel','cancel-cocktail','cancel-no-credit','cancel-freeplay','timeout-edit','edit','edit-cocktail','blank-first','timeout-back','hold','hold-cocktail','hold-timeout','start1','start2','both-starts','order')or action.startswith('coins'))and qualify:
             current=score+107500 if action=='win'else score
             entries=ROWS[:]if model and kind=='valid'else[(0,'\0\0\0')]*5
             name={'idle':'AAA','timeout-edit':'BAA','edit':'C@B','edit-cocktail':'C@B','blank-first':'@B@','timeout-back':'B@A','hold':'GVB','hold-cocktail':'GVB','hold-timeout':'CAA'}.get(action,'BAZ')
             if action.startswith('coins'):name='BAA'
+            if action=='order':name='AAB'
             i=next((i for i,(n,_)in enumerate(entries)if current>n),None)
             if i is not None:entries.insert(i,(current,name));entries=entries[:5]
             expected=fixture(entries)
@@ -76,7 +77,22 @@ def main():
                         assert any(color)==(c=='#'),(case,'inline arrow raster',x,y)
                         if c=='#':colors.add(color)
                 assert len(colors)==1,(case,'arrow must use the row color')
-        elif action in ('boot','attract','accept','service')or not qualify:
+        elif action=='accept'or action.startswith('continue-')or action=='two-player':
+            entries=ROWS[:]if valid else[(0,'\0\0\0')]*5
+            runs=[(score,'@@@')]
+            if action.startswith('continue-'):
+                if action=='continue-repeat':runs.append((350000,'@@@'))
+                runs.append((700000 if action=='continue-higher'else 600000 if action=='continue-tie'else 10000 if action=='continue-lower-nonqual'else 310 if score==320 else 123450,'BAZ'))
+            if action=='two-player':runs=[(123450,'BAZ'),(234560,'@@@'),(179000,'BAZ')]
+            for current,name in runs:
+                i=next((i for i,(n,_)in enumerate(entries)if current>n),None)
+                if i is not None:entries.insert(i,(current,name));entries=entries[:5]
+            expected=fixture(entries)
+            expected=expected[:36]+initial[36:37]+expected[37:]
+            assert bytes.fromhex(r['table'])==expected[:35],(case,'continued score sorting/blanks',r['table'],expected.hex())
+            if model:
+                assert (where/'nvram-output.bin').read_bytes()==(expected if r['writes']else initial),(case,'continued SRAM save')
+        elif action in ('boot','attract','service')or not qualify:
             assert bytes.fromhex(r['table'])==expected_boot,(case,'unexpected table change')
             assert (where/'nvram-output.bin').read_bytes()==initial,(case,'unexpected SRAM write')
         print('PASS high scores:',case,flush=True)
@@ -85,6 +101,11 @@ def main():
     cases += [('edit',0,123450,True,'valid'),('edit',1,123450,True,'valid'),('edit-cocktail',1,123450,True,'valid'),('blank-first',0,123450,True,'valid'),('timeout-back',0,123450,True,'valid')]
     cases += [('hold',0,123450,True,'valid'),('hold',1,123450,True,'valid'),('hold-cocktail',1,123450,True,'valid'),('hold',0,123450,False,'blank'),('hold-timeout',0,123450,True,'valid')]
     cases += [(action,player,123450,True,'valid')for action in ('coins','coins-bcd','coins-ratio','start1','start2','both-starts')for player in (0,1)]
+    cases += [('order',player,123450,True,'valid')for player in (0,1)]
+    cases += [(action,player,600000,True,'valid')for action in ('continue-lower','continue-higher','continue-repeat','continue-tie','continue-lower-nonqual')for player in (0,1)]
+    cases += [('accept',player,n,True,'valid')for player in (0,1)for n in (0,50000,75000)]
+    cases += [('continue-lower',player,600000,False,'blank')for player in (0,1)]
+    cases += [('continue-lower',player,320,model,'blank')for player in (0,1)for model in (False,True)]
     if not args.quick:
         cases += [('decline',0,n,True,'valid')for n in (99999990,12345670,1000000,999990,600000,350000,200000,75000,50000,0)]
         cases += [('decline',0,123450,True,'blank'),('boot',0,0,True,'blank'),('boot',0,0,True,'corrupt'),('service',0,0,True,'valid'),('attract',0,0,True,'valid'),('idle',1,123450,True,'valid'),('cocktail',1,123450,True,'valid'),('accept',1,123450,True,'valid'),('win',0,40000,True,'valid'),('win',1,40000,True,'valid'),('win',0,999990,True,'valid'),('win',1,9999990,True,'valid'),('accept',0,12345670,True,'valid'),('cancel',0,12345670,True,'valid'),('cancel',1,12345670,True,'valid'),('cancel-cocktail',1,12345670,True,'valid'),('cancel-no-credit',0,12345670,True,'valid'),('cancel-freeplay',1,12345670,True,'valid'),('timeout-edit',0,12345670,True,'valid')]
@@ -95,5 +116,8 @@ def main():
         results.append(run(('boot',0,0,True,'power-cycle'),saved.read_bytes()))
         saved=next(where/'nvram-output.bin'for case,_,where in results if case==('edit',0,123450,True,'valid'))
         results.append(run(('boot',0,0,True,'blank-power-cycle'),saved.read_bytes()))
+    if not args.scenario:
+        saved=next(where/'nvram-output.bin'for case,_,where in results if case==('continue-lower',0,600000,True,'valid'))
+        results.append(run(('boot',0,0,True,'continued-power-cycle'),saved.read_bytes()))
     project.write(root/(f'report-{args.scenario}.json'if args.scenario else'report.json'),dict(passed=True,source_sha256=v['source_sha256'],archive_sha256=project.archive_sha256(v,archive),installed=args.installed,cases=[dict(case=c,result=r)for c,r,_ in results],limits='Exact shipped ROMs. Explicit SRAM test model for optional hardware; stock MAME session-only also tested. Scripted input/seeding, not interactive play or physical adapter/timing validation.'))
 if __name__=='__main__':main()

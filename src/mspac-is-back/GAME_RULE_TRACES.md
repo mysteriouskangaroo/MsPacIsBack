@@ -1194,7 +1194,7 @@ write checksum, publish signature last.4B24 is unused/retained. Unmapped stock
 hardware/MAME gets a session table because writes to that window are ignored.
 See `docs/HIGH_SCORES.md` for adapter evidence and the interrupted-save limit.
 
-The943-byte module reserves963 bytes, including the in-place16-byte continue reset, plus exact hooks/operands. It reuses obsolete Pac-Man
+The954-byte module reserves963 bytes, including the in-place16-byte continue reset, plus exact hooks/operands. It reuses obsolete Pac-Man
 helpers, unused Japanese/alternate names, and independent HIGH6J duplicate
 sound data. Live LOW U7 sound, HIGH clearing effects BB80-BB8F/BBA0-BBAF,
 15B4-15E5 cabinet artwork, native diagnostics/traps/hidden-message data stay
@@ -1289,5 +1289,36 @@ are immutable under the user's clarified hardware instruction.
 INPUT_SELECT masks fresh edges with60, so either start confirms exactly once.
 It no longer selects a Start based on current player; JOY_ADDRESS still
 selects upright/cocktail joystick correctly. Continue code is unchanged.
-The full heading and controls are restored. The943-byte module remains in
+The full controls remain, with a centered5BESTPLAYERS heading. The954-byte module remains in
 its963-byte allocation; only5E85 changes in graphics, with4A/7F untouched.
+
+
+Initials order places5B immediately after blank40, before A41. PICK_LETTER
+shares CHECK_BACK before selecting the first/later lower boundary40/41 with
+CP3 carry and RL B. From5B, (joystick&1)+40 selects blank or A. Up from40
+on later initials selects5B; Down from41 adds1B to select5B, and Down from
+blank adds1B to wrap3F to Z5A. First-initial A-to-blank remains direct.
+COPY shares ATTRACT_SHOW's clear/title, and the seven-byte TIMER_DIVIDE
+helper occupies an existing small island. The954-byte module keeps the same
+963-byte reservation; the shorter heading remains centered.
+
+## Preserve a completed run when continuing
+
+B992 still spends only the native continue credit and calls B9B7 before
+restoring configured lives/state9. B9B7 retires the offer, calls CONTINUE_SAVE,
+then selects only the accepting score via2B0B and clears its four BCD bytes.
+The shared FIND_SETUP/INSERT/COPY returns carry for no qualifier; otherwise
+HL points to the three initials and B=3. COPY calls native2B0B (AND A clears
+carry for either player), and LDIR/loads preserve that success flag. Normal
+final entry initializes AAA and opens the UI; accepted continues fill three
+spaces40/40/40 and fall through PERSIST without changing entry state.
+
+PERSIST invalidates the HQ signature, writes35 payload bytes and checksum,
+then publishes HQ last. It returns to the reset hook for accepted continues,
+or SAVE's existing cleanup/native0940 for final initials. The accepted hook
+then tail-jumps2AEC to redraw existing headers, skipping2AE5's two-player RAM
+clear. The native high score and opponent remain unchanged. Later lower runs
+can add their own named entries but cannot overwrite an earlier higher blank
+entry. Ranking/ties and qualification thresholds are identical on both paths.
+The timer countdown and continue caption tails are shared to fit954 bytes
+inside the existing963-byte allocation; no new RAM or graphics/PROM changes.

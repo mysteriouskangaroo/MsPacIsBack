@@ -507,7 +507,7 @@ HUD_METERS_ENTRY:
     DB $32,$C0,$50 ; $236E | reference: ld      (#50c0),a	; kick dog
     DB $06,$00 ; $2371 | reference: ld      b,#00		; set parameter to clear entire screen
     DB $CD,$ED,$23 ; $2373 | reference: call    #23ed		; clear entire screen
-    DB $CD,$30,$BB ; HSS generated physical pacman.6h+376; high-scores.asm.
+    DB $CD,$80,$BC ; HSS generated physical pacman.6h+376; high-scores.asm.
     DB $21,$C0,$4C ; $2379 | reference: ld      hl,#4cc0	; HL := #4CC0
     DB $22,$80,$4C ; $237C | reference: ld      (#4c80),hl	; store into  pointer to the end of the tasks list
     DB $22,$82,$4C ; $237F | reference: ld      (#4c82),hl	; store into  pointer to the beginning of the tasks list
@@ -697,7 +697,7 @@ HUD_METERS_ENTRY:
     DB $DD,$19 ; $2530 | reference: add     ix,de		; add offset for next column
     DB $10,$F3 ; $2532 | reference: djnz    #2527           ; loop until done
     JP $BE74 ; place the pink ghost-house door color with the maze.
-    DB $CA,$93,$05,$C3,$C7,$37 ; HSS generated physical pacman.6h+537; high-scores.asm.
+    DB $CA,$93,$05,$C3,$A0,$05 ; HSS generated physical pacman.6h+537; high-scores.asm.
     CALL $93DC                 ; retire stale cutscene sprites before actor colors reset.
     NOP
     DB $DD,$36,$02,$20 ; $2541 | reference: ld      (ix+#02),#20	; set red ghost sprite
@@ -1280,8 +1280,8 @@ HUD_METERS_ENTRY:
     DB $27 ; $2A76 | reference: daa     		; decimal adjust
     DB $77 ; $2A77 | reference: ld      (hl),a		; store result into third byte of score
     DB $CD ; HSS generated physical pacman.6h+A78; high-scores.asm.
-    DB $4F ; HSS generated physical pacman.6h+A79; high-scores.asm.
-    DB $3E ; HSS generated physical pacman.6h+A7A; high-scores.asm.
+    DB $75 ; HSS generated physical pacman.6h+A79; high-scores.asm.
+    DB $BA ; HSS generated physical pacman.6h+A7A; high-scores.asm.
     DB $29 ; $2A7B | reference: add     hl,hl		; double HL
     DB $29 ; $2A7C | reference: add     hl,hl		; double HL
     DB $29 ; $2A7D | reference: add     hl,hl		; HL now has 16 times what it had before
@@ -1341,7 +1341,7 @@ HUD_METERS_ENTRY:
     DB $2B ; $2ADE | reference: dec     hl		; next screen position
     DB $C9 ; $2ADF | reference: ret     		; return
     DB $06,$00 ; $2AE0 | reference: ld      b,#00		; B := #00
-    DB $CD,$77,$BB ; HSS generated physical pacman.6h+AE2; high-scores.asm.
+    DB $CD,$F7,$BB ; HSS generated physical pacman.6h+AE2; high-scores.asm.
     DB $AF ; $2AE5 | reference: xor     a		; A := #00
     DB $21,$80,$4E ; $2AE6 | reference: ld      hl,#4e80	; load HL with player 1 score start address
     DB $06,$08 ; $2AE9 | reference: ld      b,#08		; set counter to 8
@@ -1392,8 +1392,8 @@ HUD_METERS_ENTRY:
     DB $30 ; $2B30
     DW $7650                   ;2B31: eighth bonus,7650 packed-BCD points.
     DB $CD ; HSS generated physical pacman.6h+B33; high-scores.asm.
-    DB $C3 ; HSS generated physical pacman.6h+B34; high-scores.asm.
-    DB $BC ; HSS generated physical pacman.6h+B35; high-scores.asm.
+    DB $3B ; HSS generated physical pacman.6h+B34; high-scores.asm.
+    DB $3A ; HSS generated physical pacman.6h+B35; high-scores.asm.
     DB $CB ; HSS generated physical pacman.6h+B36; high-scores.asm.
     DB $46,$C0 ; HSS generated physical pacman.6h+B37; high-scores.asm.
     DB $CB ; HSS generated physical pacman.6h+B39; high-scores.asm.

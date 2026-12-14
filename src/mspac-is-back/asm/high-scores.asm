@@ -3,8 +3,8 @@
 ; Native checksum/RAM diagnostics remain intact; the added SRAM is outside
 ; their4000/4400/4C00 work/video windows. Only arrow glyph85 changes in5E.
 ; Entry: mode3/state6 with no lives, AFTER a declined/expired continue, or
-; after Act6. Accepted continues remain unchanged and never enter this UI.
-; Up/down selects blank/A-Z, plus back after Z on letters2/3. Start confirms.
+; after Act6. Accepted continues save qualifying runs with three spaces, then reset score.
+; Up/down selects blank/A-Z, plus back after blank on letters2/3. Start confirms.
 ; Glyph85 is a single-cell left arrow; native color PROMs stay unchanged.
 ; Back clears its transient slot to blank and returns one position; timeout
 ; normalizes a selected back to blank before saving. No arrow is persisted.
@@ -28,7 +28,7 @@ NV EQU $4B00
 HOLD_DELAY_FRAMES EQU 24
 HOLD_REPEAT_FRAMES EQU 6
     ASSERT REPEAT == JOY+1
-    ORG $BB30
+    ORG $BC80
 ; @hss-block BOOT
 HS_BEGIN_BOOT:
 BOOT:
@@ -72,30 +72,39 @@ SUM_LOOP:
     LD C,A
     RET
 HS_END_SUM:
-    ORG $05A0
+    ORG $BB30
 ; @hss-block SAVE
 HS_BEGIN_SAVE:
 DONE:
     CALL CHECK_BACK              ; A timed-out back selector becomes a saved blank.
 SAVE:
+    CALL PERSIST
+    XOR A
+    LD (STATE),A
+    CALL $B418
+    JP $0940
+CONTINUE_SAVE:
+    CALL FIND_SETUP             ; Rank the run before its score is cleared.
+    RET C                       ; A nonqualifying run never writes SRAM.
+    LD A,$40
+    RST $08                     ; Qualifying continued runs get three spaces.
+PERSIST:
 ; Invalidate signature, write payload/checksum, publish signature last.
     XOR A
     LD (NV+38),A
     LD HL,TABLE
+    PUSH HL
     LD DE,NV
     LD BC,35
     LDIR
-    LD HL,TABLE
+    POP HL
     CALL SUM
     LD (NV+35),A
     LD HL,$5148
     LD (NV+37),HL
-    XOR A
-    LD (STATE),A
-    CALL $B418                   ; Restore native final-score/game-over presentation.
-    JP $0940
+    RET
 HS_END_SAVE:
-    ORG $BBE7
+    ORG $BAA0
 ; @hss-block FINISH
 HS_BEGIN_FINISH:
 FINISH:
@@ -109,12 +118,17 @@ FINISH:
     LD A,($4E14)
     OR A
     JP NZ,$0940
-    JP FIND_SETUP
+    CALL FIND_SETUP
+    JP C,$0940
+    JP ENTRY
 HS_END_FINISH:
-    ORG $BAA0
+    ORG $BBB0
 ; @hss-block SORT
 HS_BEGIN_SORT:
 FIND_SETUP:
+; Callable ranking/insertion: carry means no qualifier and no table changes.
+; Success returns HL at initials and B=3; COPY calls2B0B to clear carry,
+; which LDIR/loads preserve for either player. Caller fills AAA or spaces.
 ; Compare high BCD byte first; equal scores stay ahead of later equal entries.
     LD IX,TABLE
     LD C,5
@@ -145,89 +159,47 @@ NEXT:
     ADD IX,DE
     DEC C
     JR NZ,FIND
-    JP $0940
+    SCF
+    RET
 HS_END_SORT:
-    ORG $BC80
-; @hss-block COPY
-HS_BEGIN_COPY:
-COPY:
-    CALL $2B0B
-    PUSH IX
-    POP DE
-    LD BC,4
-    LDIR
-    LD (INITIAL),DE
-    EX DE,HL
-    LD A,$41
-    LD B,3
-    RST $08                      ; Initialize all three initials together.
-    LD HL,$0301
-    LD (STATE),HL            ; Active1, three positions remaining.
-    LD HL,3600
-    LD (CLOCK),HL
-    LD A,($5040)
-    LD (BUTTON),A
-    XOR A                       ; Previous pressed Up/Down bits, initially released.
-    LD (JOY),A
-SHOW:
-; Native2400 and uniform-color2C62 return B=0; no redundant counter loads.
-    CALL $2675
-    CALL $2400
-    LD HL,TITLE
-    CALL $2C62
-    LD HL,PROMPT                 ; First of the two controls records.
-    CALL $2C62
-    LD HL,PROMPT_ENTER
-    JP $2C62                     ; Second controls line; rows wait for next IRQ.
-HS_END_COPY:
-    ORG $BBB0
-; @hss-block INPUT_HEAD
-HS_BEGIN_INPUT_HEAD:
-INPUT:
-; Either fresh Start confirms; native IRQ coin processing remains unchanged.
-    LD HL,(CLOCK)
-    DEC HL
-    LD (CLOCK),HL
-    LD A,H
-    OR L
-    JP Z,DONE
-    CALL TIMER_DRAW
-    LD A,($5040)
-    LD B,A
-    LD HL,BUTTON
-    CPL
-    AND (HL)
-    LD (HL),B
-    JP INPUT_SELECT
-HS_END_INPUT_HEAD:
-    ORG $37C7
+    ORG $05A0
 ; @hss-block PICK
 HS_BEGIN_PICK:
 PICK_LETTER:
-    LD HL,(INITIAL)
+    CALL CHECK_BACK             ; Shares the sentinel test; leaving back clears it.
+    JR Z,PICK_FROM_BACK
     LD A,(CURSOR)
     CP 3
-    LD B,$5B                    ; First letter: blank40 through Z5A.
-    JR Z,PICK_LIMIT
-    INC B                       ; Later letters also include back sentinel5B.
+    LD B,$20
+    RL B                        ; CP carry: min40 first,41 for later initials.
 PICK_LIMIT:
     LD A,(HL)
+PICK_STEP:
     BIT 0,C
     JR Z,DOWN
     INC A
-    CP B
+    CP B                        ; Up from blank on later initials selects back.
+    JR Z,PICK_BACK
+    CP $5B
     JR C,LETTER
     LD A,$40
     JR LETTER
 DOWN:
     DEC A
-    CP $40
+    CP B
     JR NC,LETTER
-    LD A,B
-    DEC A
+    ADD A,$1B                   ; A->back5B, blank->Z5A; first A stays blank.
+    JR LETTER
+PICK_BACK:
+    LD A,$5B                    ; Transient sentinel; saved initials never use it.
 LETTER:
     LD (HL),A
     JP DRAW
+PICK_FROM_BACK:
+    LD A,C                      ; From back: Up selects A, Down selects blank.
+    AND 1
+    ADD A,$40
+    JR LETTER
 HS_END_PICK:
     ORG $039E
 ; @hss-block ADVANCE
@@ -244,7 +216,7 @@ ADVANCE:
     INC (HL)
     JP DRAW
 HS_END_ADVANCE:
-    ORG $BA76
+    ORG $39A3
 ; @hss-block CHECK_BACK
 HS_BEGIN_CHECK_BACK:
 CHECK_BACK:
@@ -255,12 +227,12 @@ CHECK_BACK:
     LD (HL),$40                 ; Never save or leave a back sentinel behind.
     RET
 HS_END_CHECK_BACK:
-    ORG $3A21
+    ORG $3D55
 ; @hss-block TITLE
 HS_BEGIN_TITLE:
 TITLE:
-    DW $0305                  ; Center the native-font title above the five rows.
-    DB "THE@5@BEST@PLAYERS",$2F,$8F
+    DW $02C5                  ; Center the native-font title above the five rows.
+    DB "5@BEST@PLAYERS",$2F,$8F
 HS_END_TITLE:
     ORG $BB90
 ; @hss-block HELP_GATE
@@ -292,15 +264,11 @@ ATTRACT_SHOW:
     LD HL,TITLE
     JP $2C62                    ; Defer rows to following table ticks.
 HS_END_ATTRACT_SHOW:
-    ORG $37EC
+    ORG $16B8
 ; @hss-block ATTRACT_TICK
 HS_BEGIN_ATTRACT_TICK:
 ATTRACT_TICK:
-    LD HL,(CLOCK)
-    DEC HL
-    LD (CLOCK),HL
-    LD A,H
-    OR L
+    CALL COUNTDOWN
     JP NZ,DRAW
     DEC A                        ; Expired clock left A=0; FF resumes native demo.
     LD ($4F01),A
@@ -315,7 +283,7 @@ DRAW:
     LD BC,$0501                 ; Five rows, starting with rank1.
     JP ROW
 HS_END_DRAW_HEAD:
-    ORG $BB6E
+    ORG $BBEE
 ; @hss-block CELL
 HS_BEGIN_CELL:
 
@@ -326,7 +294,7 @@ CELL:
     RES 2,H
     JP $B7C4                    ; Existing preserve-DE/advance-one-cell tail.
 HS_END_CELL:
-    ORG $BBCC
+    ORG $BB65
 ; @hss-block LETTER_VALUE
 HS_BEGIN_LETTER_VALUE:
 
@@ -349,7 +317,7 @@ LETTER_READ:
     LD A,$85                    ; Inline left arrow; never stored in initials.
     RET
 HS_END_LETTER_VALUE:
-    ORG $BB77
+    ORG $BBF7
 ; @hss-block HEADER
 HS_BEGIN_HEADER:
 HEADER:
@@ -357,13 +325,11 @@ HEADER:
     LD DE,$4E8B
     JP $2AA7
 HS_END_HEADER:
-    ORG $3A37
+    ORG $05D4
 ; @hss-block TIMER_DRAW
 HS_BEGIN_TIMER_DRAW:
 TIMER_DRAW:
-    DEC HL                       ; ceil(remaining frames/60), including initial60.
-    LD C,60
-    CALL $B8DC
+    CALL TIMER_DIVIDE            ; ceil(remaining frames/60), including initial60.
     LD A,L
     INC A
     CALL $2C44
@@ -371,7 +337,7 @@ TIMER_DRAW:
     CALL TWO_DIGITS
     JP CREDIT_DRAW
 HS_END_TIMER_DRAW:
-    ORG $3E4F
+    ORG $BA75
 ; @hss-block CARRY
 HS_BEGIN_CARRY:
 SCORE_CARRY:
@@ -386,7 +352,7 @@ SCORE_CARRY:
     ADD HL,HL                    ; Displaced first of four native shifts.
     RET
 HS_END_CARRY:
-    ORG $BCC3
+    ORG $3A3B
 ; @hss-block FLAG
 HS_BEGIN_FLAG:
 LIFE_FLAG:
@@ -400,17 +366,15 @@ HS_END_FLAG:
 ; @hss-block CONTINUE_CLEAR
 HS_BEGIN_CONTINUE_CLEAR:
 CONTINUE_CLEAR:
-    LD ($4FCF),A                 ; Retire offer; caller supplies A=0.
-    CALL $2B0B                   ; Select only the accepting player's score.
+    LD ($4FCF),A                 ; Caller supplies zero; retire the offer.
+    CALL CONTINUE_SAVE
+    CALL $2B0B
     XOR A
     LD B,4
-    RST $08                      ; Clear all four BCD bytes; flags are separate.
-    DEC HL
-    DEC HL                       ; Native formatter receives the third byte.
-    EX DE,HL
-    JP $2AAF
+    RST $08
+    JP $2AEC                    ; Skip native2AE5 score clear: draw existing headers only.
 HS_END_CONTINUE_CLEAR:
-    ORG $BB60
+    ORG $BABF
 ; @hss-block JOY_ADDRESS
 HS_BEGIN_JOY_ADDRESS:
 JOY_ADDRESS:
@@ -422,7 +386,7 @@ JOY_ADDRESS:
     LD L,$40
     RET
 HS_END_JOY_ADDRESS:
-    ORG $39A3
+    ORG $3E4F
 ; @hss-block CANCEL
 HS_BEGIN_CANCEL:
 CONTINUE_CANCEL:
@@ -484,7 +448,7 @@ JOY_TAIL:
     JP Z,DRAW
     JP PICK_LETTER
 HS_END_JOY_TAIL:
-    ORG $05CB
+    ORG $3A21
 ; @hss-block PROMPT
 HS_BEGIN_PROMPT:
 PROMPT:
@@ -556,20 +520,28 @@ LETTERS:
     DJNZ ROW
     RET
 HS_END_DRAW_ROWS:
-    ORG $16B8
+    ORG $1690
 ; @hss-block INSERT
 HS_BEGIN_INSERT:
 INSERT:
     LD A,$60                    ; TABLE+28 low byte, minus inserted row base.
     SUB IXL
-    JP Z,COPY
+    JR Z,COPY
 INSERT_SHIFT:
     LD C,A
     LD B,0
     LD HL,TABLE+27
     LD DE,TABLE+34
     LDDR
-    JP COPY
+COPY:
+    CALL $2B0B
+    PUSH IX
+    POP DE
+    LD BC,4
+    LDIR
+    EX DE,HL
+    LD B,3
+    RET                         ; CALL2B0B cleared carry; transfers preserve it.
 HS_END_INSERT:
     ORG $0580
 ; @hss-block BACK
@@ -580,7 +552,7 @@ BACK:
     DEC (HL)                    ; Previous initial, preserving its value.
     JR DRAW
 HS_END_BACK:
-    ORG $1690
+    ORG $37C7
 ; @hss-block JOY
 HS_BEGIN_JOY:
 INPUT_SELECT:
@@ -625,7 +597,7 @@ TWO_DIGITS:
     AND $0F
     JP $B7BD
 HS_END_TWO_DIGITS:
-    ORG $BA4F
+    ORG $1700
 ; @hss-block CONTINUE_SCREEN
 HS_BEGIN_CONTINUE_SCREEN:
 CONTINUE_SCREEN:
@@ -636,26 +608,36 @@ CONTINUE_SCREEN:
     LD HL,$42BB
     LD BC,CONTINUE_NO
     CALL CONTINUE_PRINT
-    JP CONTINUE_YES_SCREEN
-HS_END_CONTINUE_SCREEN:
-    ORG $BCCC
-; @hss-block CONTINUE_YES_SCREEN
-HS_BEGIN_CONTINUE_YES_SCREEN:
 CONTINUE_YES_SCREEN:
     LD HL,$411B
     LD BC,CONTINUE_YES
     JP CONTINUE_PRINT
-HS_END_CONTINUE_YES_SCREEN:
-    ORG $BA6A
+HS_END_CONTINUE_SCREEN:
+    ORG $BA4F
 ; @hss-block CONTINUE_DIGITS
 HS_BEGIN_CONTINUE_DIGITS:
 CONTINUE_DIGITS:
     CALL $2C44
     LD HL,$4236
     CALL TWO_DIGITS
-    JP CONTINUE_STATUS
+CONTINUE_STATUS:
+; The right-hand button caption doubles as the credit prompt. No extra row.
+    LD E,$0F
+    LD BC,CONTINUE_INSERT
+    LD A,($4E6E)
+    OR A
+    JR Z,CONTINUE_STATUS_DRAW
+    LD A,($4FD0)
+    CP 31
+    SBC A,A
+    AND $0F
+    LD E,A
+    LD BC,CONTINUE_START
+CONTINUE_STATUS_DRAW:
+    LD HL,$4159
+    JP CONTINUE_PRINT
 HS_END_CONTINUE_DIGITS:
-    ORG $3D55
+    ORG $BBDC
 ; @hss-block CONTINUE_PRINT
 HS_BEGIN_CONTINUE_PRINT:
 CONTINUE_PRINT:
@@ -673,26 +655,6 @@ CONTINUE_GLYPH:
     CALL CELL
     JR CONTINUE_PRINT
 HS_END_CONTINUE_PRINT:
-    ORG $1700
-; @hss-block CONTINUE_STATUS
-HS_BEGIN_CONTINUE_STATUS:
-CONTINUE_STATUS:
-; The right-hand button caption doubles as the credit prompt. No extra row.
-    LD E,$0F
-    LD BC,CONTINUE_INSERT
-    LD A,($4E6E)
-    OR A
-    JR Z,CONTINUE_STATUS_DRAW
-    LD A,($4FD0)
-    CP 31
-    SBC A,A
-    AND $0F
-    LD E,A
-    LD BC,CONTINUE_START
-CONTINUE_STATUS_DRAW:
-    LD HL,$4159
-    JP CONTINUE_PRINT
-HS_END_CONTINUE_STATUS:
     ORG $3D95
 ; @hss-block CONTINUE_LEFT
 HS_BEGIN_CONTINUE_LEFT:
@@ -701,19 +663,19 @@ CONTINUE_LEFT:
 CONTINUE_START:
     DB "1P@START",0
 HS_END_CONTINUE_LEFT:
-    ORG $B9B3
+    ORG $B622
 ; @hss-block CONTINUE_NO
 HS_BEGIN_CONTINUE_NO:
 CONTINUE_NO:
     DB "NO",0
 HS_END_CONTINUE_NO:
-    ORG $BA66
+    ORG $B9B3
 ; @hss-block CONTINUE_YES
 HS_BEGIN_CONTINUE_YES:
 CONTINUE_YES:
     DB "YES",0
 HS_END_CONTINUE_YES:
-    ORG $BCD5
+    ORG $3A44
 ; @hss-block CONTINUE_INSERT
 HS_BEGIN_CONTINUE_INSERT:
 CONTINUE_INSERT:
@@ -727,16 +689,75 @@ JOY_RELOAD:
     OR A
     JP JOY_TAIL
 HS_END_JOY_RELOAD:
-    ORG $B622
+    ORG $B41B
 ; @hss-block LETTER_DASH
 HS_BEGIN_LETTER_DASH:
 LETTER_DASH:
     LD A,$3B                    ; Empty record retains its native hyphen.
     RET
 HS_END_LETTER_DASH:
-    ORG $B41B
+    ORG $39AD
 ; @hss-block CREDIT_DRAW
 HS_BEGIN_CREDIT_DRAW:
 CREDIT_DRAW:
     JP $2BA1                    ; Redraw only; native IRQ owns coin conversion.
 HS_END_CREDIT_DRAW:
+    ORG $B3F9
+; @hss-block TIMER_DIVIDE
+HS_BEGIN_TIMER_DIVIDE:
+TIMER_DIVIDE:
+    DEC HL
+    LD C,60
+    JP $B8DC
+HS_END_TIMER_DIVIDE:
+    ORG $37E7
+; @hss-block INPUT_HEAD
+HS_BEGIN_INPUT_HEAD:
+INPUT:
+; Either fresh Start confirms; native IRQ coin processing remains unchanged.
+    CALL COUNTDOWN
+    JP Z,DONE
+    CALL TIMER_DRAW
+    LD A,($5040)
+    LD B,A
+    LD HL,BUTTON
+    CPL
+    AND (HL)
+    LD (HL),B
+    JP INPUT_SELECT
+HS_END_INPUT_HEAD:
+    ORG $BCB0
+; @hss-block ENTRY
+HS_BEGIN_ENTRY:
+ENTRY:
+    LD (INITIAL),HL
+    LD A,$41
+    RST $08
+    LD HL,$0301
+    LD (STATE),HL            ; Active1, three positions remaining.
+    LD HL,3600
+    LD (CLOCK),HL
+    LD A,($5040)
+    LD (BUTTON),A
+    XOR A                       ; Previous pressed Up/Down bits, initially released.
+    LD (JOY),A
+SHOW:
+; Native2400 and uniform-color2C62 return B=0; no redundant counter loads.
+    CALL $2675
+    CALL ATTRACT_SHOW           ; Share the existing clear/title helper.
+    LD HL,PROMPT                 ; First of the two controls records.
+    CALL $2C62
+    LD HL,PROMPT_ENTER
+    JP $2C62                     ; Second controls line; rows wait for next IRQ.
+HS_END_ENTRY:
+    ORG $16C3
+; @hss-block COUNTDOWN
+HS_BEGIN_COUNTDOWN:
+COUNTDOWN:
+    LD HL,(CLOCK)
+    DEC HL
+    LD (CLOCK),HL
+    LD A,H
+    OR L
+    RET
+HS_END_COUNTDOWN:

@@ -1,20 +1,20 @@
 {
   "status": "passed",
-  "source_sha256": "7677187010d4cb6e6339d4f4d49888b7c936661619964bfa8b721e42d37e1a8b",
+  "source_sha256": "cc4430a358da6351f357d94d2114e909ce0e690f568355fd29cbae2140349f0f",
   "installed_archive": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman.zip",
-  "installed_archive_sha256": "5403dae019ad30fdf3bffc8cad88600a1d445ec01b2044ba8f40e5ffe584262d",
+  "installed_archive_sha256": "e85671d56a673b8ca7fd3c728975b3969d503d15a8353692b8b2335d9d49df1f",
   "score_range": [
     0,
     99999999
   ],
   "entry_frames": 3600,
-  "high_score_scenarios": 59,
+  "high_score_scenarios": 84,
   "continue_scenarios": 25,
   "source_only_unit_checks": 57,
-  "high_score_max_measured_irq_cycles": 48141,
-  "continue_max_measured_irq_cycles": 48968,
+  "high_score_max_measured_irq_cycles": 48216,
+  "continue_max_measured_irq_cycles": 48948,
   "irq_frame_budget_cycles": 50688,
-  "module_bytes": 943,
+  "module_bytes": 954,
   "reserved_module_bytes": 963,
   "native_even_odd_sums": {
     "pacman.6e": [
@@ -58,43 +58,51 @@
   },
   "source_reports": {
     "high-scores-installed/report.json": {
-      "sha256": "9cf5167ae9d692db1943de4202780fa35e80d1d8529fdc4e3ee78e223ccb587a",
+      "sha256": "f240f1fa6152cedab98d8c7afc2ebfa1dcdf489e52235c02d1a1343a6146591b",
       "passed": true
     },
     "continue-installed-report.json": {
-      "sha256": "14d2631d894a6ff1ec0add234b602d0d1de31158a9731f7a18157e7e4d2fef55",
+      "sha256": "67c3a4ab21be5efa5393e30e285d424d724b7ec032d33cc4a335660955ab8dd3",
       "passed": true
     },
     "act6-installed-report.json": {
-      "sha256": "4b6b674e1f1284302bbf3cb9965425b9033bcc3b1970ca329402fa6ce6f24ce9",
+      "sha256": "e43c08ff867b86087bb67036470532a162393e6153c575a886eefac5a1ad3784",
       "passed": true
     },
     "board-start-colors-installed-report.json": {
-      "sha256": "7cf616ccf85079df490c22b373c8f3de84cc0eae24e9d509912a649feee42de7",
+      "sha256": "229fad0a8b76daf8c34a70c0725a052bc9d61d194d63d296dfe33f94654d0259",
       "passed": true
     },
     "board-rack-skip-installed-report.json": {
-      "sha256": "e7bec25b6294ebc0192f4025668a0859fd0d35e7a26f7bc968a1be530468d9aa",
+      "sha256": "90b88cf2c7fb0f930aec475d3311aca73da8eabe4588d3eea272fb335b5adc01",
       "passed": true
     },
     "startup-grid-installed-report.json": {
-      "sha256": "b585c95c55380bfb6b39c56c918687a768dc2fd684be29bb389ca4c0a5fc9195",
+      "sha256": "1862816755eeb1a5b9930040b7563e10ce66fb3f4456c3255f719ab42b9dbd56",
       "passed": true
     },
     "attract-instructions-installed-report.json": {
-      "sha256": "de7ad95eeb17ac83c1caea48a6b862865837a3da907a32b3487d9b335254d1b5",
+      "sha256": "8f8caa60dab49c4b3b801bb16234098281fff35227a47dd0a089a0d4aa682f71",
       "passed": true
     },
     "attract-title-installed-report.json": {
-      "sha256": "5a541888e07a54acd228dc8db5a8468a9f1d4be2eaf4b2e25d30adf16078b023",
+      "sha256": "2695b194dd3e2ba7fe0e2ad75802848c26247b7064e504d75c57edb99161869e",
       "passed": true
     },
     "high-score-allocation-verified.json": {
-      "sha256": "9595df5c8b4a4a63a7a96d3f4772b7b017d1a0a9728055566b27ef3007b68fb9",
+      "sha256": "9b4f19afb2bea60f6c0eb42617f7f166fad9cb7354cef4b78199c9c61d6ddc32",
       "passed": true
     },
     "freeplay-attract-installed-report.json": {
-      "sha256": "1299ac2949cb755db02db959cb42947881dba8332be9bb9d802185bf8ad1a22d",
+      "sha256": "62c1339eca868beb1abbd21cb116c1079685b1122de4e5fed9de69305882ac09",
+      "passed": true
+    },
+    "high-scores/report.json": {
+      "sha256": "51635424e935d36f47862e523af252a61889d60c144f93451f2f7d8b4a2273b2",
+      "passed": true
+    },
+    "continue-screen-report.json": {
+      "sha256": "b45ba81c5b0a3fe9602530848dda5bec6c6ac9f029120478367626b9b98e4f8a",
       "passed": true
     }
   },
@@ -114,8 +122,15 @@
     "title_center_x": 128,
     "instruction_exclamation_marks": 0,
     "challenge_tagline_retained": true,
-    "high_scores_heading": "THE 5 BEST PLAYERS",
-    "back_selector": "Single left arrow in active initial slot; no separate caption"
+    "high_scores_heading": "5 BEST PLAYERS",
+    "back_selector": "Single left arrow in active initial slot; no separate caption",
+    "initials_order": {
+      "first": "space, A-Z",
+      "second_third": "space, left arrow, A-Z",
+      "down_from_A": "left arrow",
+      "up_from_space": "left arrow",
+      "confirm_arrow": "clear current slot and edit previous letter"
+    }
   },
   "physical_changes_relative_to_pre_hss": [
     "6E",
@@ -132,10 +147,10 @@
     "wrapper_exit": 1,
     "wrapper_note": "PowerShell marked Java stderr JAVA_TOOL_OPTIONS banner as NativeCommandError; both imports/scripts/exports succeeded.",
     "instruction_counts": {
-      "enabled": 6766,
-      "disabled": 5405
+      "enabled": 6781,
+      "disabled": 5274
     },
-    "log": "src/mspac-is-back/build/high-score-arrow-ghidra.log"
+    "log": "src/mspac-is-back/build/continue-save-ghidra.log"
   },
   "input_repeat": {
     "initial_delay_frames": 24,
@@ -146,11 +161,11 @@
   "deployed_archives": {
     "mspacman.zip": {
       "path": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman.zip",
-      "sha256": "5403dae019ad30fdf3bffc8cad88600a1d445ec01b2044ba8f40e5ffe584262d"
+      "sha256": "e85671d56a673b8ca7fd3c728975b3969d503d15a8353692b8b2335d9d49df1f"
     },
     "mspacman-bitkit2.zip": {
       "path": "C:\\games\\mame\\MAME 0.158 ROMs\\mspacman-bitkit2.zip",
-      "sha256": "19835cc183cae4eea43770d71cb55618e1ef5786ffee3ca99895fe0761cb58dc"
+      "sha256": "bedf15323dcfff246800b1fba2e025273ef2893d1ac8393ebbf0cd3e9048439f"
     }
   },
   "initials_confirmation": "Either fresh Start edge (mask60), simultaneous buttons count once; no repeat from a held Start. Continue offers remain matching-player only.",
@@ -167,16 +182,16 @@
     "pre_fix_observation": "Native RAM credits increased1 then2 while4033 display stayed stale."
   },
   "delta_from_previous_source_module": {
+    "previous_source_module_sha256": "e9391c9eca9a2e6d483c34abdbe68c02b8e400b64021b4078ca1cb27ac775ef7",
     "source_derived_changed_bytes": {
-      "pacman.6e": 75,
-      "pacman.6f": 39,
-      "pacman.6h": 3,
-      "pacman.6j": 173,
-      "u5": 2,
-      "u6": 0,
-      "u7": 105
+      "pacman.6j": 366,
+      "u7": 199,
+      "pacman.6e": 27,
+      "pacman.6f": 77,
+      "pacman.6h": 7,
+      "u5": 1
     },
-    "note": "Compared readable preceding952-byte caption module with current943-byte arrow module; native checksum compensation is additional.5E85 is the only graphics change."
+    "note": "Previous952-byte module versus current954-byte module, including source-defined continuation hooks. Startup checksum compensation additional; no graphics/PROM changes."
   },
   "arrow_allocation": {
     "glyph": "85",
@@ -195,6 +210,22 @@
     "runtime_audit": "Retained source-built allocation-v9: zero85 rendering writes in boot/54boards/allscenes/288fruittours/service; only native RAM-test3050 excluded",
     "native_marquee": "3ED0-3F7E unchanged. Last writer3F7C uses83 instead of the otherwise unused85. Odd/even phase writers and DEC(HL) instructions pinned by build guards.",
     "negative_guard_test": "Changing source-built3F7D from83 to85 in a test copy is rejected",
-    "graphics_exception": "User explicitly permits5E/5F changes; only color PROMs4A/7F immutable"
-  }
+    "graphics_exception": "User explicitly permits5E/5F changes; only color PROMs4A/7F immutable",
+    "artwork_unchanged_by_order_change": true
+  },
+  "accepted_continue": {
+    "qualifying_run": "Insert before score reset with initials40/40/40 (three native spaces)",
+    "nonqualifying_run": "No table or SRAM writes",
+    "later_lower_run": "Earlier higher blank entry remains; later run receives normal initials if qualifying",
+    "score_reset": "Only accepting player reset to zero; native high score/opponent/life flags preserved",
+    "header_redraw": "Native2AEC reads/draws existing score fields; skip two-player clear2AE5",
+    "tested": [
+      "P1/P2 320 then continue then310",
+      "adapter and session-only",
+      "repeated/higher/tied/nonqualifying runs",
+      "P2 alone on one credit",
+      "fresh-process saved table reload"
+    ]
+  },
+  "normal_high_score_scenarios": 55
 }

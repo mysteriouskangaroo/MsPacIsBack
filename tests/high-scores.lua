@@ -6,12 +6,16 @@ local action=os.getenv('MSPAC_HSS_ACTION')or'decline'
 local player=tonumber(os.getenv('MSPAC_HSS_PLAYER')or'0')
 local level=tonumber(os.getenv('MSPAC_HSS_LEVEL')or'0')
 local score=tonumber(os.getenv('MSPAC_HSS_SCORE')or'123450')
+local preserved_high=score==320 and 320 or 900000
 local model=os.getenv('MSPAC_HSS_MODEL')=='1'
 local expect_entry=os.getenv('MSPAC_HSS_QUALIFY')~='0'
+local continuing=action:sub(1,9)=='continue-'
+local save_count,qualifies=0,false
 local holding=action=='hold'or action=='hold-cocktail'
 local coining=action:sub(1,5)=='coins'
 local hold_address=nil
 local expected_credit=action=='cancel-no-credit'and 0 or action=='cancel-freeplay'and 0xff or 1
+if action=='continue-repeat'then expected_credit=2 end
 if coining then expected_credit=action=='coins-bcd'and 9 or 0 end
 local two=action=='two-player'or player==1
 local coin=manager.machine.ioport.ports[':IN0'].fields['Coin 1']
@@ -71,8 +75,9 @@ local function finish()
  screen:snapshot('result.png');phase='done';manager.machine:exit()
 end
 local function death()
+ qualifies=score>bcd(0x4c60)
  seed(0x4e80+4*player,score)
- seed(0x4e88,900000)
+ seed(0x4e88,preserved_high)
  if round==1 then mem:write_u8(0x4e6e,expected_credit)end
  if action=='coins-ratio'then mem:write_u8(0x4e6b,2);mem:write_u8(0x4e6c,0)end
  if action=='cancel-freeplay'then mem:write_u8(0x4e6b,0)end
@@ -91,7 +96,7 @@ emu.register_frame_done(function()
   end)
   taps[#taps+1]=mem:install_write_tap(0x5000,0x5000,'hss_irq_bound',function(_,v)
    local now=emu.time()*3072000
-   if v==0 then irq_start=now;irq_owned=mem:read_u8(0x4fd2)==1 or mem:read_u8(0x4f01)==0xfe or (mem:read_u8(0x4e00)==3 and mem:read_u8(0x4e04)==6)
+   if v==0 then irq_start=now;irq_owned=mem:read_u8(0x4fd2)==1 or mem:read_u8(0x4f01)==0xfe or (mem:read_u8(0x4e00)==3 and (mem:read_u8(0x4e04)==6 or mem:read_u8(0x4e04)==5))
    elseif v==1 and irq_start then if irq_owned then max_irq=math.max(max_irq,math.floor(now-irq_start+0.5))end;irq_start=nil end
   end)
   taps[#taps+1]=mem:install_write_tap(0x4c44,0x4c66,'hss_table_writers',function(a,v)
@@ -177,14 +182,16 @@ emu.register_frame_done(function()
      up:set_value(0);matching:set_value(0);wrong:set_value(0)
      entry=frame;phase='entry'
     end
-   elseif action=='accept'or(action=='two-player'and round==2)then
+   elseif action=='accept'or(continuing and (round==1 or(action=='continue-repeat'and round==2)))or(action=='two-player'and round==2)then
     if frame==offer+60 then matching:set_value(1)elseif frame==offer+64 then matching:set_value(0)end
     check(mem:read_u8(0x4fd2)==0,'accepted continue entered initials')
     if state==9 then
      check(bcd(0x4e80+4*player)==0,'accepted continue score not zero')
-     check(bcd(0x4e88)==900000,'accepted continue reset high score')
-     check(mem:read_u8(0x4e6e)==0,'continue did not cost one credit')
-     check(writes==(action=='accept'and 0 or 39),'accepted continue wrote high-score SRAM')
+     check(bcd(0x4e88)==preserved_high,'accepted continue reset high score')
+     expected_credit=expected_credit-1
+     check(mem:read_u8(0x4e6e)==expected_credit,'continue did not cost one credit')
+     if qualifies then save_count=save_count+1 end
+     check(writes==39*save_count,'accepted continue must save exactly once iff qualifying')
      phase='resumed';mark=frame
     end
    elseif mem:read_u8(0x4fd2)==1 then
@@ -252,17 +259,17 @@ emu.register_frame_done(function()
                 [432]='G',[448]='G',[492]='G'}
    if first[t]then check(mem:read_u8(hold_address)==first[t]:byte(),'held direction delay/repeat/release/wrap at tick '..t)end
    if t==492 then check(mem:read_u8(0x4fd3)==2,'held Start accepted multiple letters')end
-   local second={[512]=0x40,[534]=0x40,[536]=0x5b,[542]=0x5a,[572]=0x56}
+   local second={[512]=0x5b,[534]=0x5b,[536]=0x40,[542]=0x5a,[572]=0x56}
    if second[t]then check(mem:read_u8(hold_address+1)==second[t],'held Down blank/back/wrap at tick '..t)end
    if t==622 then check(mem:read_u8(0x4fd3)==1,'second held Start accepted multiple letters')end
    if t==646 then check(bytes(hold_address,3)=='GVB','held-input final initials')end
   elseif action=='edit'or action=='edit-cocktail'or action=='timeout-back'then
-   local presses={[10]=up,[20]=matching,[30]=down,[40]=down}
+   local presses={[10]=up,[20]=matching,[30]=down}
    if action~='timeout-back'then
-    for n,f in pairs({[50]=matching,[60]=up,[70]=matching,[80]=matching,[90]=down,[100]=down,[110]=matching,[120]=up,[130]=down,[140]=matching,[150]=up,[160]=up,[170]=matching})do presses[n]=f end
+    for n,f in pairs({[50]=matching,[60]=up,[70]=matching,[80]=matching,[90]=down,[110]=matching,[120]=up,[130]=down,[140]=matching,[150]=up,[160]=up,[170]=up,[180]=matching})do presses[n]=f end
    end
    for n,f in pairs(presses)do if t==n then f:set_value(1)elseif t==n+4 then f:set_value(0)end end
-   if t==35 then check(mem:read_u8(mem:read_u16(0x4fd4))==0x40,'blank missing before A')end
+   if t==35 then check(mem:read_u8(mem:read_u16(0x4fd4))==0x5b,'one Down from A must select back')end
    if t==49 then
     check(mem:read_u8(0x4fd3)==2 and mem:read_u8(mem:read_u16(0x4fd4))==0x5b,'second-letter back option missing')
     local pointer=mem:read_u16(0x4fd4);local row=(pointer-0x4c48)//7
@@ -277,9 +284,17 @@ emu.register_frame_done(function()
     end
     if t==105 then check(mem:read_u8(0x4fd3)==1 and mem:read_u8(mem:read_u16(0x4fd4))==0x5b,'third-letter back option missing')end
     if t==115 then check(mem:read_u8(0x4fd3)==2 and mem:read_u8(mem:read_u16(0x4fd4))==0x40,'third-letter back did not return to second initial')end
+    if t==125 or t==155 then check(mem:read_u8(mem:read_u16(0x4fd4))==0x5b,'Up from blank must select back')end
+    if t==135 then check(mem:read_u8(mem:read_u16(0x4fd4))==0x40,'Down from back must select blank')end
+    if t==165 then check(mem:read_u8(mem:read_u16(0x4fd4))==0x41,'Up from back must select A')end
    end
+  elseif action=='order'then
+   local presses={[10]=start1,[20]=down,[30]=down,[40]=down,[50]=up,[60]=up,[70]=up,[80]=start2,[90]=down,[100]=down,[110]=down,[120]=up,[130]=up,[140]=up,[150]=up,[160]=matching}
+   for n,f in pairs(presses)do if t==n then f:set_value(1)elseif t==n+4 then f:set_value(0)end end
+   local expected={[25]=0x5b,[35]=0x40,[45]=0x5a,[55]=0x40,[65]=0x5b,[75]=0x41,[95]=0x5b,[105]=0x40,[115]=0x5a,[125]=0x40,[135]=0x5b,[145]=0x41,[155]=0x42}
+   if expected[t]then check(mem:read_u8(mem:read_u16(0x4fd4))==expected[t],'blank/back/A..Z boundary at tick '..t)end
   elseif action=='blank-first'then
-   for n,f in pairs({[10]=down,[20]=down,[30]=up,[40]=matching,[50]=up,[60]=matching,[70]=down,[80]=matching})do
+   for n,f in pairs({[10]=down,[20]=down,[30]=up,[40]=matching,[50]=up,[60]=matching,[70]=down,[80]=down,[90]=matching})do
     if t==n then f:set_value(1)elseif t==n+4 then f:set_value(0)end
    end
    if t==25 then check(mem:read_u8(0x4fd3)==3 and mem:read_u8(mem:read_u16(0x4fd4))==0x5a,'first letter must wrap blank to Z, without back')end
@@ -296,8 +311,9 @@ emu.register_frame_done(function()
   if mem:read_u8(0x4fd2)==0 then
    matching:set_value(0);wrong:set_value(0);up:set_value(0);down:set_value(0)
    if action=='idle'or action=='timeout-edit'or action=='timeout-back'or action=='hold-timeout'then check(t==3600,'initials idle timeout not60 seconds')end
-   check(writes==(round==3 and 78 or 39),'one save must write exactly39 SRAM bytes')
-   if action~='win'then check(bcd(0x4e88)==900000,'initials changed native high score')end
+   save_count=save_count+1
+   check(writes==39*save_count,'one save must write exactly39 SRAM bytes')
+   if action~='win'then check(bcd(0x4e88)==preserved_high,'initials changed native high score')end
    after=bytes(0x4c44,35);phase='handoff';mark=frame
   end
  elseif phase=='resumed'then
@@ -305,6 +321,10 @@ emu.register_frame_done(function()
    matching:set_value(0)
    check(mem:read_u8(0x4033)==0x40,'credit digit survived continue')
    if action=='accept'then finish()
+   elseif continuing then
+    round=round+1
+    score=action=='continue-higher'and 700000 or action=='continue-tie'and 600000 or action=='continue-repeat'and round==2 and 350000 or action=='continue-lower-nonqual'and 10000 or score==320 and 310 or 123450
+    expect_entry=score>bcd(0x4c60);death()
    else
     round=3;score=179000;expect_entry=true;death()
    end

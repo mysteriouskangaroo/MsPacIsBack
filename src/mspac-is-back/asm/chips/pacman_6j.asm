@@ -576,7 +576,7 @@ ACT6_CLEAR EQU $+$8000
     LD ($4F0C),HL              ;8594 is a private one-frame cleared-screen marker.
     JP $2400                  ; split screen clear/setup to stay below a60Hz IRQ.
     ASSERT $ <= $3400
-    DB $00,$00,$00,$00,$00,$00,$00 ; HSS generated physical pacman.6j+3F9; high-scores.asm.
+    DB $2B,$0E,$3C,$C3,$DC,$B8,$00 ; HSS generated physical pacman.6j+3F9; high-scores.asm.
     ASSERT $ == $3400
 ; Physical6J high mirror only. Enabled low3400..36A4 stays native U7.
 ; Original diagnostic text pointers36A5 and all startup/sound data stay exact.
@@ -599,7 +599,7 @@ HELP_EYES_STORE:
     ASSERT $ == $3418
 ACT6_RETIRE EQU $+$8000
     JP $38BC                  ; finale-only clear/hide/redraw; returns A=0 for lives.
-    DB $C3,$A1,$2B,$00,$00 ; HSS generated physical pacman.6j+41B; high-scores.asm.
+    DB $3E,$3B,$C9,$00,$00 ; HSS generated physical pacman.6j+41B; high-scores.asm.
     ASSERT $ == $3420
     DS $3420-$,$00
 HELP_VISUAL EQU $+$8000
@@ -810,7 +810,7 @@ BONUS_DIVISORS EQU $+$8000
     DB "COMPLETING@LEVELS@FAST",$2F,$8F
     DB $FF
     ASSERT $ <= $3626
-    DB $3E,$3B,$C9,$00 ; HSS generated physical pacman.6j+622; high-scores.asm.
+    DB $4E,$4F,$00,$00 ; HSS generated physical pacman.6j+622; high-scores.asm.
     ASSERT $ == $3626
 ACT6_ACTOR_POSITIONS EQU $+$8000
     DB 104,184,104,152,104,120,104,88,176,120
@@ -1357,21 +1357,21 @@ CONTINUE_INIT:
     CALL $2C5E
     LD B,5
     CALL $2C5E
-    CALL CONTINUE_SCREEN+$8000
+    DB $CD,$00,$17 ; HSS generated physical pacman.6j+941; high-scores.asm.
     LD A,($5040)
     AND $60
     LD ($4FD1),A
     LD HL,$3C0A
     LD ($4FCF),HL
     LD A,10
-    JP CONTINUE_DIGITS+$8000
+    DB $C3,$4F,$BA ; HSS generated physical pacman.6j+954; high-scores.asm.
 CONTINUE_TICK:
     LD A,($4FD0)
     OR A
     JP Z,CONTINUE_INIT+$8000   ; one-time screen work gets its own video frame.
     CALL $2BA1                ; credit display follows accepted coins.
     LD A,($4FCF)
-    CALL CONTINUE_DIGITS+$8000
+    DB $CD,$4F,$BA ; HSS generated physical pacman.6j+964; high-scores.asm.
     LD A,($5040)
     AND $60
     LD B,A
@@ -1388,7 +1388,7 @@ CONTINUE_TICK:
 CONTINUE_P1:
     AND $20
     JR Z,CONTINUE_CLOCK
-    DB $CD,$A3,$39 ; HSS generated physical pacman.6j+980; high-scores.asm.
+    DB $CD,$4F,$3E ; HSS generated physical pacman.6j+980; high-scores.asm.
     OR A
     JR Z,CONTINUE_ACCEPT
     LD A,($4E6E)
@@ -1417,20 +1417,20 @@ CONTINUE_CLOCK:
     RET NZ
     JP $092B
     ASSERT $ <= $39B3
-    DB $4E,$4F,$00,$00 ; HSS generated physical pacman.6j+9B3; high-scores.asm.
+    DB $59,$45,$53,$00 ; HSS generated physical pacman.6j+9B3; high-scores.asm.
 CONTINUE_RESET_SCORE:
 ; Accepted matching Start only. Keep the opponent, high score and per-player
 ; extra-life flag (fourth byte) intact. Native2B0B selects4E80 or4E84.
     DB $32,$CF,$4F ; HSS generated physical pacman.6j+9B7; high-scores.asm.
-    DB $CD,$0B,$2B ; HSS generated physical pacman.6j+9BA; high-scores.asm.
-    DB $AF ; HSS generated physical pacman.6j+9BD; high-scores.asm.
-    DB $06 ; HSS generated physical pacman.6j+9BE; high-scores.asm.
-    DB $04 ; HSS generated physical pacman.6j+9BF; high-scores.asm.
-    DB $CF ; HSS generated physical pacman.6j+9C0; high-scores.asm.
-    DB $2B ; HSS generated physical pacman.6j+9C1; high-scores.asm.
-    DB $2B ; HSS generated physical pacman.6j+9C2; high-scores.asm.
-    DB $EB ; HSS generated physical pacman.6j+9C3; high-scores.asm.
-    DB $C3,$AF,$2A ; HSS generated physical pacman.6j+9C4; high-scores.asm.
+    DB $CD,$40,$BB ; HSS generated physical pacman.6j+9BA; high-scores.asm.
+    DB $CD ; HSS generated physical pacman.6j+9BD; high-scores.asm.
+    DB $0B ; HSS generated physical pacman.6j+9BE; high-scores.asm.
+    DB $2B ; HSS generated physical pacman.6j+9BF; high-scores.asm.
+    DB $AF ; HSS generated physical pacman.6j+9C0; high-scores.asm.
+    DB $06 ; HSS generated physical pacman.6j+9C1; high-scores.asm.
+    DB $04 ; HSS generated physical pacman.6j+9C2; high-scores.asm.
+    DB $CF ; HSS generated physical pacman.6j+9C3; high-scores.asm.
+    DB $C3,$EC,$2A ; HSS generated physical pacman.6j+9C4; high-scores.asm.
 BOARD_CLEAR_CREDIT:
 ; Native2BC9 puts the credit ones digit at4033, in the gap left of lives.
 ; Neither the saved-maze clear nor gameplay meters overwrite that cell.
@@ -1459,9 +1459,9 @@ BOARD_CLEAR_CREDIT:
 ; Easter egg uses independent U7 LOW3A4F. Preserve stack table3AE2-3AF3 and
 ; renderer3AF4-3B07. Both helpers avoid all decoder traps.
 CONTINUE_SCREEN:
-    DB $1E,$0F,$21,$99,$43,$01,$95,$3D,$CD,$55,$3D,$21,$BB,$42,$01,$B3,$B9,$CD,$55,$3D,$C3,$CC,$BC,$59,$45,$53,$00 ; HSS generated physical pacman.6j+A4F; high-scores.asm.
+    DB $CD,$44,$2C,$21,$36,$42,$CD,$76,$3D,$1E,$0F,$01,$44,$3A,$3A,$6E,$4E,$B7,$28,$0C,$3A,$D0,$4F,$FE,$1F,$9F,$E6 ; HSS generated physical pacman.6j+A4F; high-scores.asm.
 CONTINUE_DIGITS:
-    DB $CD,$44,$2C,$21,$36,$42,$CD,$76,$3D,$C3,$00,$17,$2A,$D4,$4F,$7E,$FE,$5B,$C0,$36,$40,$C9 ; HSS generated physical pacman.6j+A6A; high-scores.asm.
+    DB $0F,$5F,$01,$9C,$3D,$21,$59,$41,$C3,$DC,$BB,$57,$2C,$7E,$CE,$00,$27,$77,$2D,$EB,$29,$C9 ; HSS generated physical pacman.6j+A6A; high-scores.asm.
 CONTINUE_COIN:
     LD A,($4E00)
     CP 3
@@ -1480,7 +1480,7 @@ CONTINUE_COIN_DONE:
     LD A,($4E6B)
     RET
     ASSERT $ == $3AA0
-    DB $DD,$21,$44,$4C,$0E,$05,$CD,$0B,$2B,$EB,$13,$13,$13,$DD,$E5,$E1,$23,$23,$23,$06,$04,$1A,$BE,$20,$04,$1B,$2B,$10,$F8,$38,$03,$C2,$B8,$16,$11,$07,$00,$DD,$19,$0D,$20,$DC,$C3,$40,$09 ; HSS generated physical pacman.6j+AA0; high-scores.asm.
+    DB $3A,$00,$4E,$FE,$03,$C2,$40,$09,$3A,$D2,$4F,$B7,$C2,$E7,$37,$3A,$14,$4E,$B7,$C2,$40,$09,$CD,$B0,$BB,$DA,$40,$09,$C3,$B0,$BC,$3A,$09,$4E,$21,$72,$4E,$A6,$21,$00,$50,$C8,$2E,$40,$C9 ; HSS generated physical pacman.6j+AA0; high-scores.asm.
     ASSERT $ == $3ACD
 ; Called at0401 after native CREDIT/FREE PLAY drawing. Paid games return
 ; the original credit count. Free play returns zero until an active-low
@@ -1564,20 +1564,20 @@ BONUS_DECIMAL_SUBTRACT:
     RET
     ASSERT $ <= $3B30
     DS $3B30-$,$00
-    DB $32 ; HSS generated physical pacman.6j+B30; high-scores.asm.
-    DB $C0,$50,$AF,$32,$D2,$4F,$2A ; HSS generated physical pacman.6j+B31; high-scores.asm.
-    DB $25 ; HSS generated physical pacman.6j+B38; high-scores.asm.
-    DB $4B,$11,$48,$51,$ED,$52,$C0 ; HSS generated physical pacman.6j+B39; high-scores.asm.
-    DB $21,$00,$4B,$CD,$34,$3D,$7E,$B9 ; HSS generated physical pacman.6j+B40; high-scores.asm.
-    DB $C0,$21,$00,$4B,$11,$44,$4C,$01 ; HSS generated physical pacman.6j+B48; high-scores.asm.
-    DB $23,$00,$ED,$B0,$21,$44,$4C,$11 ; HSS generated physical pacman.6j+B50; high-scores.asm.
-    DB $88,$4E,$01,$04,$00,$ED,$B0,$C9 ; HSS generated physical pacman.6j+B58; high-scores.asm.
-    DB $3A,$09,$4E,$21,$72,$4E,$A6,$21 ; HSS generated physical pacman.6j+B60; high-scores.asm.
-    DB $00 ; HSS generated physical pacman.6j+B68; high-scores.asm.
-    DB $50,$C8,$2E,$40,$C9,$77,$CB ; HSS generated physical pacman.6j+B69; high-scores.asm.
-    DB $D4,$73,$CB,$94,$C3,$C4,$B7,$CD ; HSS generated physical pacman.6j+B70; high-scores.asm.
-    DB $5E ; HSS generated physical pacman.6j+B78; high-scores.asm.
-    DB $2C,$11,$8B,$4E,$C3,$A7,$2A ; HSS generated physical pacman.6j+B79; high-scores.asm.
+    DB $CD ; HSS generated physical pacman.6j+B30; high-scores.asm.
+    DB $A3,$39,$CD,$47,$BB,$AF,$32 ; HSS generated physical pacman.6j+B31; high-scores.asm.
+    DB $D2 ; HSS generated physical pacman.6j+B38; high-scores.asm.
+    DB $4F,$CD,$18,$B4,$C3,$40,$09 ; HSS generated physical pacman.6j+B39; high-scores.asm.
+    DB $CD,$B0,$BB,$D8,$3E,$40,$CF,$AF ; HSS generated physical pacman.6j+B40; high-scores.asm.
+    DB $32,$26,$4B,$21,$44,$4C,$E5,$11 ; HSS generated physical pacman.6j+B48; high-scores.asm.
+    DB $00,$4B,$01,$23,$00,$ED,$B0,$E1 ; HSS generated physical pacman.6j+B50; high-scores.asm.
+    DB $CD,$34,$3D,$32,$23,$4B,$21,$48 ; HSS generated physical pacman.6j+B58; high-scores.asm.
+    DB $51,$22,$25,$4B,$C9,$3A,$D4,$4F ; HSS generated physical pacman.6j+B60; high-scores.asm.
+    DB $B9 ; HSS generated physical pacman.6j+B68; high-scores.asm.
+    DB $20,$0A,$3A,$D6,$4F,$E6,$10 ; HSS generated physical pacman.6j+B69; high-scores.asm.
+    DB $20,$03,$3E,$40,$C9,$0A,$B7,$CA ; HSS generated physical pacman.6j+B70; high-scores.asm.
+    DB $1B ; HSS generated physical pacman.6j+B78; high-scores.asm.
+    DB $B4,$FE,$5B,$C0,$3E,$85,$C9 ; HSS generated physical pacman.6j+B79; high-scores.asm.
     DB $42,$18,$FD,$06,$00,$01,$0C,$00 ; $3B80
 ; HIGH BB88 is selected only for the owned clearing cue. Preserve the original
 ; Pac-Man dot waveform/frequency/sweep/volume; repeat count1->3 at BB8D gives
@@ -1585,31 +1585,31 @@ BONUS_DECIMAL_SUBTRACT:
     DB $42,$04,$03,$06,$00,$03,$0C,$00 ; $3B88
     DB $3A ; HSS generated physical pacman.6j+B90; high-scores.asm.
     DB $01,$4F,$3C,$CA,$C9,$3E,$3C ; HSS generated physical pacman.6j+B91; high-scores.asm.
-    DB $CA,$EC,$37,$C3,$79,$04,$00,$00 ; HSS generated physical pacman.6j+B98; high-scores.asm.
+    DB $CA,$B8,$16,$C3,$79,$04,$00,$00 ; HSS generated physical pacman.6j+B98; high-scores.asm.
     DB $41,$20,$FF,$86,$FE,$1C,$0F,$FF ; $3BA0
     DB $70,$00,$01,$0C,$00,$01,$08,$00 ; $3BA8
-    DB $2A ; HSS generated physical pacman.6j+BB0; high-scores.asm.
-    DB $D6,$4F,$2B,$22,$D6,$4F,$7C ; HSS generated physical pacman.6j+BB1; high-scores.asm.
-    DB $B5 ; HSS generated physical pacman.6j+BB8; high-scores.asm.
-    DB $CA,$A0,$05,$CD,$37,$3A,$3A,$40,$50,$47,$21,$DC,$4F,$2F,$A6 ; HSS generated physical pacman.6j+BB9; high-scores.asm.
-    DB $70 ; HSS generated physical pacman.6j+BC8; high-scores.asm.
-    DB $C3 ; HSS generated physical pacman.6j+BC9; high-scores.asm.
-    DB $90 ; HSS generated physical pacman.6j+BCA; high-scores.asm.
-    DB $16 ; HSS generated physical pacman.6j+BCB; high-scores.asm.
-    DB $3A ; HSS generated physical pacman.6j+BCC; high-scores.asm.
-    DB $D4 ; HSS generated physical pacman.6j+BCD; high-scores.asm.
-    DB $4F ; HSS generated physical pacman.6j+BCE; high-scores.asm.
-    DB $B9 ; HSS generated physical pacman.6j+BCF; high-scores.asm.
-    DB $20 ; HSS generated physical pacman.6j+BD0; high-scores.asm.
-    DB $0A ; HSS generated physical pacman.6j+BD1; high-scores.asm.
-    DB $3A ; HSS generated physical pacman.6j+BD2; high-scores.asm.
-    DB $D6 ; HSS generated physical pacman.6j+BD3; high-scores.asm.
-    DB $4F ; HSS generated physical pacman.6j+BD4; high-scores.asm.
-    DB $E6,$10,$20,$03,$3E,$40,$C9,$0A,$B7,$CA,$22,$B6,$FE,$5B,$C0 ; HSS generated physical pacman.6j+BD5; high-scores.asm.
-    DB $3E ; HSS generated physical pacman.6j+BE4; high-scores.asm.
-    DB $85,$C9,$3A,$00,$4E,$FE,$03,$C2,$40,$09,$3A,$D2,$4F,$B7 ; HSS generated physical pacman.6j+BE5; high-scores.asm.
-    DB $C2 ; HSS generated physical pacman.6j+BF3; high-scores.asm.
-    DB $B0,$BB,$3A,$14,$4E,$B7,$C2,$40,$09,$C3,$A0,$BA ; HSS generated physical pacman.6j+BF4; high-scores.asm.
+    DB $DD ; HSS generated physical pacman.6j+BB0; high-scores.asm.
+    DB $21,$44,$4C,$0E,$05,$CD,$0B ; HSS generated physical pacman.6j+BB1; high-scores.asm.
+    DB $2B ; HSS generated physical pacman.6j+BB8; high-scores.asm.
+    DB $EB,$13,$13,$13,$DD,$E5,$E1,$23,$23,$23,$06,$04,$1A,$BE,$20 ; HSS generated physical pacman.6j+BB9; high-scores.asm.
+    DB $04 ; HSS generated physical pacman.6j+BC8; high-scores.asm.
+    DB $1B ; HSS generated physical pacman.6j+BC9; high-scores.asm.
+    DB $2B ; HSS generated physical pacman.6j+BCA; high-scores.asm.
+    DB $10 ; HSS generated physical pacman.6j+BCB; high-scores.asm.
+    DB $F8 ; HSS generated physical pacman.6j+BCC; high-scores.asm.
+    DB $38 ; HSS generated physical pacman.6j+BCD; high-scores.asm.
+    DB $03 ; HSS generated physical pacman.6j+BCE; high-scores.asm.
+    DB $C2 ; HSS generated physical pacman.6j+BCF; high-scores.asm.
+    DB $90 ; HSS generated physical pacman.6j+BD0; high-scores.asm.
+    DB $16 ; HSS generated physical pacman.6j+BD1; high-scores.asm.
+    DB $11 ; HSS generated physical pacman.6j+BD2; high-scores.asm.
+    DB $07 ; HSS generated physical pacman.6j+BD3; high-scores.asm.
+    DB $00 ; HSS generated physical pacman.6j+BD4; high-scores.asm.
+    DB $DD,$19,$0D,$20,$DC,$37,$C9,$0A,$03,$B7,$C8,$FE,$31,$20,$05 ; HSS generated physical pacman.6j+BD5; high-scores.asm.
+    DB $3A ; HSS generated physical pacman.6j+BE4; high-scores.asm.
+    DB $09,$4E,$C6,$31,$CD,$EE,$BB,$18,$EE,$77,$CB,$D4,$73,$CB ; HSS generated physical pacman.6j+BE5; high-scores.asm.
+    DB $94 ; HSS generated physical pacman.6j+BF3; high-scores.asm.
+    DB $C3,$C4,$B7,$CD,$5E,$2C,$11,$8B,$4E,$C3,$A7,$2A ; HSS generated physical pacman.6j+BF4; high-scores.asm.
     ASSERT $ == $3C00
 ; HIGH BC00 only. Physical6J3C00..3C4F is legacy Pac-Man music; enabled low
 ; 3C00 comes independently from U7. Native2CC1/2D44 uses LOW3BC8/CC/D0 song
@@ -1715,15 +1715,15 @@ FREEPLAY_START EQU $+$8000
     JP $0407
     ASSERT $ <= $3C80
     DS $3C80-$,0
-    DB $CD,$0B,$2B,$DD,$E5,$D1,$01,$04 ; HSS generated physical pacman.6j+C80; high-scores.asm.
-    DB $00 ; HSS generated physical pacman.6j+C88; high-scores.asm.
-    DB $ED,$B0,$ED,$53,$D4,$4F,$EB,$3E,$41,$06,$03,$CF ; HSS generated physical pacman.6j+C89; high-scores.asm.
-    DB $21 ; HSS generated physical pacman.6j+C95; high-scores.asm.
-    DB $01,$03,$22,$D2,$4F,$21,$10,$0E,$22,$D6,$4F,$3A,$40,$50 ; HSS generated physical pacman.6j+C96; high-scores.asm.
-    DB $32,$DC,$4F,$AF,$32,$D8,$4F,$CD,$75,$26,$CD,$00,$24,$21,$21,$3A ; HSS generated physical pacman.6j+CA4; high-scores.asm.
-    DB $CD,$62,$2C,$21,$CB,$05,$CD,$62,$2C,$21,$E0,$16,$C3,$62,$2C,$3A ; HSS generated physical pacman.6j+CB4; high-scores.asm.
-    DB $09,$4E,$C6,$DA,$6F,$26,$4F,$C9,$21,$1B,$41,$01,$66,$BA,$C3,$55 ; HSS generated physical pacman.6j+CC4; high-scores.asm.
-    DB $3D,$41,$44,$44,$40,$43,$4F,$49,$4E,$00 ; HSS generated physical pacman.6j+CD4; high-scores.asm.
+    DB $32,$C0,$50,$AF,$32,$D2,$4F,$2A ; HSS generated physical pacman.6j+C80; high-scores.asm.
+    DB $25 ; HSS generated physical pacman.6j+C88; high-scores.asm.
+    DB $4B,$11,$48,$51,$ED,$52,$C0,$21,$00,$4B,$CD,$34 ; HSS generated physical pacman.6j+C89; high-scores.asm.
+    DB $3D ; HSS generated physical pacman.6j+C95; high-scores.asm.
+    DB $7E,$B9,$C0,$21,$00,$4B,$11,$44,$4C,$01,$23,$00,$ED,$B0 ; HSS generated physical pacman.6j+C96; high-scores.asm.
+    DB $21,$44,$4C,$11,$88,$4E,$01,$04,$00,$ED,$B0,$C9,$22,$D4,$4F,$3E ; HSS generated physical pacman.6j+CA4; high-scores.asm.
+    DB $41,$CF,$21,$01,$03,$22,$D2,$4F,$21,$10,$0E,$22,$D6,$4F,$3A,$40 ; HSS generated physical pacman.6j+CB4; high-scores.asm.
+    DB $50,$32,$DC,$4F,$AF,$32,$D8,$4F,$CD,$75,$26,$CD,$CD,$16,$21,$21 ; HSS generated physical pacman.6j+CC4; high-scores.asm.
+    DB $3A,$CD,$62,$2C,$21,$E0,$16,$C3,$62,$2C ; HSS generated physical pacman.6j+CD4; high-scores.asm.
     ASSERT $ == $3CDE
 ; Raw sound-table pointers3BD0/3BD2 target3CDE/3CDF: KEEP BOTH zero
 ; terminators intact. They are live empty sound streams, not free padding.

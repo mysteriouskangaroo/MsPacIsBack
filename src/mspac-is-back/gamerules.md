@@ -126,15 +126,19 @@ Based on the original `mspacmnf` speedup-chip version.
   the instructions, for ten seconds.
 - Offer initials for a qualifying score after a last-life continue expires
   or is declined, or after completing Act6. Accepted continues keep the current
-  zero-score restart and do not open initials entry.
-- Up/down selects A-Z; holding a direction repeats after 0.4 seconds, then every 0.1 seconds. Either 1P or 2P Start confirms each letter once per press.
+  zero-score restart and do not open initials entry. Before resetting, save
+  any qualifying completed score with three blank initials, for either player.
+  A later lower score must not replace that higher table entry.
+- Up/down selects A-Z; holding a direction repeats after 0.4 seconds, then every 0.1 seconds. Either 1P or 2P Start
+confirms each letter once per press.
+  On the second/third initial the order is space, left arrow, A-Z: one Down from A selects back.
   Selecting back displays a single left-arrow character; inserted coins update the credit display during entry.
   The selected letter blinks. Show a60-second countdown; at zero, accept the current initials.
 - Entry costs no credit. Complete it before the native handoff to the other
   player. Retired players cannot rejoin; P2 can continue alone on one credit.
 - Save using the Dallas SRAM adapter's additional memory. Never initialize
   valid saved data on boot. Without that memory, keep the table for this session.
-- Keep5E,5F,4A,7F and sound PROMs unchanged. See `../../docs/HIGH_SCORES.md`.
+- Keep4A,7F and sound PROMs unchanged;5E/5F graphics may change. See `../../docs/HIGH_SCORES.md`.
 
 ## Board Parameter Configuration
 
@@ -200,6 +204,6 @@ hold Up and press your own Start to decline without spending credit; Start
 alone accepts. Qualifying declined runs still enter initials.
 
 Initials include blank and A-Z. On the second or third character, select the
-`-` option labeled BACK and press your Start to edit the previous character.
+`←` option after space and press either Start to edit the previous character.
 The60-second deadline keeps running; a pending back option becomes blank at
-timeout. These controls reuse the existing font; both graphics ROMs stay unchanged.
+timeout. The back arrow uses one character in5E;4A/7F remain unchanged.

@@ -98,6 +98,9 @@ def assemble(asm, output, assembler):
     patch(0x2afe,bytes.fromhex('21ea43')) # Initial P2 draw matches PLAYER_DRAW8.
     patch(0x2b07,bytes.fromhex('0e08'))
     jump(0xb980,0xcd,'CONTINUE_CANCEL')
+    jump(0xb941,0xcd,'CONTINUE_SCREEN')
+    jump(0xb954,0xc3,'CONTINUE_DIGITS')
+    jump(0xb964,0xcd,'CONTINUE_DIGITS')
     patch(0xbea0,bytes([25]))       # New-game clear includes UI and two life flags.
     patch(0xb3e5,bytes.fromhex('217a42')) # Center eight final-score glyphs.
     patch(0xb3df,bytes.fromhex('fd43')) # Read the inset player header in Act6.
@@ -146,7 +149,7 @@ def verify(asm,output,assembler,chips,enabled):
         for offset,v in patch.items():assert chips[name][offset]==v,(name,offset)
     report=dict(status='passed',bytes=sum(s['end']-s['start']for s in spans),spans=spans,
                 table_ram='4C44-4C66',scratch_ram='4C67-4C6E',ui_ram='4FD2-4FDC',nvram='4B00-4B26',
-                helpers={k:sym[k]for k in ('BOOT','FINISH','INPUT','SAVE','DRAW','HELP_GATE','ATTRACT_START','CONTINUE_CLEAR')},
+                helpers={k:sym[k]for k in ('BOOT','FINISH','INPUT','SAVE','DRAW','HELP_GATE','ATTRACT_START','CONTINUE_CLEAR','CONTINUE_SAVE','PERSIST','CONTINUE_SCREEN','CONTINUE_DIGITS')},
                 input_repeat={'initial_delay_frames':sym['HOLD_DELAY_FRAMES'],'period_frames':sym['HOLD_REPEAT_FRAMES'],'counter_ram':sym['REPEAT'],'previous_start_ram':sym['BUTTON']},
                 physical_chips=sorted(physical(values)),arrow_glyph=ARROW_GLYPH,arrow_graphics_chip='5e',
                 limitations='Structure/source equivalence only. Stock MAME lacks the optional Dallas SRAM window; hardware persistence needs a separate adapter model and physical confirmation.')

@@ -10,13 +10,16 @@ board54. A score must beat an existing entry; later ties follow earlier ties,
 and tying fifth place does not displace it. Up/down chooses a blank or A-Z,
 wrapping in
 both directions. On letters two and three, a back option
-is also selectable (after Z, or Down twice from A). Press either Start on it
+is also selectable (immediately after blank, or Down once from A). Press either Start on it
 to return one letter and edit it; the skipped slot becomes blank. The first
 letter has no back option. A blank is saved as native space40. The current
 player's initials can be confirmed with either fresh Start button. The selected letter blinks. After60
 seconds the current initials are accepted; a pending back marker becomes a blank. Returning to earlier letters never resets the deadline.
-Initials entry never charges a credit. Accepting a continue skips initials and
-retains the existing current-player score reset to zero.
+Initials entry never charges a credit. Accepting a continue first saves that run if it qualifies, using three blank
+initials. It then skips initials entry and resets the current-player score to
+zero. A later lower score cannot remove the earlier higher entry; the native
+high-score header remains unchanged. This applies to either player and every
+accepted continue.
 
 After initials, the final score returns before the native player/game-over
 handoff. A retired P1 cannot rejoin P2. P2 can continue alone on one credit;
@@ -64,7 +67,7 @@ other hardware depends on that hardware exposing the added SRAM window.
 ## Program space reclaimed
 
 The seven CPU images remain26,624 bytes in their original chip sizes. The HSS
-module emits943 bytes of code/text within963 reserved bytes (including the
+module emits954 bytes of code/text within963 reserved bytes (including the
 16-byte in-place continue reset); remaining tails
 are zero padding. Only one16-byte5E arrow glyph changes; color and sound PROMs stay exact.
 
@@ -183,7 +186,7 @@ text was removed for this layout.
 
 
 The current continue captions are implemented in the same readable module.
-Its byte count is reported by high-scores-structure.json (currently943
+Its byte count is reported by high-scores-structure.json (currently954
 emitted bytes in963 reserved bytes). The two-digit BCD output is shared by
 initials and continue clocks; header, joystick and insertion tails are inlined
 where they remove jumps. Continue edges use the same press/hold semantics;
@@ -208,7 +211,7 @@ Start byte moves to4FDC and is explicitly captured at entry. The retained v9
 write audit already covered4FDC and recorded only native RAM-test/clear writes
 at3050/30CB across all three scenarios. Both per-player life flags remain at
 4FDA/DB. No persistent-memory format change or SRAM initialization was added.
-The module fits943 emitted bytes in its existing963 reserved bytes; the
+The module fits954 emitted bytes in its existing963 reserved bytes; the
 letter-selection branches share one block, and small input tails use existing
 owned islands. No screen text or artwork was removed to fit repeat scrolling.
 
@@ -222,9 +225,9 @@ not repeatedly confirm. Continue offers still require the correct player
 button and preserve all existing eligibility and credit rules.
 
 Selecting back shows a single left-arrow glyph in the active initial cell.
-There is no separate BACK caption. The full THE5BESTPLAYERS heading and
+There is no separate BACK caption. The centered5BESTPLAYERS heading and
 UP/DOWN: CHANGE LETTER /1P/2P: ENTER LETTER controls are restored. The module
-uses943 of963 reserved bytes; the simpler inline selector frees program
+uses954 of963 reserved bytes; the simpler inline selector frees program
 space. Either Start still confirms, coins update during entry, hold repeat
 and the absolute sixty-second deadline are unchanged.
 
@@ -252,3 +255,35 @@ processing calls. Input tests cover held and repeated coins, both players,
 BCD9 to10 and two-coins-per-credit, without changing letters or resetting the
 absolute sixty-second deadline. The screen can trail the native coin update
 by one video tick because coin processing follows the UI in the IRQ.
+
+
+The selectable order is blank, left arrow, A through Z on initials two and
+three. One Down from A selects the arrow; another selects blank. Up from
+blank selects the arrow, then A. Z/blank still wrap in both directions.
+The first initial remains blank/A-Z with no back option. The entry clear/title
+now shares the attract helper; the centered heading drops THE to keep the
+new selector in the same963-byte program allocation. Full controls remain.
+The module emits954 bytes; the arrow artwork and original4A/7F are unchanged.
+
+## Scores before continuing
+
+B992 calls the existing B9B7 reset hook. It now invokes CONTINUE_SAVE before
+clearing the accepting player's four BCD score bytes. The shared callable
+FIND_SETUP/INSERT/COPY ranks the completed run: carry returns no qualifier;
+success returns the initials pointer and three-character count. The accepted
+path writes40/40/40 (three spaces), then PERSIST publishes the same checksummed
+SRAM transaction as completed initials. The native2B0B selector clears carry
+for either player; the copy preserves it. Nonqualifying scores write nothing.
+
+Afterward, only the accepting score is cleared. Native2AEC redraws both
+existing score fields without clearing their RAM;2AE5 must never be called
+here because it clears both players. The high-score header, opponent, life
+flags, credit cost, stages and continuation ownership remain intact. A later
+final run still gets initials if it qualifies, including a lower or tied run.
+Earlier ties remain ahead and a tie for fifth does not qualify.
+
+The change uses954 of the existing963 bytes, with no extra RAM or artwork.
+Shared persistence, countdown and caption tails make room; no feature was
+removed. The exact320-to310 regression is tested for each player, with and
+without modeled SRAM; larger, repeated, tied and nonqualifying runs and a
+fresh-process reload also check that the earlier blank entry survives.

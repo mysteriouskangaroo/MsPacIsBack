@@ -728,37 +728,37 @@ HUD_ENERGY_DRAW:
     DB $C9 ; $168B | reference: ret
     DB $3A,$09,$4D ; $168C
     DB $E6 ; $168F
-    DB $E6 ; HSS generated physical pacman.6f+690; high-scores.asm.
-    DB $60,$C2 ; HSS generated physical pacman.6f+691; high-scores.asm.
-    DB $9E,$03 ; HSS generated physical pacman.6f+693; high-scores.asm.
-    DB $CD,$60,$BB,$7E ; HSS generated physical pacman.6f+695; high-scores.asm.
-    DB $2F ; HSS generated physical pacman.6f+699; high-scores.asm.
-    DB $E6,$09 ; HSS generated physical pacman.6f+69A; high-scores.asm.
-    DB $4F,$21 ; HSS generated physical pacman.6f+69C; high-scores.asm.
-    DB $D8,$4F,$BE,$71 ; HSS generated physical pacman.6f+69E; high-scores.asm.
-    DB $23 ; HSS generated physical pacman.6f+6A2; high-scores.asm.
-    DB $06,$18 ; HSS generated physical pacman.6f+6A3; high-scores.asm.
-    DB $20,$06 ; HSS generated physical pacman.6f+6A5; high-scores.asm.
-    DB $35,$C2,$93,$05 ; HSS generated physical pacman.6f+6A7; high-scores.asm.
-    DB $06 ; HSS generated physical pacman.6f+6AB; high-scores.asm.
-    DB $06,$C3,$74,$04 ; HSS generated physical pacman.6f+6AC; high-scores.asm.
+    DB $3E ; HSS generated physical pacman.6f+690; high-scores.asm.
+    DB $60,$DD ; HSS generated physical pacman.6f+691; high-scores.asm.
+    DB $95,$28 ; HSS generated physical pacman.6f+693; high-scores.asm.
+    DB $0B,$4F,$06,$00 ; HSS generated physical pacman.6f+695; high-scores.asm.
+    DB $21 ; HSS generated physical pacman.6f+699; high-scores.asm.
+    DB $5F,$4C ; HSS generated physical pacman.6f+69A; high-scores.asm.
+    DB $11,$66 ; HSS generated physical pacman.6f+69C; high-scores.asm.
+    DB $4C,$ED,$B8,$CD ; HSS generated physical pacman.6f+69E; high-scores.asm.
+    DB $0B ; HSS generated physical pacman.6f+6A2; high-scores.asm.
+    DB $2B,$DD ; HSS generated physical pacman.6f+6A3; high-scores.asm.
+    DB $E5,$D1 ; HSS generated physical pacman.6f+6A5; high-scores.asm.
+    DB $01,$04,$00,$ED ; HSS generated physical pacman.6f+6A7; high-scores.asm.
+    DB $B0 ; HSS generated physical pacman.6f+6AB; high-scores.asm.
+    DB $EB,$06,$03,$C9 ; HSS generated physical pacman.6f+6AC; high-scores.asm.
     DB $C9 ; $16B0 | reference: ret
     DB $3A,$08,$4D ; $16B1
     DB $E6 ; Disabled native overlay bytes retained from source-built predecessor.
     DB $07 ; Disabled native overlay bytes retained from source-built predecessor.
     DB $FE,$06 ; Disabled native overlay bytes retained from source-built predecessor.
-    DB $3E,$60 ; HSS generated physical pacman.6f+6B8; high-scores.asm.
-    DB $DD,$95,$CA,$80 ; HSS generated physical pacman.6f+6BA; high-scores.asm.
-    DB $BC ; HSS generated physical pacman.6f+6BE; high-scores.asm.
-    DB $4F,$06 ; HSS generated physical pacman.6f+6BF; high-scores.asm.
-    DB $00,$21 ; HSS generated physical pacman.6f+6C1; high-scores.asm.
-    DB $5F,$4C,$11,$66 ; HSS generated physical pacman.6f+6C3; high-scores.asm.
-    DB $4C ; HSS generated physical pacman.6f+6C7; high-scores.asm.
-    DB $ED,$B8 ; HSS generated physical pacman.6f+6C8; high-scores.asm.
-    DB $C3,$80 ; HSS generated physical pacman.6f+6CA; high-scores.asm.
-    DB $BC,$CD,$00,$24 ; HSS generated physical pacman.6f+6CC; high-scores.asm.
+    DB $CD,$C3 ; HSS generated physical pacman.6f+6B8; high-scores.asm.
+    DB $16,$C2,$93,$05 ; HSS generated physical pacman.6f+6BA; high-scores.asm.
+    DB $3D ; HSS generated physical pacman.6f+6BE; high-scores.asm.
+    DB $32,$01 ; HSS generated physical pacman.6f+6BF; high-scores.asm.
+    DB $4F,$C9 ; HSS generated physical pacman.6f+6C1; high-scores.asm.
+    DB $2A,$D6,$4F,$2B ; HSS generated physical pacman.6f+6C3; high-scores.asm.
+    DB $22 ; HSS generated physical pacman.6f+6C7; high-scores.asm.
+    DB $D6,$4F ; HSS generated physical pacman.6f+6C8; high-scores.asm.
+    DB $7C,$B5 ; HSS generated physical pacman.6f+6CA; high-scores.asm.
+    DB $C9,$CD,$00,$24 ; HSS generated physical pacman.6f+6CC; high-scores.asm.
     DB $21 ; HSS generated physical pacman.6f+6D0; high-scores.asm.
-    DB $21,$3A,$C3,$62 ; HSS generated physical pacman.6f+6D1; high-scores.asm.
+    DB $55,$3D,$C3,$62 ; HSS generated physical pacman.6f+6D1; high-scores.asm.
     DB $2C ; HSS generated physical pacman.6f+6D5; high-scores.asm.
     DB $3A,$09,$4D ; $16D6 | reference: ld      a,(#4d09)
     DB $E6,$07,$FE ; $16D9
@@ -780,20 +780,20 @@ HUD_ENERGY_DRAW:
     DB $E6,$07,$FE ; $16FA
     DB $06 ; Disabled native overlay bytes retained from source-built predecessor.
     DB $38,$05 ; Disabled native overlay bytes retained from source-built predecessor.
-    DB $1E,$0F,$01,$D5 ; HSS generated physical pacman.6f+700; high-scores.asm.
-    DB $BC ; HSS generated physical pacman.6f+704; high-scores.asm.
-    DB $3A,$6E ; HSS generated physical pacman.6f+705; high-scores.asm.
-    DB $4E,$B7 ; HSS generated physical pacman.6f+707; high-scores.asm.
-    DB $28,$0C ; HSS generated physical pacman.6f+709; high-scores.asm.
-    DB $3A,$D0 ; HSS generated physical pacman.6f+70B; high-scores.asm.
-    DB $4F,$FE,$1F ; HSS generated physical pacman.6f+70D; high-scores.asm.
-    DB $9F ; HSS generated physical pacman.6f+710; high-scores.asm.
-    DB $E6,$0F ; HSS generated physical pacman.6f+711; high-scores.asm.
-    DB $5F,$01 ; HSS generated physical pacman.6f+713; high-scores.asm.
-    DB $9C,$3D ; HSS generated physical pacman.6f+715; high-scores.asm.
-    DB $21,$59 ; HSS generated physical pacman.6f+717; high-scores.asm.
-    DB $41,$C3 ; HSS generated physical pacman.6f+719; high-scores.asm.
-    DB $55,$3D ; HSS generated physical pacman.6f+71B; high-scores.asm.
+    DB $1E,$0F,$21,$99 ; HSS generated physical pacman.6f+700; high-scores.asm.
+    DB $43 ; HSS generated physical pacman.6f+704; high-scores.asm.
+    DB $01,$95 ; HSS generated physical pacman.6f+705; high-scores.asm.
+    DB $3D,$CD ; HSS generated physical pacman.6f+707; high-scores.asm.
+    DB $DC,$BB ; HSS generated physical pacman.6f+709; high-scores.asm.
+    DB $21,$BB ; HSS generated physical pacman.6f+70B; high-scores.asm.
+    DB $42,$01,$22 ; HSS generated physical pacman.6f+70D; high-scores.asm.
+    DB $B6 ; HSS generated physical pacman.6f+710; high-scores.asm.
+    DB $CD,$DC ; HSS generated physical pacman.6f+711; high-scores.asm.
+    DB $BB,$21 ; HSS generated physical pacman.6f+713; high-scores.asm.
+    DB $1B,$41 ; HSS generated physical pacman.6f+715; high-scores.asm.
+    DB $01,$B3 ; HSS generated physical pacman.6f+717; high-scores.asm.
+    DB $B9,$C3 ; HSS generated physical pacman.6f+719; high-scores.asm.
+    DB $DC,$BB ; HSS generated physical pacman.6f+71B; high-scores.asm.
     DB $06,$04 ; $171D | reference: ld      b,#04		; B := #04
     DB $ED,$5B,$39,$4D ; $171F | reference: ld      de,(#4d39)	; load DE with pacman Y and X tile positions
     DB $3A,$AF,$4D ; $1723 | reference: ld      a,(#4daf)	; load A with orange ghost state
