@@ -1,0 +1,424 @@
+{
+  "protocol_checks_passed": true,
+  "all_active_irqs_within_budget": false,
+  "source_sha256": "cc4430a358da6351f357d94d2114e909ce0e690f568355fd29cbae2140349f0f",
+  "archive_sha256": "e85671d56a673b8ca7fd3c728975b3969d503d15a8353692b8b2335d9d49df1f",
+  "reference_source_sha256": "71d553e7f70b5ae8c17a37439354fa24bd1dee90883511da9776381e0625c220",
+  "reference_archive_sha256": "726901cc4b6d5837fb1d45a6dbcff9352cbc8be909b55029699c9fd09928e79e",
+  "cpu_clock_hz": 3072000,
+  "frame_budget_cycles": 50688,
+  "frame_budget_ms": 16.5,
+  "comparison": {
+    "current": {
+      "cases": 1008,
+      "eligible_turn_cases": 756,
+      "blocked_cases": 252,
+      "events": {
+        "input": {
+          "frames": {
+            "1": 756
+          },
+          "minimum_ms": 2.054036546875,
+          "maximum_ms": 2.2366540338541667
+        },
+        "wanted": {
+          "frames": {
+            "1": 756
+          },
+          "minimum_ms": 2.1598308196614586,
+          "maximum_ms": 2.3818361689453122
+        },
+        "turn": {
+          "frames": {
+            "1": 756
+          },
+          "minimum_ms": 2.427083423828125,
+          "maximum_ms": 2.7011721064453127
+        },
+        "motion": {
+          "frames": {
+            "1": 756
+          },
+          "minimum_ms": 2.495442798828125,
+          "maximum_ms": 2.772135654296875
+        },
+        "hardware": {
+          "frames": {
+            "2": 756
+          },
+          "minimum_ms": 17.30957037825521,
+          "maximum_ms": 17.32324255143229
+        }
+      },
+      "read_to_turn_ms": [
+        0.3723958333333333,
+        0.46744791666666696
+      ]
+    },
+    "reference": {
+      "cases": 48,
+      "eligible_turn_cases": 36,
+      "blocked_cases": 12,
+      "events": {
+        "input": {
+          "frames": {
+            "1": 36
+          },
+          "minimum_ms": 1.7480469316406249,
+          "maximum_ms": 1.9235026725260418
+        },
+        "wanted": {
+          "frames": {
+            "1": 36
+          },
+          "minimum_ms": 1.7656250566406249,
+          "maximum_ms": 1.9580078733723958
+        },
+        "turn": {
+          "frames": {
+            "1": 36
+          },
+          "minimum_ms": 1.9358724524739583,
+          "maximum_ms": 2.128255269205729
+        },
+        "motion": {
+          "frames": {
+            "1": 36
+          },
+          "minimum_ms": 2.004231827473958,
+          "maximum_ms": 2.1998698587239582
+        },
+        "hardware": {
+          "frames": {
+            "2": 36
+          },
+          "minimum_ms": 17.190429747395832,
+          "maximum_ms": 17.202474016276042
+        }
+      },
+      "read_to_turn_ms": [
+        0.18782552083333334,
+        0.20540364583333334
+      ]
+    }
+  },
+  "paired_raster_checks": [
+    {
+      "build": "current",
+      "case": 1,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            190,
+            53,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 145,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            20,
+            229,
+            33,
+            242
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 2,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 123,
+          "bounds": [
+            189,
+            53,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 289,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            190,
+            53,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 3,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 106,
+          "bounds": [
+            189,
+            52,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 433,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            20,
+            229,
+            33,
+            242
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 577,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            190,
+            53,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 721,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            20,
+            229,
+            33,
+            242
+          ]
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "case": 865,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            36,
+            229,
+            49,
+            242
+          ]
+        }
+      ]
+    },
+    {
+      "build": "reference",
+      "case": 1,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 104,
+          "bounds": [
+            190,
+            53,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "reference",
+      "case": 2,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 123,
+          "bounds": [
+            189,
+            53,
+            203,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "build": "reference",
+      "case": 3,
+      "first_different_frame": 2,
+      "frames": [
+        {
+          "frame": 1,
+          "different_pixels": 0
+        },
+        {
+          "frame": 2,
+          "different_pixels": 106,
+          "bounds": [
+            189,
+            52,
+            203,
+            66
+          ]
+        }
+      ]
+    }
+  ],
+  "soak": {
+    "boards": 54,
+    "live_frames": 17590,
+    "measured_live_irqs": 17510,
+    "native_poll_calls": 35060,
+    "full_live_irq_max_cycles": 52862.0,
+    "full_live_irq_max_ms": 17.207682291666668,
+    "live_over_budget_updates": 25,
+    "live_over_budget_percent": 0.1427755568246716,
+    "consecutive_live_intervals": 17481,
+    "missed_refresh_intervals": 25,
+    "over_budget_boards": {
+      "11": 1,
+      "12": 1,
+      "13": 2,
+      "15": 2,
+      "16": 1,
+      "17": 1,
+      "28": 1,
+      "29": 1,
+      "30": 1,
+      "31": 1,
+      "32": 1,
+      "33": 1,
+      "34": 1,
+      "35": 1,
+      "36": 1,
+      "47": 1,
+      "49": 2,
+      "51": 2,
+      "52": 3
+    },
+    "all_observed_active_overruns_rotated": true,
+    "over_budget_during_continuous_play": true,
+    "worst_transition_irq_ms": 84.53417968742188
+  },
+  "forced_mask_stress": {
+    "live_over_budget_masked_sections": 7,
+    "max_live_masked_section_cycles": 51257.0,
+    "note": "All-one movement masks deliberately force movement opportunities; separate from the native-speed assisted soak."
+  },
+  "source_reports": {
+    "current": {
+      "path": "src\\mspac-is-back\\build\\input-latency\\current\\report.json",
+      "sha256": "1f96b9dafda3f50afac4cba1dfd4ca4e02f704136f1df62d57c4c4ec9ffb2c33"
+    },
+    "current-control": {
+      "path": "src\\mspac-is-back\\build\\input-latency\\current-control\\report.json",
+      "sha256": "e95d857437d3a7d8a499de07d2c611f24a97a0d1e84c63e0b4aacf6f393554df"
+    },
+    "reference": {
+      "path": "src\\mspac-is-back\\build\\input-latency\\reference\\report.json",
+      "sha256": "59fa095cdb5c18c3dfabb3e96ccf05b4fecd1ed713d3c91fdcbf44d64c3e7e3d"
+    },
+    "reference-control": {
+      "path": "src\\mspac-is-back\\build\\input-latency\\reference-control\\report.json",
+      "sha256": "f80c94cf0ca91f516366c9a7df0765318edb5f8d0f6590e2e74781c95e61d02d"
+    },
+    "soak": {
+      "path": "src\\mspac-is-back\\build\\input-latency\\soak\\report.json",
+      "sha256": "9be2feda11684a83d6e8550d7a07d4a310ea4345a74576d052860217e5a5be2d"
+    }
+  },
+  "conclusion": "No added whole-frame input latency relative to the source-built original speedup version. Native next-interrupt sprite staging remains. Rare active-play overruns were reproduced, so this is not an all-frames-fit clearance. Retain input behavior; treat CPU headroom as a separate profiling item.",
+  "limits": "Exact unchanged installed release; emulator joystick/CPU/sprite/raster measurements. Latency matrix uses seeded junctions and all-one speed masks. Soak follows native geometry with a joystick bot,99 lives per board and completion seeded after360 active updates. Not exhaustive human gameplay, physical input-to-photon timing, hardware retention, or a ROM modification."
+}
