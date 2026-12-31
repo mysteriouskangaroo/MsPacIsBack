@@ -1,8 +1,11 @@
--- Cold boot with the real Coinage DIP; no RAM seeding for idle/start cases.
+-- Cold boot with the real Coinage DIP. Optional header regression seeds only
+-- a retained high score and blanks its visible digits before the real start.
 local cpu=manager.machine.devices[':maincpu'];local mem=cpu.spaces.program
 local action=os.getenv('MSPAC_FREEPLAY_ACTION')or'idle'
 local players=tonumber(os.getenv('MSPAC_FREEPLAY_PLAYERS')or'1')
 local forced=os.getenv('MSPAC_FORCE_FREEPLAY')=='1'
+local header_score=tonumber(os.getenv('MSPAC_TEST_HIGH_SCORE')or'0')
+local header_checks=0
 local free=forced or action~='paid'
 local coin=manager.machine.ioport.ports[':IN0'].fields['Coin 1']
 local in1=manager.machine.ioport.ports[':IN1']
@@ -24,6 +27,16 @@ local taps={};local min_sp=0x4fc0
 local high_score=nil
 local function check(ok,s)if not ok and #failures<15 then failures[#failures+1]=s..' at frame '..frame end end
 local function bytes(a,n)local s={};for i=0,n-1 do s[#s+1]=string.char(mem:read_u8(a+i))end;return table.concat(s)end
+local function check_header()
+ if header_score==0 then return end
+ local expected=string.format('%8d',header_score)
+ for i=1,8 do
+  local c=expected:sub(i,i)
+  check(mem:read_u8(0x43f4-i)==(c==' 'and 0x40 or tonumber(c)),'retained high-score digits missing after new-game start')
+  check((mem:read_u8(0x47f4-i)&0x3f)==0x0f,'high-score digits have an invisible/wrong palette')
+ end
+ header_checks=header_checks+1
+end
 local function finish()
  check(intro,'introduction not seen')
  if action=='idle'then check(help and demo and loops>=2,'two complete attract loops not observed')
@@ -35,7 +48,7 @@ local function finish()
  local f=assert(io.open('freeplay-attract-result.json','w'))
  f:write(string.format('{"passed":%s,"action":%q,"players":%d,"frames":%d,"press_frame":%d,"active_frame":%d,"loops":%d,"intro":%s,"help":%s,"demo":%s,"credit_page":%d,"gate_reads":%d,"start_reads":%d,"illegal_reads":%d,"min_sp":%d,"transitions":[%s],"failures":[',tostring(#failures==0),action,players,frame,pressed or -1,active or -1,loops,tostring(intro),tostring(help),tostring(demo),credit_page,gate_reads,start_reads,illegal_reads,min_sp,table.concat(transitions,',')))
  for i,s in ipairs(failures)do f:write((i>1 and','or'')..string.format('%q',s))end
- f:write(']}');f:close();manager.machine:exit()
+ f:write('],"retained_high_score":'..header_score..',"header_checks":'..header_checks..'}');f:close();manager.machine:exit()
 end
 emu.register_frame_done(function()
  frame=frame+1
@@ -79,7 +92,12 @@ emu.register_frame_done(function()
   or(action=='demo'and demo)
   or(action=='paid'and frame==850)
  if not pressed and trigger then
-  pressed=frame;high_score=bytes(0x4e88,3);start:set_value(1)
+  if header_score>0 then
+   local n=header_score
+   for i=0,3 do local v=n%100;n=n//100;mem:write_u8(0x4e88+i,(v//10)*16+v%10)end
+   for i=0,7 do mem:write_u8(0x43f3-i,0x40)end
+  end
+  pressed=frame;high_score=bytes(0x4e88,4);start:set_value(1)
  end
  if pressed and frame==pressed+4 then start:set_value(0)end
  if pressed and mode==2 then
@@ -88,7 +106,8 @@ emu.register_frame_done(function()
    ready=true
    check(mem:read_u8(0x4e70)==players-1,'wrong player count')
    check(bytes(0x4e80,3)==string.rep('\0',3)and bytes(0x4e84,3)==string.rep('\0',3),'scores not reset')
-   check(bytes(0x4e88,3)==high_score,'high score changed')
+   check(bytes(0x4e88,4)==high_score,'high score changed')
+   check_header()
    check(mem:read_u8(0x4e13)==0,'new game did not start on board1')
    check(mem:read_u8(0x4e14)==mem:read_u8(0x4e6f),'configured lives not restored')
    check(mem:read_u8(0x4e6e)==(free and 0xff or 0),'credits incorrectly spent')
@@ -97,6 +116,7 @@ emu.register_frame_done(function()
  end
  if pressed and mode==3 and state==3 then
   active=frame;check(mem:read_u8(0x4e70)==players-1,'wrong active player count')
+  check(bytes(0x4e88,4)==high_score,'high score changed before active gameplay');check_header()
   manager.machine.screens[':screen']:snapshot('first-active.png');finish();return
  end
  if action=='idle'and loops>=2 and demo then finish();return end

@@ -94,7 +94,7 @@
       "passed": true
     },
     "freeplay-attract-installed-report.json": {
-      "sha256": "62c1339eca868beb1abbd21cb116c1079685b1122de4e5fed9de69305882ac09",
+      "sha256": "acecd5a44dabfa571d75ce073eb338d8361a9339d3c8444c696e1a035693cd61",
       "passed": true
     },
     "high-scores/report.json": {
@@ -103,6 +103,10 @@
     },
     "continue-screen-report.json": {
       "sha256": "b45ba81c5b0a3fe9602530848dda5bec6c6ac9f029120478367626b9b98e4f8a",
+      "passed": true
+    },
+    "freeplay-header-installed-report.json": {
+      "sha256": "19701d9cef27c4aca4496ac9b27d97fd7460fdac464c706b171ae2d677de6102",
       "passed": true
     }
   },
@@ -227,5 +231,19 @@
       "fresh-process saved table reload"
     ]
   },
-  "normal_high_score_scenarios": 55
+  "normal_high_score_scenarios": 55,
+  "new_game_high_score_header": {
+    "passed": true,
+    "scenarios": 8,
+    "retained_score": 12345670,
+    "fixture": "Blank eight visible score digits before native start while retaining all four BCD score bytes",
+    "checks": [
+      "1P/2P starts",
+      "paid credits",
+      "free-play intro/help/demo",
+      "digits and palette0F visible in READY/active",
+      "stored high score unchanged"
+    ],
+    "source_report": "freeplay-header-installed-report.json"
+  }
 }

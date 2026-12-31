@@ -64,6 +64,45 @@ Without the adapter, including stock MAME's unmapped4800-4BFF, the same ROMs
 provide a table for the current powered session. Persistence on BitKit2 or
 other hardware depends on that hardware exposing the added SRAM window.
 
+### MAME persistence
+
+The normal MAME Ms. Pac-Man driver does not expose this Dallas SRAM window as
+RAM or an NVRAM device. Selecting `-nvram_directory` alone therefore does not
+persist this game's table; the current launcher supplies that directory but
+does not install a persistent adapter model.
+
+MAME's [hiscore plugin](https://docs.mamedev.org/plugins/hiscore.html) saves
+scores to `.hi` files. Its stock Ms. Pac-Man definition does not describe our
+five-entry table or shifted eight-digit display. Do not enable that unchanged
+definition for this custom game as a five-score save solution. It saves the
+native high-score bytes and older screen locations, not35 bytes at4C44.
+
+A companion MAME Lua adapter can instead expose the existing39-byte4B00-4B26
+save block and back it with a disk file. Loading before the ROM's startup
+validation and saving completed HQ/checksum transactions would preserve the
+five scores, initials and blank continued-run entries without changing ROMs.
+The existing HSS tests already model that adapter with file-backed fixtures
+and verify fresh-process reloads. This is test infrastructure, not an enabled
+interactive save feature. Physical cabinets still require their save hardware.
+
+### Retained header when starting a new game
+
+The reported older-game symptom distinguishes stored state from display: a
+retained score can remain in4E88 while its digits are erased. In the current
+version, new-game2AE2 calls HEADER to draw the native label and explicitly
+render all four high-score bytes through2AA7. Clearing player scores at2AE5
+then touches4E80-4E87 only. A new lower score need not exceed the high score
+to make that header visible.
+
+`python tools/test_freeplay_attract.py --installed --high-score-header` seeds
+a retained12,345,670, deliberately blanks all eight displayed digits, then
+starts through the actual paid/free-play controls. Eight cases cover1P/2P
+starts from the paid credit page and free-play intro/help/demo. Each checks
+the unchanged score in RAM, the correct digits and visible palette0F in READY
+and active play. All eight pass on the unchanged v2.0.4 archive. The ordinary
+nine no-seeding attract/start cases pass separately. This is focused emulator
+regression evidence, not a reproduction of the unidentified older hardware ROM.
+
 ## Program space reclaimed
 
 The seven CPU images remain26,624 bytes in their original chip sizes. The HSS
